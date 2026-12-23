@@ -846,12 +846,6 @@ struct About: View {
             Form {
                 Section {
                     HStack {
-                        Text("Release name")
-                        Spacer()
-                        Text(Defaults[.releaseName])
-                            .foregroundStyle(.secondary)
-                    }
-                    HStack {
                         Text("Version")
                         Spacer()
                         if showBuildNumber {
@@ -875,6 +869,8 @@ struct About: View {
                 Section {
                     Link("Based on Boring Notch", destination: URL(string: "https://github.com/TheBoredTeam/boring.notch")!)
                     Link("GPL-3.0 License", destination: URL(string: "https://www.gnu.org/licenses/gpl-3.0.html")!)
+                    Button("Credits and third-party licenses", action: ThirdPartyLicenses.open)
+                        .buttonStyle(.link)
                 }
 
                 HStack(spacing: 30) {
