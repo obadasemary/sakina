@@ -8,6 +8,7 @@ Sakina is in early development and has no published release yet.
 
 - A Prayer tab in the notch shows today's times, a countdown to the next prayer and the Hijri date.
 - At prayer time the notch shows an alert and plays the adhan, pausing your music while it plays. Each prayer can use the adhan, a silent alert or nothing, and the adhan has its own volume.
+- The adhan plays only while Sakina is open and your Mac is awake. If a prayer starts while the Mac is asleep, the notch shows it without sound when the Mac wakes. To open Sakina after a restart, turn on "Launch at login" in Settings.
 - Times are calculated on your Mac. Use your location, or choose a city from the list, which covers Arab League countries and Turkey. If you use your location, it is sent to Apple to look up the city name.
 - The calculation method follows your country, or you can choose one yourself: Egypt, Saudi Arabia, Kuwait, Jordan, Algeria, Turkey or Muslim World League. You can also use the Hanafi Asr and adjust each prayer by up to 30 minutes.
 
@@ -16,7 +17,7 @@ Sakina is in early development and has no published release yet.
 The times were compared with official timetables for selected cities in Egypt, Saudi Arabia, Jordan, Algeria and Turkey. Known limits:
 
 - Kuwait has not been checked against an official timetable.
-- Jordan was checked for Amman only.
+- Egypt was checked for Cairo and Aswan only, Jordan for Amman only, and Algeria for Algiers and Adrar only.
 - In Saudi Arabia, 6 of the 6,570 days checked (18 cities, all of 2027) have a prayer shown 2 minutes early.
 - Countries without a method of their own use Muslim World League, which has not been checked against their official times.
 - Above about 48°N, summer Fajr and Isha are estimates.
