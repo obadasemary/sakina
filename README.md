@@ -1,8 +1,29 @@
 # Sakina (سكينة)
 
-Sakina is a free, open-source macOS app that turns the MacBook notch into a calm, useful space, with music controls, calendar and reminders, a file shelf and system HUDs. Prayer times are planned.
+Sakina is a free, open-source macOS app that turns the MacBook notch into a calm, useful space, with prayer times and the adhan, music controls, calendar and reminders, a file shelf and system HUDs.
 
 Sakina is in early development and has no published release yet.
+
+## Prayer times
+
+- A Prayer tab in the notch shows today's times, a countdown to the next prayer and the Hijri date.
+- At prayer time the notch shows an alert and plays the adhan, pausing your music while it plays. Each prayer can use the adhan, a silent alert or nothing, and the adhan has its own volume.
+- Times are calculated on your Mac. Use your location, or choose a city from the list, which covers Arab League countries and Turkey. If you use your location, it is sent to Apple to look up the city name.
+- The calculation method follows your country, or you can choose one yourself: Egypt, Saudi Arabia, Kuwait, Jordan, Algeria, Turkey or Muslim World League. You can also use the Hanafi Asr and adjust each prayer by up to 30 minutes.
+
+### Accuracy
+
+The times were compared with official timetables for selected cities in Egypt, Saudi Arabia, Jordan, Algeria and Turkey. Known limits:
+
+- Kuwait has not been checked against an official timetable.
+- Jordan was checked for Amman only.
+- In Saudi Arabia, 6 of the 6,570 days checked (18 cities, all of 2027) have a prayer shown 2 minutes early.
+- Countries without a method of their own use Muslim World League, which has not been checked against their official times.
+- Above about 48°N, summer Fajr and Isha are estimates.
+
+## Languages
+
+Arabic is in progress. The prayer screens are in English and Arabic, but many screens inherited from Boring Notch are not translated yet.
 
 ## Requirements
 
