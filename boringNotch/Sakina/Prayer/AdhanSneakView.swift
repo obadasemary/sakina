@@ -137,6 +137,7 @@ private extension View {
     func expiresWithoutSound(_ alert: PrayerAlert) -> some View {
         task(id: alert) {
             if case .adhan = alert { return }
+            AdhanController.shared.alertShown(alert)
             do {
                 try await Task.sleep(for: AdhanController.noticeDuration, clock: .suspending)
                 AdhanController.shared.dismiss(alert)

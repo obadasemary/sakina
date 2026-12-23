@@ -9,7 +9,7 @@ import SakinaKit
 @Observable
 final class AdhanController: NSObject, AVAudioPlayerDelegate {
     static let shared = AdhanController()
-    static let noticeDuration: Duration = .seconds(30)
+    static let noticeDuration: Duration = .seconds(PrayerAlertQueue.noticeDuration)
 
     private var queue = PrayerAlertQueue()
     private var session = AdhanSoundSession()
@@ -33,6 +33,12 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
 
     override private init() {
         super.init()
+        observe(NSWorkspace.willSleepNotification, in: NSWorkspace.shared.notificationCenter) { $0.willSleep() }
+        volumeTask = Task { [weak self] in
+            for await _ in Defaults.updates(.adhanVolume, initial: false) {
+                self?.applyVolume()
+            }
+        }
     }
 
     var currentAlert: PrayerAlert? {
@@ -57,11 +63,6 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
                 self?.reschedule()
             }
         }
-        volumeTask = Task { [weak self] in
-            for await _ in Defaults.updates(.adhanVolume, initial: false) {
-                self?.applyVolume()
-            }
-        }
         arm()
 
         #if DEBUG
@@ -84,6 +85,10 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
             queue.dismiss(alert)
             updateNotch()
         }
+    }
+
+    func alertShown(_ alert: PrayerAlert) {
+        queue.show(alert, at: .now)
     }
 
     func startSoundTest() {
@@ -117,8 +122,7 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
 
     private func observeSystem() {
         let workspace = NSWorkspace.shared.notificationCenter
-        observe(NSWorkspace.willSleepNotification, in: workspace) { $0.willSleep() }
-        observe(NSWorkspace.didWakeNotification, in: workspace) { $0.handle { $0.wake(at: $1) } }
+        observe(NSWorkspace.didWakeNotification, in: workspace) { $0.didWake() }
         observe(.NSSystemClockDidChange, in: .default) { $0.handle { $0.clockChanged(at: $1) } }
     }
 
@@ -160,11 +164,16 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
         }
     }
 
+    private func didWake() {
+        queue.expireSilentAlerts(at: .now)
+        handle { $0.wake(at: $1) }
+    }
+
     private func handle(_ trigger: (inout PrayerAlertPlanner, Date) -> [PrayerAlert]) {
         guard var planner else { return }
-        let alerts = trigger(&planner, .now)
+        let alerts = planner.alerts(mode: { Defaults[.prayerAlertMode(for: $0)] }, after: { trigger(&$0, .now) })
         self.planner = planner
-        present(alerts.compactMap { Defaults[.prayerAlertMode(for: $0.event.prayer)].alert(for: $0) })
+        present(alerts)
         arm()
     }
 

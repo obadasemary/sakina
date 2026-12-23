@@ -9,3 +9,12 @@ public enum PrayerAlertMode: String, CaseIterable, Sendable {
         }
     }
 }
+
+extension PrayerAlertPlanner {
+    public mutating func alerts(
+        mode: (SakinaPrayer) -> PrayerAlertMode,
+        after trigger: (inout PrayerAlertPlanner) -> [PrayerAlert]
+    ) -> [PrayerAlert] {
+        trigger(&self).compactMap { mode($0.event.prayer).alert(for: $0) }
+    }
+}

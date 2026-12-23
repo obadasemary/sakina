@@ -64,8 +64,10 @@ private struct PrayerAlertModePicker: View {
 
     var body: some View {
         Picker(prayer.title, selection: $mode) {
-            ForEach(PrayerAlertMode.allCases, id: \.self) { mode in
-                Text(mode.title).tag(mode)
+            ForEach(PrayerAlertMode.allCases, id: \.self) { option in
+                Text(option.title)
+                    .foregroundStyle(option == .off && mode == .off ? .secondary : .primary)
+                    .tag(option)
             }
         }
     }
