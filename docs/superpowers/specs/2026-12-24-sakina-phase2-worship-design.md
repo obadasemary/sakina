@@ -1,7 +1,6 @@
 # Sakina phase 2: worship
 
-Date: 2026-12-24. Status: placement chosen by the user, the rest
-waiting for approval.
+Date: 2026-12-24. Status: approved by the user on 2026-12-24.
 Parent design: `2026-12-22-sakina-design.md`. Mockup: `../mockups/2026-12-24-phase2-worship.html`.
 
 ## Intent and why
