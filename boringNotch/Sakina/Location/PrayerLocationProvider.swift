@@ -16,9 +16,11 @@ final class PrayerLocationProvider: NSObject, CLLocationManagerDelegate {
 
     @ObservationIgnored private var manager: CLLocationManager?
     @ObservationIgnored private var lookup = LocationLookup()
+    @ObservationIgnored private var retry = LocationRetry()
     @ObservationIgnored private var isRequestingFix = false
     @ObservationIgnored private var timeoutTask: Task<Void, Never>?
     @ObservationIgnored private var geocodeTask: Task<Void, Never>?
+    @ObservationIgnored private var retryTask: Task<Void, Never>?
     @ObservationIgnored private var toggleTask: Task<Void, Never>?
     @ObservationIgnored private var isAutomatic = false
     @ObservationIgnored private let geocoder = CLGeocoder()
@@ -88,6 +90,11 @@ final class PrayerLocationProvider: NSObject, CLLocationManagerDelegate {
     }
 
     private func requestFix() {
+        retry.reset()
+        attemptFix()
+    }
+
+    private func attemptFix() {
         guard isAutomatic else { return }
         cancelRequest()
         let manager = self.manager ?? makeManager()
@@ -107,8 +114,19 @@ final class PrayerLocationProvider: NSObject, CLLocationManagerDelegate {
         manager?.stopUpdatingLocation()
         isRequestingFix = false
         timeoutTask?.cancel()
+        retryTask?.cancel()
         geocodeTask?.cancel()
         geocoder.cancelGeocode()
+    }
+
+    private func scheduleRetry() {
+        let delay = retry.nextDelay()
+        retryTask?.cancel()
+        retryTask = Task { [weak self] in
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled else { return }
+            self?.attemptFix()
+        }
     }
 
     private func forgetAutomaticLocation() {
@@ -168,6 +186,9 @@ final class PrayerLocationProvider: NSObject, CLLocationManagerDelegate {
             Defaults[.lastAutomaticLocation] = location
             self.publish(location)
             self.timeoutTask?.cancel()
+            if placemark == nil {
+                self.scheduleRetry()
+            }
         }
     }
 
@@ -219,9 +240,12 @@ final class PrayerLocationProvider: NSObject, CLLocationManagerDelegate {
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
         let isDenied = (error as? CLError)?.code == .denied
         Task { @MainActor in
+            guard self.isRequestingFix else { return }
             self.isRequestingFix = false
             if isDenied {
                 self.handle(.denied)
+            } else {
+                self.scheduleRetry()
             }
         }
     }
