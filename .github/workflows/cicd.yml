@@ -28,7 +28,7 @@ jobs:
           - ^26.3
         scheme:
           - boringNotch
-    runs-on: macos-26
+    runs-on: macos-26-intel
     steps:
     - name: Code Checkout
       # TODO: pin to immutable SHA
