@@ -35,6 +35,7 @@ final class PrayerLocationProvider: NSObject, CLLocationManagerDelegate {
     func start() {
         guard toggleTask == nil else { return }
         observe(.NSSystemTimeZoneDidChange, in: .default) { $0.timeZoneDidChange() }
+        observe(NSWorkspace.willSleepNotification, in: NSWorkspace.shared.notificationCenter) { $0.cancelRequest() }
         observe(NSWorkspace.didWakeNotification, in: NSWorkspace.shared.notificationCenter) { $0.requestFix() }
         toggleTask = Task { [weak self] in
             for await automatic in Defaults.updates(.useAutomaticLocation, initial: false) {
@@ -49,10 +50,11 @@ final class PrayerLocationProvider: NSObject, CLLocationManagerDelegate {
 
     func setManualCity(_ city: PrayerLocation) {
         Defaults[.prayerLocation] = city
-        if !needsManualCity {
+        let isAwaitingPermission = isAutomatic && authorization == .notDetermined
+        if !needsManualCity && !isAwaitingPermission {
             Defaults[.useAutomaticLocation] = false
         }
-        needsManualCity = Defaults[.useAutomaticLocation]
+        needsManualCity = needsManualCity && Defaults[.useAutomaticLocation]
         publish(city)
     }
 
@@ -149,11 +151,8 @@ final class PrayerLocationProvider: NSObject, CLLocationManagerDelegate {
         timeoutTask = Task { [weak self] in
             try? await Task.sleep(for: Self.timeout)
             guard !Task.isCancelled, let self else { return }
-            if self.isRequestingFix {
-                self.fixFailed()
-            } else {
-                self.useManualCityIfNeeded()
-            }
+            self.useManualCityIfNeeded()
+            self.attemptFix(after: self.retry.delayAfterFailure())
         }
     }
 
