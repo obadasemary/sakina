@@ -75,6 +75,7 @@ struct PrayerSettingsView: View {
         } header: {
             Text("Calculation")
         }
+        .disabled(storedSettings == nil && provider.location == nil)
     }
 
     private var hijriSection: some View {
