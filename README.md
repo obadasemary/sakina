@@ -1,13 +1,13 @@
 # Sakina (سكينة)
 
-Sakina is a free, open-source macOS app that turns the MacBook notch into a calm, useful space, with prayer times, music controls, calendar and reminders, a file shelf and system HUDs.
+Sakina is a free, open-source macOS app that turns the MacBook notch into a calm, useful space, with music controls, calendar and reminders, a file shelf and system HUDs. Prayer times are planned.
 
 Sakina is in early development and has no published release yet.
 
 ## Requirements
 
 - macOS 14 Sonoma or later
-- Xcode to build from source
+- Xcode 26.3 or later to build from source
 
 ## Building from source
 
