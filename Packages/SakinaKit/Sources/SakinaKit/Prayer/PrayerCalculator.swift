@@ -76,6 +76,13 @@ public enum PrayerCalculator {
             return DayPrayerTimes(day: day, times: [:])
         }
 
+        if settings.preset == .turkey,
+            let times = diyanetTimes(
+                on: solarDay, at: location, parameters: parameters, offsetsMinutes: settings.offsetsMinutes
+            ) {
+            return DayPrayerTimes(day: day, times: times)
+        }
+
         return DayPrayerTimes(day: day, times: [
             .fajr: prayers.fajr,
             .sunrise: prayers.sunrise,
@@ -84,6 +91,19 @@ public enum PrayerCalculator {
             .maghrib: prayers.maghrib,
             .isha: prayers.isha,
         ])
+    }
+
+    private static func diyanetTimes(
+        on solarDay: DateComponents,
+        at location: PrayerLocation,
+        parameters: CalculationParameters,
+        offsetsMinutes: [SakinaPrayer: Int]
+    ) -> [SakinaPrayer: Date]? {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = .gmt
+        guard let midnight = utc.date(from: solarDay) else { return nil }
+        return DiyanetSolver(midnightUTC: midnight, latitude: location.latitude, longitude: location.longitude)
+            .times(parameters: parameters, offsetsMinutes: offsetsMinutes)
     }
 
     private static func combined(
