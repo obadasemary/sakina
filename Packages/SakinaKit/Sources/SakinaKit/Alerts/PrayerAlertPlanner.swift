@@ -16,12 +16,18 @@ public struct PrayerAlertPlanner: Sendable {
     public static let noticeWindow: TimeInterval = 24 * 60 * 60
 
     private static let samePrayerWindow: TimeInterval = 12 * 60 * 60
+    private static let samePlaceDistance: Double = 100
     private static let rememberedAlerts = 16
+
+    private struct AlertedPrayer: Sendable {
+        let event: PrayerEvent
+        let location: PrayerLocation
+    }
 
     private var scheduler: PrayerScheduler?
     private var checkedUntil: Date
     private var isAsleep = false
-    private var alerted: [PrayerEvent] = []
+    private var alerted: [AlertedPrayer] = []
 
     public init(scheduler: PrayerScheduler?, now: Date) {
         self.scheduler = scheduler
@@ -40,10 +46,8 @@ public struct PrayerAlertPlanner: Sendable {
         settle(at: now, reportsLate: false)
     }
 
-    public mutating func sleep(at now: Date) {
-        guard !isAsleep else { return }
+    public mutating func sleep() {
         isAsleep = true
-        checkedUntil = now
     }
 
     public mutating func wake(at now: Date) -> [PrayerAlert] {
@@ -58,24 +62,27 @@ public struct PrayerAlertPlanner: Sendable {
 
     private mutating func settle(at now: Date, reportsLate: Bool) -> [PrayerAlert] {
         guard !isAsleep else { return [] }
+        defer { checkedUntil = now }
+        guard let scheduler else { return [] }
         let start = max(checkedUntil, now.addingTimeInterval(-Self.noticeWindow))
-        checkedUntil = now
-
-        let due = (scheduler?.missed(from: start, to: now) ?? []).filter { !wasAlerted($0) }
+        let location = scheduler.location
+        let due = scheduler.missed(from: start, to: now).filter { !wasAlerted($0, at: location) }
         let alerts = due.compactMap { event -> PrayerAlert? in
             if event == due.last, now.timeIntervalSince(event.time) <= Self.adhanTolerance {
                 return .adhan(event)
             }
             return reportsLate ? .lateNotice(event) : nil
         }
-        alerted = (alerted + alerts.map(\.event)).suffix(Self.rememberedAlerts)
+        alerted += alerts.map { AlertedPrayer(event: $0.event, location: location) }
+        alerted = alerted.suffix(Self.rememberedAlerts)
         return alerts
     }
 
-    private func wasAlerted(_ event: PrayerEvent) -> Bool {
+    private func wasAlerted(_ event: PrayerEvent, at location: PrayerLocation) -> Bool {
         alerted.contains {
-            $0.prayer == event.prayer
-                && abs($0.time.timeIntervalSince(event.time)) < Self.samePrayerWindow
+            $0.event.prayer == event.prayer
+                && abs($0.event.time.timeIntervalSince(event.time)) < Self.samePrayerWindow
+                && $0.location.kilometers(to: location) <= Self.samePlaceDistance
         }
     }
 }

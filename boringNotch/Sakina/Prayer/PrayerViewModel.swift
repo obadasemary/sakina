@@ -100,8 +100,9 @@ final class PrayerViewModel {
 
         let text = configuration.timeText
         let times = scheduler.today(at: now).times
-        let current = scheduler.current(at: now)?.prayer
-        validity = now..<min(next.time, midnight)
+        let active = scheduler.active(at: now)
+        let changes = [next.time, midnight, times[.sunrise]].compactMap { $0 }.filter { $0 > now }
+        validity = now..<(changes.min() ?? next.time)
         state = .ready(Day(
             hijriDate: HijriDate.string(
                 for: now,
@@ -117,7 +118,7 @@ final class PrayerViewModel {
                 Row(
                     prayer: prayer,
                     time: times[prayer].map(text.shortTime) ?? "–",
-                    isCurrent: prayer == current
+                    isCurrent: prayer == active
                 )
             }
         ))

@@ -41,6 +41,16 @@ public struct PrayerLocation: Codable, Equatable, Sendable {
         self.countryCode = countryCode
         self.displayName = displayName
     }
+
+    func kilometers(to other: PrayerLocation) -> Double {
+        let radians = Double.pi / 180
+        let latitudes = (latitude * radians, other.latitude * radians)
+        let halfLatitude = sin((latitudes.1 - latitudes.0) / 2)
+        let halfLongitude = sin((other.longitude - longitude) * radians / 2)
+        let chord = halfLatitude * halfLatitude
+            + cos(latitudes.0) * cos(latitudes.1) * halfLongitude * halfLongitude
+        return 2 * 6371 * asin(min(1, chord.squareRoot()))
+    }
 }
 
 public struct DayPrayerTimes: Equatable, Sendable {

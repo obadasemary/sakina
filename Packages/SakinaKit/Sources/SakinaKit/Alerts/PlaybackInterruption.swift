@@ -7,8 +7,8 @@ public struct PlaybackInterruption: Sendable {
         self.wasPlaying = wasPlaying
     }
 
-    public var shouldResume: Bool {
-        wasPlaying && !wasRestartedByUser
+    public func shouldResume(playerHasQuit: Bool) -> Bool {
+        wasPlaying && !wasRestartedByUser && !playerHasQuit
     }
 
     public mutating func playbackChanged(isPlaying: Bool) {

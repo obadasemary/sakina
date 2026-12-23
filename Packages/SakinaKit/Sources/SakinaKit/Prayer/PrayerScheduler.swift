@@ -11,7 +11,7 @@ public struct PrayerEvent: Equatable, Sendable {
 }
 
 public struct PrayerScheduler: Sendable {
-    private let location: PrayerLocation
+    let location: PrayerLocation
     private let settings: PrayerSettings
 
     public init(location: PrayerLocation, settings: PrayerSettings) {
@@ -28,6 +28,16 @@ public struct PrayerScheduler: Sendable {
         events(in: today(at: now))
             .filter { $0.time <= now }
             .max { $0.time < $1.time }
+    }
+
+    public func active(at now: Date) -> SakinaPrayer? {
+        guard let latest = events(from: now, dayOffset: -1, to: now, dayOffset: 0)
+            .last(where: { $0.time <= now })
+        else { return nil }
+        if latest.prayer == .fajr, let sunrise = today(at: now).times[.sunrise], sunrise <= now {
+            return nil
+        }
+        return latest.prayer
     }
 
     public func missed(from sleepStart: Date, to wake: Date) -> [PrayerEvent] {

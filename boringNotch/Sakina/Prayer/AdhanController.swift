@@ -18,6 +18,7 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
     @ObservationIgnored private var player: AVAudioPlayer?
     @ObservationIgnored private var silentAdhanTask: Task<Void, Never>?
     @ObservationIgnored private var interruption: PlaybackInterruption?
+    @ObservationIgnored private var pausedPlayer: NSRunningApplication?
     @ObservationIgnored private var playbackObserver: AnyCancellable?
     @ObservationIgnored private var settingsTask: Task<Void, Never>?
 
@@ -124,7 +125,7 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
     }
 
     private func willSleep() {
-        planner?.sleep(at: .now)
+        planner?.sleep()
         arm()
         if case .adhan = queue.current {
             endAdhan(resumesPlayback: false)
@@ -214,6 +215,9 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
             }
         }
         if wasPlaying {
+            pausedPlayer = music.bundleIdentifier.flatMap {
+                NSRunningApplication.runningApplications(withBundleIdentifier: $0).first
+            }
             music.pause()
         }
     }
@@ -223,10 +227,12 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
         player?.stop()
         player = nil
         playbackObserver = nil
-        if resumesPlayback, interruption?.shouldResume == true {
+        let playerHasQuit = pausedPlayer?.isTerminated == true
+        if resumesPlayback, interruption?.shouldResume(playerHasQuit: playerHasQuit) == true {
             MusicManager.shared.play()
         }
         interruption = nil
+        pausedPlayer = nil
         queue.dismissCurrent()
         updateNotch()
         NSLog("Adhan ended")

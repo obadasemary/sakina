@@ -52,6 +52,18 @@ struct PrayerSchedulerTests {
         #expect(try scheduler.next(after: fajr.addingTimeInterval(1)) == event(.dhuhr, 15))
     }
 
+    @Test func testActivePrayerFollowsItsPeriod() throws {
+        let sunrise = try event(.sunrise, 15).time
+        let dhuhr = try event(.dhuhr, 15).time
+        #expect(try scheduler.active(at: date(15, 1)) == .isha)
+        #expect(try scheduler.active(at: event(.fajr, 15).time) == .fajr)
+        #expect(scheduler.active(at: sunrise.addingTimeInterval(-1)) == .fajr)
+        #expect(scheduler.active(at: sunrise) == nil)
+        #expect(scheduler.active(at: dhuhr.addingTimeInterval(-1)) == nil)
+        #expect(scheduler.active(at: dhuhr) == .dhuhr)
+        #expect(try scheduler.active(at: date(15, 23, 30)) == .isha)
+    }
+
     @Test func testCurrent() throws {
         let fajr = try event(.fajr, 15)
         let sunrise = try event(.sunrise, 15).time

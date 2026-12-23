@@ -18,6 +18,12 @@ struct PlaybackInterruptionTests {
         for isPlaying in changes {
             interruption.playbackChanged(isPlaying: isPlaying)
         }
-        #expect(interruption.shouldResume == resumes)
+        #expect(interruption.shouldResume(playerHasQuit: false) == resumes)
+    }
+
+    @Test func doesNotRelaunchAPlayerThatQuit() {
+        var interruption = PlaybackInterruption(wasPlaying: true)
+        interruption.playbackChanged(isPlaying: false)
+        #expect(!interruption.shouldResume(playerHasQuit: true))
     }
 }

@@ -69,7 +69,7 @@ struct PrayerAlertPlannerTests {
 
     @Test func reportsEveryPrayerMissedDuringSleepOnce() throws {
         var planner = try planner(at: date(15, 10))
-        try planner.sleep(at: date(15, 11))
+        planner.sleep()
         #expect(try planner.wake(at: date(15, 16)) == [
             .lateNotice(event(.dhuhr, 15)), .lateNotice(event(.asr, 15)),
         ])
@@ -79,7 +79,7 @@ struct PrayerAlertPlannerTests {
 
     @Test func playsAdhanWhenWakingAtPrayerTime() throws {
         var planner = try planner(at: date(15, 10))
-        try planner.sleep(at: date(15, 11))
+        planner.sleep()
         let asr = try event(.asr, 15)
         #expect(try planner.wake(at: asr.time.addingTimeInterval(20)) == [
             .lateNotice(event(.dhuhr, 15)), .adhan(asr),
@@ -89,7 +89,7 @@ struct PrayerAlertPlannerTests {
     @Test func leavesEverythingToWakeWhileAsleep() throws {
         let dhuhr = try event(.dhuhr, 15)
         var planner = try planner(at: date(15, 10))
-        try planner.sleep(at: date(15, 11))
+        planner.sleep()
         #expect(planner.timerFired(at: dhuhr.time).isEmpty)
         #expect(try planner.clockChanged(at: date(15, 13)).isEmpty)
         #expect(try planner.reschedule(scheduler(), at: date(15, 13)).isEmpty)
@@ -99,7 +99,7 @@ struct PrayerAlertPlannerTests {
 
     @Test func limitsNoticesAfterALongSleepToTheLastDay() throws {
         var planner = try planner(at: date(10, 10))
-        try planner.sleep(at: date(10, 10))
+        planner.sleep()
         let alerts = try planner.wake(at: date(15, 10))
         #expect(alerts.count == 5)
         #expect(try alerts.last == .lateNotice(event(.fajr, 15)))
@@ -109,8 +109,53 @@ struct PrayerAlertPlannerTests {
         let dhuhr = try event(.dhuhr, 15)
         var planner = try planner(at: date(15, 10))
         #expect(planner.timerFired(at: dhuhr.time) == [.adhan(dhuhr)])
-        planner.sleep(at: dhuhr.time.addingTimeInterval(-1))
+        planner.sleep()
         #expect(planner.wake(at: dhuhr.time.addingTimeInterval(300)).isEmpty)
+    }
+
+    @Test func reportsAPrayerThatWasDueJustBeforeSleep() throws {
+        let dhuhr = try event(.dhuhr, 15)
+        var planner = try planner(at: date(15, 10))
+        planner.sleep()
+        #expect(planner.wake(at: dhuhr.time.addingTimeInterval(600)) == [.lateNotice(dhuhr)])
+    }
+
+    @Test func doesNotRepeatAnAlertGivenBeforeSleep() throws {
+        let dhuhr = try event(.dhuhr, 15)
+        var planner = try planner(at: date(15, 10))
+        #expect(planner.timerFired(at: dhuhr.time) == [.adhan(dhuhr)])
+        planner.sleep()
+        #expect(planner.wake(at: dhuhr.time.addingTimeInterval(600)).isEmpty)
+    }
+
+    private func scheduler(latitude: Double, longitude: Double) -> PrayerScheduler {
+        var location = cairo
+        location.latitude = latitude
+        location.longitude = longitude
+        return PrayerScheduler(location: location, settings: PrayerSettings(preset: .egypt))
+    }
+
+    @Test func alertsAgainAfterCorrectingADistantCity() throws {
+        let aswan = scheduler(latitude: 24.0889, longitude: 32.8998)
+        let wrong = try #require(try aswan.next(after: date(15, 10)))
+        var planner = try PrayerAlertPlanner(scheduler: aswan, now: date(15, 10))
+        #expect(planner.timerFired(at: wrong.time) == [.adhan(wrong)])
+        let dhuhr = try event(.dhuhr, 15)
+        #expect(dhuhr.time > wrong.time.addingTimeInterval(60))
+        #expect(planner.reschedule(nil, at: wrong.time.addingTimeInterval(20)).isEmpty)
+        #expect(planner.reschedule(scheduler(), at: wrong.time.addingTimeInterval(30)).isEmpty)
+        #expect(planner.timerFired(at: dhuhr.time) == [.adhan(dhuhr)])
+    }
+
+    @Test func doesNotRepeatAPrayerAfterASmallMove() throws {
+        let dhuhr = try event(.dhuhr, 15)
+        var planner = try planner(at: date(15, 10))
+        #expect(planner.timerFired(at: dhuhr.time) == [.adhan(dhuhr)])
+        let west = scheduler(latitude: 30.0444, longitude: 30.3)
+        let moved = try #require(try west.next(after: date(15, 10)))
+        #expect(moved.time > dhuhr.time.addingTimeInterval(60))
+        #expect(planner.reschedule(west, at: dhuhr.time.addingTimeInterval(30)).isEmpty)
+        #expect(planner.timerFired(at: moved.time).isEmpty)
     }
 
     @Test func doesNotRepeatAPrayerWhenItsOffsetMovesLater() throws {
