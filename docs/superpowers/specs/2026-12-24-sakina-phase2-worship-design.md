@@ -1,6 +1,7 @@
 # Sakina phase 2: worship
 
-Date: 2026-12-24. Status: waiting for the user's approval.
+Date: 2026-12-24. Status: placement chosen by the user, the rest
+waiting for approval.
 Parent design: `2026-12-22-sakina-design.md`. Mockup: `../mockups/2026-12-24-phase2-worship.html`.
 
 ## Intent and why
@@ -42,38 +43,48 @@ tasbeeh, and get a quiet dhikr reminder. It covers NotchAR features 7, 11
 
 **Times.** The phase 1 page with a check on Fajr, Dhuhr, Asr, Maghrib and
 Isha. The check appears once the prayer's time has come. Click to mark, click
-again to clear. Sunrise has no check.
+again to clear. Sunrise has no check. From midnight until Fajr the page keeps
+showing the day that is ending, so Isha can still be marked; "next prayer" is
+the coming Fajr. (Phase 1 switches the row at midnight; this changes it.)
+With no location the page asks for a city as it does now, and the other three
+pages still work.
 
 **My day.** Chips for the regular sunnah prayers (2 before Fajr, 4 before
 Dhuhr, 2 after Dhuhr, 2 after Maghrib, 2 after Isha), Duha, Witr, and any
 worship the user adds. Below them the Quran pages: today's count against the
-daily target, the current page of 604 with its surah, and − / +.
+daily target, the current page of 604 with its surah, and − / +. "+" adds a
+page to both today's count and the current page. "−" undoes one of today's
+pages and is disabled at 0. The current page is set in Settings, which does
+not change today's count.
 
 **Adhkar.** Sets: morning, evening, after prayer, and "My adhkar". One dhikr
 at a time with its source and a count ring. A click counts; a full count moves
 on after a short pause. Back and forward buttons. Long texts scroll. Progress
-in a set is kept for the day.
+in a set is kept for the day. The after-prayer set starts again when the next
+prayer's time comes.
 
-**Tasbeeh.** One phrase, a count ring and the day's total. Click or space
-counts. The user picks the phrase and a target of 33, 100 or none. Reset
-clears the ring, not the day's total.
+**Tasbeeh.** One phrase, a count ring and the day's total. A click counts.
+There is no keyboard counting: the notch opens on hover and never takes the
+keyboard, so it cannot swallow what someone is typing. The user picks the
+phrase and a target of 33, 100 or none. Reset clears the ring, not the day's
+total.
 
-**Reminder.** A short dhikr drops from the closed notch for 8 seconds, with no
+**Reminder.** A short dhikr drops below the camera for 8 seconds, with no
 sound and no effect on music. Off until turned on. Every 15, 30, 60 or 120
 minutes, between two chosen hours. Skipped, not queued, while an adhan alert
-shows, while the notch is open, while the Mac is asleep or the screen is
-locked.
+shows, while the notch is open, while an app is full screen, and while the Mac
+is asleep or locked.
 
-**Settings → Worship.** Reminder, daily Quran pages, sunnah chips on or off,
-extra worship (add, rename, remove), and My adhkar (text and count; add, edit,
-remove, reorder).
+**Settings → Worship.** Reminder, daily Quran pages, current page, sunnah chips
+on or off, extra worship (add, rename, remove), and My adhkar (text and count;
+add, edit, remove, reorder).
 
 ## Our calls (please correct)
 
 - **The day runs from Fajr to Fajr.** Isha, Witr and night adhkar at 00:30
   belong to the day before. With no location set, the day changes at midnight.
 - **Which set opens:** morning from Fajr until Asr, evening from Asr until the
-  next Fajr.
+  next Fajr. With no location, evening starts at 15:00.
 - **Default target:** 4 Quran pages a day. After page 604 the count returns to
   page 1.
 - **Texts are Arabic in both languages of the app.** Menus, sources and
@@ -84,13 +95,20 @@ remove, reorder).
 
 ## Content and licenses
 
-- **Morning and evening adhkar:** `Seen-Arabic/Morning-And-Evening-Adhkar-DB`,
-  MIT, commit `39d422f`, taken from Hisn al-Muslim. 34 entries, each with a
-  count and a source. Bundled as a file, never downloaded.
-- **Quran passages inside the adhkar:** replaced with Tanzil's text (kept
-  unchanged, with attribution and a link).
-- **After prayer:** a short set from the same book, each entry with its hadith
-  source, checked by the user before it is bundled.
+- **Adhkar:** `asellam/HisnElMuslim`, MIT, commit `872764c`. The whole of Hisn
+  al-Muslim, typed from the printed book and compared with a second copy by its
+  author. Every entry has a count and a source. We use three chapters: morning
+  (24), evening (22) and after prayer (8). Bundled as a file, never downloaded.
+- **Second check:** compared with `Seen-Arabic/Morning-And-Evening-Adhkar-DB`
+  (MIT, commit `39d422f`), ignoring vowel marks and punctuation. All but a few
+  morning and evening entries match letter for letter; every difference goes on
+  the review page.
+- **Combined entries:** the book prints some steps as one entry, such as the
+  three surahs, or 33 + 33 + 33 after prayer. We split those into steps with
+  their own counts, and mark each split on the review page.
+- **Quran passages inside the adhkar:** replaced with Tanzil's Simple text, in
+  the spelling the system Arabic font draws correctly. Kept unchanged, with
+  attribution and a link.
 - **Review:** one page listing every text, count and source, for the user to
   approve. Nothing is released before that approval.
 
@@ -102,8 +120,8 @@ remove, reorder).
   stay at integration points.
 - Daily records use SwiftData in the app's own folder. Settings stay in
   Defaults.
-- The reminder reuses the closed-notch area the adhan alert uses, with lower
-  priority than the adhan and system alerts.
+- The reminder is a new row below the closed notch, with lower priority than
+  the adhan and system alerts.
 
 ## Done when
 
