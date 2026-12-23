@@ -1,0 +1,82 @@
+import Foundation
+import SakinaKit
+import Testing
+
+struct PrayerCalculatorTests {
+    private let cairo = PrayerLocation(
+        latitude: 30.0444, longitude: 31.2357,
+        timeZoneID: "Africa/Cairo", countryCode: "EG", displayName: "Cairo"
+    )
+    private let istanbul = PrayerLocation(
+        latitude: 41.0082, longitude: 28.9784,
+        timeZoneID: "Europe/Istanbul", countryCode: "TR", displayName: "Istanbul"
+    )
+    private let winterDay = DateComponents(year: 2027, month: 1, day: 15)
+
+    @Test(arguments: [
+        ("EG", PrayerMethodPreset.egypt),
+        ("SA", .saudi),
+        ("KW", .kuwait),
+        ("JO", .jordan),
+        ("DZ", .algeria),
+        ("TR", .turkey),
+        ("FR", .muslimWorldLeague),
+        (nil, .muslimWorldLeague),
+    ] as [(String?, PrayerMethodPreset)])
+    func testCountryMapping(code: String?, expected: PrayerMethodPreset) {
+        #expect(PrayerMethodPreset.forCountry(code) == expected)
+    }
+
+    @Test func testOffsetsShiftTimes() throws {
+        let base = PrayerCalculator.times(on: winterDay, at: cairo, settings: PrayerSettings(preset: .egypt))
+        let shifted = PrayerCalculator.times(
+            on: winterDay, at: cairo,
+            settings: PrayerSettings(preset: .egypt, offsetsMinutes: [.fajr: 2])
+        )
+        let baseFajr = try #require(base.times[.fajr])
+        let shiftedFajr = try #require(shifted.times[.fajr])
+        #expect(shiftedFajr.timeIntervalSince(baseFajr) == 120)
+        let baseDhuhr = try #require(base.times[.dhuhr])
+        #expect(shifted.times[.dhuhr] == baseDhuhr)
+    }
+
+    @Test func testHanafiAsrIsLater() throws {
+        let shafi = PrayerCalculator.times(on: winterDay, at: cairo, settings: PrayerSettings(preset: .egypt))
+        let hanafi = PrayerCalculator.times(
+            on: winterDay, at: cairo,
+            settings: PrayerSettings(preset: .egypt, hanafiAsr: true)
+        )
+        let shafiAsr = try #require(shafi.times[.asr])
+        let hanafiAsr = try #require(hanafi.times[.asr])
+        #expect(hanafiAsr > shafiAsr)
+    }
+
+    @Test(arguments: PrayerMethodPreset.allCases)
+    func testOrdering(preset: PrayerMethodPreset) throws {
+        let day = DateComponents(year: 2027, month: 6, day: 21)
+        let result = PrayerCalculator.times(on: day, at: istanbul, settings: PrayerSettings(preset: preset))
+        let ordered = try SakinaPrayer.allCases.map { try #require(result.times[$0]) }
+        #expect(zip(ordered, ordered.dropFirst()).allSatisfy { $0 < $1 })
+        #expect(result.day == day)
+    }
+
+    @Test(arguments: [
+        (30.0444, 31.2357, "Africa/Cairo"),
+        (1.87, -157.43, "Pacific/Kiritimati"),
+        (-13.83, -171.76, "Pacific/Apia"),
+        (21.31, -157.86, "Pacific/Honolulu"),
+    ])
+    func testTimesFallOnRequestedLocalDay(latitude: Double, longitude: Double, timeZoneID: String) throws {
+        let location = PrayerLocation(
+            latitude: latitude, longitude: longitude,
+            timeZoneID: timeZoneID, countryCode: nil, displayName: timeZoneID
+        )
+        let result = PrayerCalculator.times(on: winterDay, at: location, settings: PrayerSettings())
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: timeZoneID))
+        #expect(result.times.count == SakinaPrayer.allCases.count)
+        for date in result.times.values {
+            #expect(calendar.component(.day, from: date) == 15)
+        }
+    }
+}
