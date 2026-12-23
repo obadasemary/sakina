@@ -130,9 +130,7 @@ struct OnboardingView: View {
                 MusicControllerSelectionView(
                     onContinue: {
                         withAnimation(.easeInOut(duration: 0.6)) {
-                            let isFirstRun = BoringViewCoordinator.shared.firstLaunch
-                            BoringViewCoordinator.shared.firstLaunch = false
-                            step = isFirstRun ? .locationPermission : .finished
+                            step = BoringViewCoordinator.shared.firstLaunch ? .locationPermission : .finished
                         }
                     }
                 )
@@ -162,6 +160,7 @@ struct OnboardingView: View {
 
     private func finishLocationStep(usesLocation: Bool) {
         Defaults[.useAutomaticLocation] = usesLocation
+        BoringViewCoordinator.shared.firstLaunch = false
         PrayerServices.start()
         withAnimation(.easeInOut(duration: 0.6)) {
             step = .finished

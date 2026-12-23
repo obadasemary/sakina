@@ -68,6 +68,7 @@ final class PrayerLocationProvider: NSObject, CLLocationManagerDelegate {
             }
             beginUpdating()
         } else {
+            Defaults[.lastAutomaticLocation] = nil
             useManualCity()
         }
     }
