@@ -8,6 +8,9 @@ public struct PrayerTimeText: Sendable {
         var components = Locale.Components(identifier: language)
         components.region = region.region
         components.hourCycle = region.hourCycle
+        if components.languageComponents.languageCode == .arabic, !Self.usesArabic(region.region) {
+            components.numberingSystem = Locale.NumberingSystem("arab")
+        }
         locale = Locale(components: components)
         self.timeZone = timeZone
     }
@@ -30,6 +33,11 @@ public struct PrayerTimeText: Sendable {
     public func countdown(_ interval: TimeInterval) -> String {
         Duration.seconds(max(0, interval.rounded(.up)))
             .formatted(.time(pattern: .hourMinuteSecond(padHourToLength: 2)).locale(locale))
+    }
+
+    private static func usesArabic(_ region: Locale.Region?) -> Bool {
+        guard let region else { return false }
+        return Locale.availableIdentifiers.contains("ar_\(region.identifier)")
     }
 
     private var usesTwelveHours: Bool {

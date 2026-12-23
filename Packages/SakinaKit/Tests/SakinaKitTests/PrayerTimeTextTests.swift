@@ -21,6 +21,8 @@ struct PrayerTimeTextTests {
         ("en", "en_GB@hours=h12", "3:07 PM", "3:07"),
         ("ar", "ar_EG", "٣:٠٧ م", "٣:٠٧"),
         ("ar", "en_EG", "٣:٠٧ م", "٣:٠٧"),
+        ("ar", "en_US", "٣:٠٧ م", "٣:٠٧"),
+        ("ar", "ar_AE", "3:07 م", "3:07"),
         ("ar", "ar_EG@hours=h23", "١٥:٠٧", "١٥:٠٧"),
     ])
     func followsTheHourCycle(language: String, region: String, full: String, short: String) {

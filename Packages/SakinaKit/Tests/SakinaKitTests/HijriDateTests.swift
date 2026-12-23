@@ -29,6 +29,17 @@ struct HijriDateTests {
         #expect(result.contains("1446") || result.contains("١٤٤٦"))
     }
 
+    @Test(arguments: [
+        ("en_US", "1 Ramadan 1446 AH"),
+        ("ar_EG", "١ رمضان ١٤٤٦ هـ"),
+    ])
+    func testStringPutsDayFirst(locale: String, expected: String) throws {
+        let result = HijriDate.string(
+            for: try marchFirst(), timeZone: riyadh, locale: Locale(identifier: locale)
+        )
+        #expect(result == expected)
+    }
+
     @Test func testArabicStringAppliesDayOffset() throws {
         let result = HijriDate.string(
             for: try marchFirst(), timeZone: riyadh, locale: Locale(identifier: "ar"), dayOffset: -1

@@ -23,8 +23,7 @@ public enum HijriDate {
         formatter.locale = locale
         formatter.calendar = calendar(in: timeZone)
         formatter.timeZone = timeZone
-        formatter.dateStyle = .long
-        formatter.timeStyle = .none
+        formatter.dateFormat = "d MMMM y G"
         return formatter.string(from: shifted(date, by: dayOffset, in: timeZone))
     }
 
