@@ -23827,6 +23827,22 @@
         }
       }
     },
+    "Launch at login" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "التشغيل عند تسجيل الدخول"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Launch at login"
+          }
+        }
+      }
+    },
     "Jordan" : {
       "localizations" : {
         "ar" : {
@@ -23935,6 +23951,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sunrise"
+          }
+        }
+      }
+    },
+    "The adhan plays only while Sakina is open and your Mac is awake." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يعمل الأذان فقط عندما تكون سكينة مفتوحة وجهاز Mac غير نائم."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The adhan plays only while Sakina is open and your Mac is awake."
           }
         }
       }

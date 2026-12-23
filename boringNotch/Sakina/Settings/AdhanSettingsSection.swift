@@ -1,4 +1,5 @@
 import Defaults
+import LaunchAtLogin
 import SakinaKit
 import SwiftUI
 
@@ -47,12 +48,18 @@ struct AdhanSettingsSection: View {
             LabeledContent("Test sound") {
                 AdhanTestButton(recording: .standard)
             }
+            LaunchAtLogin.Toggle {
+                Text("Launch at login")
+            }
         } header: {
             Text("Adhan")
         } footer: {
-            Text("Silent alert shows the prayer in the notch without sound and doesn't pause your music.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("The adhan plays only while Sakina is open and your Mac is awake.")
+                Text("Silent alert shows the prayer in the notch without sound and doesn't pause your music.")
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
         }
     }
 

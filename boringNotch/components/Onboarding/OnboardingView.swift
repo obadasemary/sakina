@@ -8,6 +8,7 @@
 import SwiftUI
 import AVFoundation
 import Defaults
+import LaunchAtLogin
 
 enum OnboardingStep {
     case welcome
@@ -24,6 +25,7 @@ private let calendarService = CalendarService()
 
 struct OnboardingView: View {
     @State var step: OnboardingStep = .welcome
+    @State private var isFirstLaunch = BoringViewCoordinator.shared.firstLaunch
     let onFinish: () -> Void
     let onOpenSettings: () -> Void
 
@@ -152,7 +154,11 @@ struct OnboardingView: View {
                 .transition(.opacity)
 
             case .finished:
-                OnboardingFinishView(onFinish: onFinish, onOpenSettings: onOpenSettings)
+                OnboardingFinishView(
+                    launchesAtLogin: isFirstLaunch || LaunchAtLogin.isEnabled,
+                    onFinish: onFinish,
+                    onOpenSettings: onOpenSettings
+                )
             }
         }
         .frame(width: 400, height: 600)
