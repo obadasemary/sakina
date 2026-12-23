@@ -1229,18 +1229,18 @@
         }
       }
     },
-    "Prayer times are calculated on your Mac. Apple's maps service is used to look up your city's name." : {
+    "Prayer times are calculated on your Mac. Your location is sent to Apple to look up your city's name." : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تُحسب مواقيت الصلاة على جهازك. وتُستخدم خدمة خرائط Apple لمعرفة اسم مدينتك."
+            "value" : "تُحسب مواقيت الصلاة على جهازك. ويُرسَل موقعك إلى Apple لمعرفة اسم مدينتك."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Prayer times are calculated on your Mac. Apple's maps service is used to look up your city's name."
+            "value" : "Prayer times are calculated on your Mac. Your location is sent to Apple to look up your city's name."
           }
         }
       }
@@ -24227,6 +24227,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Automatic (%@)"
+          }
+        }
+      }
+    },
+    "Location is unavailable. Choose your city." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "الموقع غير متاح. اختر مدينتك."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Location is unavailable. Choose your city."
           }
         }
       }

@@ -53,11 +53,17 @@ struct PrayerSettingsView: View {
             Text("Location")
         } footer: {
             if useAutomaticLocation && provider.needsManualCity {
-                Text("Location is unavailable. The chosen city is used instead.")
+                locationUnavailableText
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
         }
+    }
+
+    private var locationUnavailableText: Text {
+        provider.location == nil
+            ? Text("Location is unavailable. Choose your city.")
+            : Text("Location is unavailable. The chosen city is used instead.")
     }
 
     private var calculationSection: some View {

@@ -141,7 +141,7 @@ struct OnboardingView: View {
                     icon: Image(systemName: "location.fill"),
                     title: String(localized: "Enable Location Access"),
                     description: String(localized: "Sakina uses your location to calculate prayer times for where you are. You can choose your city in Settings instead."),
-                    privacyNote: String(localized: "Prayer times are calculated on your Mac. Apple's maps service is used to look up your city's name."),
+                    privacyNote: String(localized: "Prayer times are calculated on your Mac. Your location is sent to Apple to look up your city's name."),
                     onAllow: {
                         finishLocationStep(usesLocation: true)
                     },
