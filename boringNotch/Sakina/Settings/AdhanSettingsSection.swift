@@ -1,0 +1,82 @@
+import Defaults
+import SakinaKit
+import SwiftUI
+
+struct AdhanSettingsSection: View {
+    @Default(.adhanVolume) private var volume
+
+    private let controller = AdhanController.shared
+    private let prayers: [SakinaPrayer] = [.fajr, .dhuhr, .asr, .maghrib, .isha]
+
+    var body: some View {
+        Section {
+            ForEach(prayers, id: \.self) { prayer in
+                PrayerAlertModePicker(prayer: prayer)
+            }
+            LabeledContent("Volume") {
+                HStack(spacing: 8) {
+                    Slider(value: $volume, in: 0...1) {
+                        Text("Volume")
+                    }
+                    .labelsHidden()
+                    .frame(width: 150)
+                    Text(percentage)
+                        .monospacedDigit()
+                        .frame(width: 44, alignment: .trailing)
+                }
+                .environment(\.layoutDirection, .leftToRight)
+            }
+            LabeledContent("Test sound") {
+                Button {
+                    if controller.isTestingSound {
+                        controller.stopSoundTest()
+                    } else {
+                        controller.startSoundTest()
+                    }
+                } label: {
+                    controller.isTestingSound ? Text("Stop") : Text("Play")
+                }
+                .disabled(controller.isAdhanSounding)
+            }
+        } header: {
+            Text("Adhan")
+        } footer: {
+            Text("Silent alert shows the prayer in the notch without sound and doesn't pause your music.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var percentage: String {
+        let locale = PrayerTimeText(language: CityCatalog.language, region: .current, timeZone: .current).locale
+        return volume.formatted(.percent.precision(.fractionLength(0)).locale(locale))
+    }
+}
+
+private struct PrayerAlertModePicker: View {
+    let prayer: SakinaPrayer
+    @Default private var mode: PrayerAlertMode
+
+    init(prayer: SakinaPrayer) {
+        self.prayer = prayer
+        _mode = Default(.prayerAlertMode(for: prayer))
+    }
+
+    var body: some View {
+        Picker(prayer.title, selection: $mode) {
+            ForEach(PrayerAlertMode.allCases, id: \.self) { mode in
+                Text(mode.title).tag(mode)
+            }
+        }
+    }
+}
+
+private extension PrayerAlertMode {
+    var title: String {
+        switch self {
+        case .adhan: String(localized: "prayerAlertMode.adhan", defaultValue: "Adhan")
+        case .silent: String(localized: "prayerAlertMode.silent", defaultValue: "Silent alert")
+        case .off: String(localized: "prayerAlertMode.off", defaultValue: "Off")
+        }
+    }
+}

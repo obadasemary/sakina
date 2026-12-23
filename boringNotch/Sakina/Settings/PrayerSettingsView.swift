@@ -15,10 +15,18 @@ struct PrayerSettingsView: View {
         Form {
             locationSection
             calculationSection
+            AdhanSettingsSection()
             hijriSection
         }
         .accentColor(.effectiveAccent)
         .navigationTitle("Prayer")
+        .onDisappear {
+            AdhanController.shared.stopSoundTest()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) { notification in
+            guard notification.object as? NSWindow === SettingsWindowController.shared.window else { return }
+            AdhanController.shared.stopSoundTest()
+        }
     }
 
     private var locationSection: some View {
