@@ -4,6 +4,7 @@ import SwiftUI
 
 struct AdhanSettingsSection: View {
     @Default(.adhanVolume) private var volume
+    @Default(.fajrRecording) private var fajrRecording
 
     private let controller = AdhanController.shared
     private let prayers: [SakinaPrayer] = [.fajr, .dhuhr, .asr, .maghrib, .isha]
@@ -26,17 +27,25 @@ struct AdhanSettingsSection: View {
                 }
                 .environment(\.layoutDirection, .leftToRight)
             }
-            LabeledContent("Test sound") {
-                Button {
-                    if controller.isTestingSound {
-                        controller.stopSoundTest()
-                    } else {
-                        controller.startSoundTest()
+            LabeledContent("Fajr adhan") {
+                HStack(spacing: 8) {
+                    Picker("Fajr adhan", selection: $fajrRecording) {
+                        ForEach(AdhanRecording.fajrChoices, id: \.self) { recording in
+                            Text(recording.title).tag(recording)
+                        }
                     }
-                } label: {
-                    controller.isTestingSound ? Text("Stop") : Text("Play")
+                    .labelsHidden()
+                    .fixedSize()
+                    AdhanTestButton(recording: fajrRecording)
                 }
-                .disabled(controller.isAdhanSounding)
+            }
+            .onChange(of: fajrRecording) { previous, _ in
+                if controller.isTesting(previous) {
+                    controller.stopSoundTest()
+                }
+            }
+            LabeledContent("Test sound") {
+                AdhanTestButton(recording: .standard)
             }
         } header: {
             Text("Adhan")
@@ -50,6 +59,26 @@ struct AdhanSettingsSection: View {
     private var percentage: String {
         let locale = PrayerTimeText(language: CityCatalog.language, region: .current, timeZone: .current).locale
         return volume.formatted(.percent.precision(.fractionLength(0)).locale(locale))
+    }
+}
+
+private struct AdhanTestButton: View {
+    let recording: AdhanRecording
+
+    private let controller = AdhanController.shared
+
+    var body: some View {
+        let isTesting = controller.isTesting(recording)
+        Button {
+            if isTesting {
+                controller.stopSoundTest()
+            } else {
+                controller.startSoundTest(recording)
+            }
+        } label: {
+            isTesting ? Text("Stop") : Text("Play")
+        }
+        .disabled(controller.isAdhanSounding || (controller.isTestingSound && !isTesting))
     }
 }
 

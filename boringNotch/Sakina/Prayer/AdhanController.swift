@@ -13,6 +13,7 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
 
     private var queue = PrayerAlertQueue()
     private var session = AdhanSoundSession()
+    private var testedRecording: AdhanRecording?
 
     @ObservationIgnored private var planner: PrayerAlertPlanner?
     @ObservationIgnored private var timer: DispatchSourceTimer?
@@ -51,6 +52,10 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
 
     var isAdhanSounding: Bool {
         session.sound == .adhan
+    }
+
+    func isTesting(_ recording: AdhanRecording) -> Bool {
+        isTestingSound && testedRecording == recording
     }
 
     func start() {
@@ -93,10 +98,11 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
         queue.show(alert, at: .now)
     }
 
-    func startSoundTest() {
+    func startSoundTest(_ recording: AdhanRecording) {
         guard session.sound == nil else { return }
-        startSound(.test, recording: "adhan")
-        NSLog("Adhan test started, muted: \(isMuted)")
+        testedRecording = recording
+        startSound(.test, recording: recording)
+        NSLog("Adhan test started, muted: \(isMuted), file: \(player?.url?.lastPathComponent ?? "none")")
         if player == nil {
             stopSoundTest()
         }
@@ -216,7 +222,7 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
     }
 
     private func beginAdhan(_ event: PrayerEvent) {
-        startSound(.adhan, recording: event.prayer == .fajr ? "adhan-fajr" : "adhan")
+        startSound(.adhan, recording: event.prayer == .fajr ? Defaults[.fajrRecording] : .standard)
         NSLog("Adhan started: \(event.prayer.rawValue), muted: \(isMuted), file: \(player?.url?.lastPathComponent ?? "none")")
         if player == nil {
             silentAdhanTask = Task { [weak self] in
@@ -227,16 +233,16 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
         }
     }
 
-    private func startSound(_ sound: AdhanSoundSession.Sound, recording: String) {
+    private func startSound(_ sound: AdhanSoundSession.Sound, recording: AdhanRecording) {
         pausePlayback(for: sound)
         silentAdhanTask?.cancel()
         player?.stop()
         player = makePlayer(recording: recording)
     }
 
-    private func makePlayer(recording: String) -> AVAudioPlayer? {
+    private func makePlayer(recording: AdhanRecording) -> AVAudioPlayer? {
         let systemSound = URL(fileURLWithPath: "/System/Library/Sounds/Glass.aiff")
-        let bundled = [recording, "adhan"].map { Bundle.main.url(forResource: $0, withExtension: "mp3") }
+        let bundled = [recording, .standard].map { Bundle.main.url(forResource: $0.fileName, withExtension: "mp3") }
         for url in (bundled + [systemSound]).compactMap({ $0 }) {
             guard let player = try? AVAudioPlayer(contentsOf: url) else { continue }
             player.delegate = self

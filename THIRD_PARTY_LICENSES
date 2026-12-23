@@ -453,14 +453,32 @@ copyright and related rights worldwide, to the extent allowed by law.
 -----------------------------------------------------------------------------
                 Creative Commons Attribution 3.0 Unported
         applies to:
-        - boringNotch/Sakina/Resources/Adhan/adhan-fajr.mp3
+        - boringNotch/Sakina/Resources/Adhan/adhan-fajr-ahmed-bukhari.mp3
+        - boringNotch/Sakina/Resources/Adhan/adhan-fajr-anas-sahloul.mp3
 -----------------------------------------------------------------------------
 
-Title:    Eid al-Fitr Fajr azan at Malmö Mosque - 19 August 2012
-Author:   Islamic Center Malmö (https://www.youtube.com/user/islamiccentermalmo)
-Reciter:  Besim Azemi
-Source:   https://commons.wikimedia.org/wiki/File:Eid_al-Fitr_Fajr_azan_at_Malm%C3%B6_Mosque_-_19_August_2012.webm
-License:  Creative Commons Attribution 3.0 Unported
+adhan-fajr-ahmed-bukhari.mp3
+Title:    أذان الفجر السبت 4-6-1448هـ # المؤذن . أحمد بخاري
+          (Fajr adhan, Quba Mosque, 4 Jumada al-Akhirah 1448 AH)
+Author:   مسجد قباء (https://www.youtube.com/channel/UCi2aCI-kpYZofsttYA0eaDw)
+Reciter:  Ahmed Bukhari
+Source:   https://www.youtube.com/watch?v=B6feYgU74VY
+License:  Creative Commons Attribution 3.0 Unported, as marked on YouTube
+          ("Creative Commons Attribution license (reuse allowed)"),
+          checked on 24 December 2026
           https://creativecommons.org/licenses/by/3.0/
-Changes:  audio extracted from the video, trimmed before and after the adhan,
+Changes:  audio extracted from the video, volume lowered, faded at both ends,
+          converted to mono MP3
+
+adhan-fajr-anas-sahloul.mp3
+Title:    أذان الفجر الأربعاء 5-4-1448هـ # المؤذن - انس سحلول
+          (Fajr adhan, Quba Mosque, 5 Rabi al-Thani 1448 AH)
+Author:   مسجد قباء (https://www.youtube.com/channel/UCi2aCI-kpYZofsttYA0eaDw)
+Reciter:  Anas Sahloul
+Source:   https://www.youtube.com/watch?v=RGuAgM584QM
+License:  Creative Commons Attribution 3.0 Unported, as marked on YouTube
+          ("Creative Commons Attribution license (reuse allowed)"),
+          checked on 24 December 2026
+          https://creativecommons.org/licenses/by/3.0/
+Changes:  audio extracted from the video, trimmed at the end, volume lowered,
           faded at both ends, converted to mono MP3

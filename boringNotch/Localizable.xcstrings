@@ -24183,6 +24183,54 @@
         }
       }
     },
+    "Ahmed Bukhari" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أحمد بخاري"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ahmed Bukhari"
+          }
+        }
+      }
+    },
+    "Anas Sahloul" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أنس سحلول"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anas Sahloul"
+          }
+        }
+      }
+    },
+    "Fajr adhan" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أذان الفجر"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fajr adhan"
+          }
+        }
+      }
+    },
     "Test sound" : {
       "localizations" : {
         "ar" : {
