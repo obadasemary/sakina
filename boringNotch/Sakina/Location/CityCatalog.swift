@@ -76,17 +76,6 @@ enum CityCatalog {
         return city?.localizedName ?? location.displayName
     }
 
-    static func nearest(latitude: Double, longitude: Double, withinKilometers limit: Double) -> City? {
-        let scale = cos(latitude * .pi / 180)
-        func kilometers(to city: City) -> Double {
-            hypot(city.lat - latitude, (city.lon - longitude) * scale) * 111
-        }
-        guard let city = cities.min(by: { kilometers(to: $0) < kilometers(to: $1) }),
-              kilometers(to: city) <= limit
-        else { return nil }
-        return city
-    }
-
     private static func load() -> [City] {
         guard let url = Bundle.main.url(forResource: "cities", withExtension: "json"),
               let data = try? Data(contentsOf: url),

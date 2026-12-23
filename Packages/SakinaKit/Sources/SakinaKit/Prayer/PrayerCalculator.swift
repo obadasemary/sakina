@@ -42,6 +42,15 @@ public struct PrayerLocation: Codable, Equatable, Sendable {
         self.displayName = displayName
     }
 
+    public func nearest(in cities: [PrayerLocation], withinKilometers limit: Double) -> PrayerLocation? {
+        cities
+            .filter { $0.timeZoneID == timeZoneID }
+            .map { (city: $0, distance: kilometers(to: $0)) }
+            .filter { $0.distance <= limit }
+            .min { $0.distance < $1.distance }?
+            .city
+    }
+
     func kilometers(to other: PrayerLocation) -> Double {
         let radians = Double.pi / 180
         let latitudes = (latitude * radians, other.latitude * radians)

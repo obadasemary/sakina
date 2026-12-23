@@ -18,9 +18,10 @@ final class PrayerLocationProvider: NSObject, CLLocationManagerDelegate {
     @ObservationIgnored private var lookup = LocationLookup()
     @ObservationIgnored private var retry = LocationRetry()
     @ObservationIgnored private var isRequestingFix = false
+    @ObservationIgnored private var authorization: CLAuthorizationStatus?
     @ObservationIgnored private var timeoutTask: Task<Void, Never>?
     @ObservationIgnored private var geocodeTask: Task<Void, Never>?
-    @ObservationIgnored private var retryTask: Task<Void, Never>?
+    @ObservationIgnored private var nextAttemptTask: Task<Void, Never>?
     @ObservationIgnored private var toggleTask: Task<Void, Never>?
     @ObservationIgnored private var isAutomatic = false
     @ObservationIgnored private let geocoder = CLGeocoder()
@@ -98,8 +99,20 @@ final class PrayerLocationProvider: NSObject, CLLocationManagerDelegate {
         guard isAutomatic else { return }
         cancelRequest()
         let manager = self.manager ?? makeManager()
-        scheduleTimeout()
-        handle(manager.authorizationStatus)
+        let status = manager.authorizationStatus
+        authorization = status
+        switch status {
+        case .denied, .restricted:
+            forgetAutomaticLocation()
+            useManualCity()
+        case .notDetermined:
+            useManualCityIfNeeded()
+            manager.requestWhenInUseAuthorization()
+        default:
+            isRequestingFix = true
+            scheduleTimeout()
+            manager.requestLocation()
+        }
     }
 
     private func makeManager() -> CLLocationManager {
@@ -114,15 +127,14 @@ final class PrayerLocationProvider: NSObject, CLLocationManagerDelegate {
         manager?.stopUpdatingLocation()
         isRequestingFix = false
         timeoutTask?.cancel()
-        retryTask?.cancel()
+        nextAttemptTask?.cancel()
         geocodeTask?.cancel()
         geocoder.cancelGeocode()
     }
 
-    private func scheduleRetry() {
-        let delay = retry.nextDelay()
-        retryTask?.cancel()
-        retryTask = Task { [weak self] in
+    private func attemptFix(after delay: Duration) {
+        nextAttemptTask?.cancel()
+        nextAttemptTask = Task { [weak self] in
             try? await Task.sleep(for: delay)
             guard !Task.isCancelled else { return }
             self?.attemptFix()
@@ -137,24 +149,24 @@ final class PrayerLocationProvider: NSObject, CLLocationManagerDelegate {
     private func scheduleTimeout() {
         timeoutTask = Task { [weak self] in
             try? await Task.sleep(for: Self.timeout)
-            guard !Task.isCancelled, let self, Defaults[.lastAutomaticLocation] == nil else { return }
-            self.useManualCity()
+            guard !Task.isCancelled, let self else { return }
+            if self.isRequestingFix {
+                self.fixFailed()
+            } else {
+                self.useManualCityIfNeeded()
+            }
         }
     }
 
-    private func handle(_ status: CLAuthorizationStatus) {
-        guard isAutomatic else { return }
-        switch status {
-        case .denied, .restricted:
-            cancelRequest()
-            forgetAutomaticLocation()
+    private func fixFailed() {
+        cancelRequest()
+        useManualCityIfNeeded()
+        attemptFix(after: retry.delayAfterFailure())
+    }
+
+    private func useManualCityIfNeeded() {
+        if Defaults[.lastAutomaticLocation] == nil {
             useManualCity()
-        case .notDetermined:
-            manager?.requestWhenInUseAuthorization()
-        default:
-            guard !isRequestingFix else { return }
-            isRequestingFix = true
-            manager?.requestLocation()
         }
     }
 
@@ -167,7 +179,11 @@ final class PrayerLocationProvider: NSObject, CLLocationManagerDelegate {
     private func receive(_ fix: CLLocation) {
         isRequestingFix = false
         guard isAutomatic, Defaults[.useAutomaticLocation] else { return }
-        guard lookup.isNeeded(for: Self.location(for: fix.coordinate, placemark: nil)) else { return }
+        guard lookup.isNeeded(for: Self.location(for: fix.coordinate, placemark: nil)) else {
+            timeoutTask?.cancel()
+            attemptFix(after: retry.delayAfterSuccess())
+            return
+        }
         geocodeTask?.cancel()
         geocoder.cancelGeocode()
         geocodeTask = Task { [weak self] in
@@ -186,13 +202,14 @@ final class PrayerLocationProvider: NSObject, CLLocationManagerDelegate {
             Defaults[.lastAutomaticLocation] = location
             self.publish(location)
             self.timeoutTask?.cancel()
-            if placemark == nil {
-                self.scheduleRetry()
-            }
+            self.attemptFix(
+                after: placemark == nil ? self.retry.delayAfterFailure() : self.retry.delayAfterSuccess()
+            )
         }
     }
 
     private func publish(_ newLocation: PrayerLocation?) {
+        guard newLocation != location else { return }
         location = newLocation
         revision += 1
     }
@@ -201,32 +218,33 @@ final class PrayerLocationProvider: NSObject, CLLocationManagerDelegate {
         for coordinate: CLLocationCoordinate2D,
         placemark: CLPlacemark?
     ) -> PrayerLocation {
-        let nearestCity = CityCatalog.nearest(
-            latitude: coordinate.latitude,
-            longitude: coordinate.longitude,
-            withinKilometers: 100
-        )
         let timeZoneID = [placemark?.timeZone?.identifier, TimeZone.current.identifier]
             .compactMap { $0 }
             .first { TimeZone(identifier: $0) != nil } ?? TimeZone.gmt.identifier
-        let name = placemark?.locality
-            ?? placemark?.subAdministrativeArea
-            ?? placemark?.administrativeArea
-            ?? nearestCity?.localizedName
-            ?? String(format: "%.2f, %.2f", coordinate.latitude, coordinate.longitude)
-        return PrayerLocation(
+        var location = PrayerLocation(
             latitude: coordinate.latitude,
             longitude: coordinate.longitude,
             timeZoneID: timeZoneID,
-            countryCode: placemark?.isoCountryCode ?? nearestCity?.country,
-            displayName: name
+            countryCode: placemark?.isoCountryCode,
+            displayName: ""
         )
+        let cities = CityCatalog.cities.map(\.location)
+        if location.countryCode == nil {
+            location.countryCode = location.nearest(in: cities, withinKilometers: 500)?.countryCode
+        }
+        location.displayName = placemark?.locality
+            ?? placemark?.subAdministrativeArea
+            ?? placemark?.administrativeArea
+            ?? location.nearest(in: cities, withinKilometers: 100)?.displayName
+            ?? String(format: "%.2f, %.2f", coordinate.latitude, coordinate.longitude)
+        return location
     }
 
     nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         let status = manager.authorizationStatus
         Task { @MainActor in
-            self.handle(status)
+            guard status != self.authorization else { return }
+            self.requestFix()
         }
     }
 
@@ -241,11 +259,13 @@ final class PrayerLocationProvider: NSObject, CLLocationManagerDelegate {
         let isDenied = (error as? CLError)?.code == .denied
         Task { @MainActor in
             guard self.isRequestingFix else { return }
-            self.isRequestingFix = false
             if isDenied {
-                self.handle(.denied)
+                self.authorization = .denied
+                self.cancelRequest()
+                self.forgetAutomaticLocation()
+                self.useManualCity()
             } else {
-                self.scheduleRetry()
+                self.fixFailed()
             }
         }
     }
