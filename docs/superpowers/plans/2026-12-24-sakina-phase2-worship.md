@@ -141,6 +141,8 @@ public struct QuranPages: Sendable {
 
 **Content decisions:**
 - Inputs, checked by SHA-256 before use: `hisn.json` from `asellam/HisnElMuslim@872764c` (`b30a448e…9d80`), and `ar.json` from `Seen-Arabic/Morning-And-Evening-Adhkar-DB@39d422f` (`9e0dd6a1…c821`). The script takes local paths and downloads nothing.
+- Tanzil inputs, also checked by SHA-256: Simple text 1.1 (`https://tanzil.net/pub/download/index.php?quranType=simple&outType=txt-2&agree=true`, `f3268cfe7a400add8a8024fe23368d66f58cc8baa51773fe94e323625c66344b`) and metadata 1.0 (`https://tanzil.net/res/text/metadata/quran-data.js`, `9e9930c592aaa34b5c7a79ff4e99ffdc782263a266090bfe2c49e4ed4bac4ca4`). Both headers say CC BY 3.0. The text must not be changed, its notice must be kept in the fixture and in `THIRD_PARTY_LICENSES`, and the app must name Tanzil with a link to tanzil.net.
+- Tanzil's file puts the basmala in front of ayah 1 of each surah. The app shows it as it is there, inside the same step.
 - Chapters: `أَذْكَارُ الصَّبَاحِ` (24), `أَذْكَارُ المَسَاءِ` (22), `الأَذْكَارُ بَعْدَ السَّلَامِ مِنَ الصَّلَاةِ` (8).
 - Splits: morning 3 and evening 3 become al-Ikhlas ×3, al-Falaq ×3, an-Nas ×3. After prayer 1 becomes `أَسْتَغْفِرُ اللَّهَ` ×3, then `اللَّهُمَّ أَنْتَ السَّلَامُ…` ×1. After prayer 4 becomes ×33, ×33, ×33, then ×1. After prayer 5 becomes the three surahs ×1. Totals after splitting: morning 26, evening 24, after prayer 14.
 - After prayer 7 (×10) is shown only after Fajr and Maghrib, and after prayer 8 only after Fajr, as the book says in brackets. The brackets leave the text and become `onlyAfter`.
@@ -417,5 +419,5 @@ public struct ReminderSchedule: Codable, Equatable, Sendable {
 - [ ] **Step 2:** In the running app: mark things, quit, reopen, and confirm they are still there. Then copy a newer build over the app, open it, and confirm again.
 - [ ] **Step 3:** Launch once with a DEBUG argument `--now "2027-01-15 00:30"` that feeds `WorshipServices.now`: a mark must land on 14 January. With `05:21` the page must be empty.
 - [ ] **Step 4:** Search the diff for `URLSession` and `http`. Expected: only links in credits.
-- [ ] **Step 5:** Update the README (Worship section, sources) and the roadmap. Commit "Describe the worship pages in the README".
+- [ ] **Step 5:** Update the README (Worship section, sources, and a known limit: Maghrib can be a minute early in Dubai and Al Ain) and the roadmap. Commit "Describe the worship pages in the README".
 - [ ] **Step 6:** Open the PR against `main`. Its description says whether the content review page is approved.
