@@ -6,7 +6,9 @@ import sys
 import tempfile
 import unicodedata
 import unittest
+from dataclasses import replace
 from pathlib import Path
+from unittest import mock
 
 import build_content as bc
 
@@ -38,6 +40,12 @@ AFTER_PRAYER_7 = (
     " وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ\r\n(بَعْدَ صَلَاةِ المَغْرِبِ وَالصُّبْحِ)"
 )
 
+AFTER_PRAYER_8 = (
+    "اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وعَمَلًا مُتَقَبَّلًا"
+    "\r\n(بَعْدَ السَّلَامِ مِنْ صَلَاةِ الفَجْرِ)"
+)
+REFUGE = "أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ"
+
 
 def nfc(text):
     return unicodedata.normalize("NFC", text)
@@ -49,6 +57,79 @@ def tanzil():
 
 def pieces(set_id, number, raw, count):
     return [(p.slug, nfc(p.text), p.count) for p in bc.split_entry(set_id, number, "slug", raw, count, tanzil())]
+
+
+def quran_data_source(surah_names, page_starts):
+    names = ",\n".join(f"[0, 7, 5, 1, '{ar}', \"{en}\", 'x', 'Meccan']" for ar, en in surah_names)
+    rows = ", ".join(f"[{surah}, 1]" for surah in page_starts)
+    return f"QuranData.Sura = [\n// [start]\n[],\n{names}\n];\nQuranData.Page = [\n// [sura, aya]\n[],\n{rows}\n];"
+
+
+def small_plan():
+    morning, evening, after_prayer = bc.CHAPTERS
+    decision = bc.Point(
+        "كلمة في [[morning-1-opening]]", ("morning-1-opening",), "الآن", "السبب", "الاقتراح",
+        evidence=(("morning-1-opening", "ذِكْرُ"), ("second-1", "6404")),
+        question="هل هي مطبوعة؟", marked=(("morning-1-opening", "ذِكْرُ"),),
+    )
+    unchecked = bc.Point("بلا مقارنة", bc.UNCHECKED, "الآن", "السبب", "الاقتراح")
+    return {
+        "CHAPTERS": (
+            replace(morning, entries=morning.entries[:3]), replace(evening, entries=evening.entries[:3]), after_prayer
+        ),
+        "REMINDERS": ("afterPrayer-4-subhanallah", "afterPrayer-4-hamd"),
+        "DECISIONS": (decision, unchecked),
+        "CHOICES": (),
+        "CHANGES": ("تقسيم [[afterPrayer-1-salam]]",),
+        "UNUSED_ERRORS": (),
+        "UNUSUAL_SURAH_NAMES": (),
+    }
+
+
+def small_inputs(chapters):
+    ayah = tanzil()[2, 255]
+    raw = {
+        "opening": ("ذِكْرُ اللَّهِ", 1), "kursi": (f"{REFUGE}\r\n{{{ayah}}}", 1), "surahs": (THREE_SURAHS, 3),
+        "istighfar-salam": (AFTER_PRAYER_1, 1), "la-mani": ("ذِكْرٌ ثَانٍ", 1), "mukhlisin": ("ذِكْرٌ ثَالِثٌ", 1),
+        "tasbih": (AFTER_PRAYER_4, 1), "tahlil-yuhyi": (AFTER_PRAYER_7, 10), "ilm-nafi": (AFTER_PRAYER_8, 1),
+    }
+    book = {
+        chapter.book_title: {
+            "Adhkar": [
+                {"Text": raw[entry.slug][0], "Count": raw[entry.slug][1], "Reference": " ".join(entry.citation)}
+                for entry in chapter.entries
+            ]
+        }
+        for chapter in chapters
+    }
+    second = [
+        {
+            "order": order, "content": "ذِكْرَ اللَّهِ", "count": 1, "count_description": "", "fadl": "",
+            "source": "البخاري 6404، مسلم 2693، أحمد 9/ 8، الحاكم 7/ 6",
+        }
+        for order in (1, 2, 4, 5, 6, 27, 28)
+    ]
+    return {
+        "hisn": json.dumps(book), "second": json.dumps(second), "quran": FIXTURE.read_text(encoding="utf-8"),
+        "quran-data": quran_data_source([("ا", "A'a")] * 114, [1] * 603 + [112, 115]),
+    }
+
+
+def build_small(out):
+    plan = small_plan()
+    with tempfile.TemporaryDirectory() as folder:
+        arguments, pinned = [f"--out={out}"], {}
+        for name, text in small_inputs(plan["CHAPTERS"]).items():
+            path = Path(folder) / name
+            path.write_text(text, encoding="utf-8")
+            pinned[name] = hashlib.sha256(path.read_bytes()).hexdigest()
+            arguments.append(f"--{name}={path}")
+        with mock.patch.multiple(bc, PINNED=pinned, **plan):
+            bc.main(arguments)
+
+
+def files_in(folder):
+    return {str(p.relative_to(folder)): p.read_bytes() for p in sorted(folder.rglob("*")) if p.is_file()}
 
 
 class PinnedInputs(unittest.TestCase):
@@ -122,6 +203,28 @@ class Splits(unittest.TestCase):
         with self.assertRaises(bc.ContentError):
             bc.split_entry("morning", 20, "x", "سُبْحَانَ اللَّهِ (ثَلَاثًا)", 1, tanzil())
 
+    def test_text_after_a_final_bracket_stops_the_build(self):
+        for number, raw in (
+            (4, AFTER_PRAYER_4.replace("\r\n", " زِيَادَة\r\n")), (4, AFTER_PRAYER_4 + " زِيَادَة"),
+            (7, AFTER_PRAYER_7 + " زِيَادَة"), (8, AFTER_PRAYER_8 + " زِيَادَة"),
+        ):
+            with self.subTest(number), self.assertRaisesRegex(bc.ContentError, "after the note"):
+                bc.split_entry("afterPrayer", number, "slug", raw, 1, tanzil())
+
+    def test_a_tasbih_without_its_and_stops_the_build(self):
+        with self.assertRaisesRegex(bc.ContentError, "expected .* to start with"):
+            bc.split_entry("afterPrayer", 4, "slug", AFTER_PRAYER_4.replace("وَالحَمْدُ لِلَّهِ،", "الحَمْدُ لِلَّهِ،"), 1, tanzil())
+
+    def test_every_word_tanzil_spells_differently_is_listed(self):
+        ayah = tanzil()[2, 255]
+        raw = f"{REFUGE}\r\n{{{ayah.replace('شَاءَ', 'شَاء').replace('عِندَهُ', 'عِنْدَهُ')}}}"
+        (step,) = bc.split_entry("morning", 2, "kursi", raw, 1, tanzil())
+        self.assertIn("«شَاءَ» بدل «شَاء»", step.changes[-1])
+        self.assertIn("«عِندَهُ» بدل «عِنْدَهُ»", step.changes[-1])
+        surahs = bc.split_entry("morning", 3, "surahs", THREE_SURAHS, 3, tanzil())
+        self.assertNotIn("إِلَٰهِ", surahs[0].changes[-1])
+        self.assertIn(nfc("«إِلَٰهِ» بدل «إِلَهِ»"), nfc(surahs[2].changes[-1]))
+
     def test_an_untouched_entry_keeps_its_exact_code_points(self):
         raw = "اللَّهُمَّ بِكَ أَصْبَحْنَا"
         (step,) = bc.split_entry("morning", 5, "bika", raw, 1, tanzil())
@@ -144,6 +247,30 @@ class Sources(unittest.TestCase):
     def test_a_citation_that_is_not_in_the_book_stops_the_build(self):
         with self.assertRaisesRegex(bc.ContentError, "not in the book"):
             bc.source_pair(("أحمد 4/ 338",), self.RAW)
+
+
+    def test_the_space_missing_after_mawarid_is_added(self):
+        raw = 'وابن السني برقم 41 وابن حبان "موارد"رقم 2361 وحسن ابن باز'
+        source = bc.source_pair(('ابن السني برقم 41 وابن حبان "موارد"', "رقم 2361"), raw)
+        self.assertEqual(source, {"ar": 'ابن السني برقم 41 وابن حبان "موارد" رقم 2361', "en": "Ibn as-Sunni, Ibn Hibban"})
+        self.assertIn(' "موارد" رقم 2361', bc.source_pair(bc.CITATIONS["nimah"], " ".join((*bc.CITATIONS["nimah"], raw)))["ar"])
+
+
+class References(unittest.TestCase):
+    def test_a_difference_on_one_side_only_is_reported(self):
+        here, there = bc.reference_differences(
+            "النسائي برقم 24، أبو داود 4/ 319", "صحيح البخاري: 6404، صحيح مسلم: 2693، النسائي، برقم 24، وأبي داود، 4/319"
+        )
+        self.assertEqual((here, there), ((), ("البخاري", "6404", "مسلم", "2693")))
+
+    def test_different_numbers_are_reported_on_both_sides(self):
+        self.assertEqual(
+            bc.reference_differences("وأبو داود 4/ 418 والتّرمذي 5/ 465", "وأبو داود، 4/ 318، برقم 1531، والترمذي، 5/ 465"),
+            (("4/ 418",), ("4/ 318", "1531")),
+        )
+
+    def test_the_same_reference_in_another_style_has_no_difference(self):
+        self.assertEqual(bc.reference_differences("ابن ماجة 2/ 331", "وابن ماجه، 2/331"), ((), ()))
 
 
 class SecondCopy(unittest.TestCase):
@@ -174,12 +301,100 @@ class SecondCopy(unittest.TestCase):
 
 class QuranPages(unittest.TestCase):
     def test_the_sentinel_after_the_last_page_is_dropped(self):
-        rows = ", ".join(["[1, 1]"] * 603 + ["[112, 1]", "[115, 1]"])
-        names = ",\n".join(["[0, 7, 5, 1, 'ا', \"A'a\", 'x', 'Meccan']"] * 114)
-        source = f"QuranData.Sura = [\n// [start]\n[],\n{names}\n];\nQuranData.Page = [\n// [sura, aya]\n[],\n{rows}\n];"
-        surahs, pages = bc.parse_quran_data(source)
+        surahs, pages = bc.parse_quran_data(quran_data_source([("ا", "A'a")] * 114, [1] * 603 + [112, 115]))
         self.assertEqual((len(surahs), len(pages), pages[-1]), (114, 604, 112))
         self.assertEqual(surahs[0], {"ar": "ا", "en": "A'a"})
+
+
+class SmallBuild(unittest.TestCase):
+    def build(self, seed):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        subprocess.run(
+            [sys.executable, "-c", "import sys, test_build_content as t; t.build_small(sys.argv[1])", folder.name],
+            check=True, cwd=Path(__file__).parent, env={**os.environ, "PYTHONHASHSEED": seed},
+        )
+        return files_in(Path(folder.name))
+
+    def test_two_runs_give_identical_files(self):
+        first = self.build("1")
+        self.assertEqual(sorted(first), sorted([bc.ADHKAR_PATH, bc.PAGES_PATH, bc.REVIEW_PATH]))
+        for seed in ("2", "3"):
+            self.assertEqual(first, self.build(seed))
+        sets = json.loads(first[bc.ADHKAR_PATH])["sets"]
+        self.assertEqual({k: len(v) for k, v in sets.items()}, {"morning": 5, "evening": 5, "afterPrayer": 14})
+
+    def test_points_link_to_step_numbers_and_mark_their_words(self):
+        page = self.build("1")[bc.REVIEW_PATH].decode()
+        self.assertIn('كلمة في <a href="#morning-1-opening">الخطوة 1 في الصباح</a>', page)
+        self.assertIn("<mark>ذِكْرُ</mark>", page)
+        self.assertIn("هل هي مطبوعة؟", page)
+
+    def test_a_step_without_a_second_copy_must_be_listed(self):
+        with mock.patch.object(bc, "UNCHECKED", bc.UNCHECKED[1:]), tempfile.TemporaryDirectory() as folder:
+            with self.assertRaisesRegex(bc.ContentError, "no second copy"):
+                build_small(folder)
+
+    def test_a_quote_that_is_not_in_the_second_copy_stops_the_build(self):
+        plan = small_plan()
+        wrong = replace(plan["DECISIONS"][0], evidence=(("second-1", "9999"),))
+        with mock.patch(f"{__name__}.small_plan", lambda: {**plan, "DECISIONS": (wrong, plan["DECISIONS"][1])}):
+            with tempfile.TemporaryDirectory() as folder, self.assertRaisesRegex(bc.ContentError, "9999"):
+                build_small(folder)
+
+
+class CommittedPage(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.page = (REPO / bc.REVIEW_PATH).read_text(encoding="utf-8")
+
+    def part(self, start, end):
+        begin = self.page.index(start)
+        return self.page[begin:self.page.index(end, begin)]
+
+    def test_the_general_approval_leaves_out_the_points_only_the_book_settles(self):
+        self.assertEqual([n for n, p in enumerate(bc.DECISIONS + bc.CHOICES, start=1) if p.question], [4, 5, 8])
+        intro = self.part("<h1>", "<nav>")
+        self.assertIn("«موافق على كل الاقتراحات» لا تشمل النقاط 4 و5 و8", intro)
+        for number in (4, 5, 8):
+            self.assertIn("السؤال", self.part(f'id="p{number}"', "</article>"))
+
+    def test_every_step_without_a_second_copy_is_in_point_4(self):
+        point = self.part('id="p4"', "</article>")
+        self.assertEqual(len(bc.UNCHECKED), 8)
+        for step_id in bc.UNCHECKED:
+            self.assertIn(f'href="#{step_id}"', point)
+            step = self.part(f'id="{step_id}"', '<div class="dhikr">')
+            self.assertIn('href="#p4"', step)
+        self.assertEqual(self.page.count("ليس فيها هذا الذكر"), 8)
+
+    def test_the_tahlil_shows_the_references_only_the_second_copy_has(self):
+        for part in (self.part('id="p7"', "</article>"), self.part('id="morning-19-tahlil-10"', "</article>")):
+            self.assertIn("6404", part)
+            self.assertIn("2693", part)
+
+    def test_the_introduction_sends_the_reader_to_every_change(self):
+        self.assertNotIn("في نقطتين فقط", self.page)
+        self.assertIn('href="#changes"', self.part('id="decisions"', "<article"))
+        changes = self.part('id="changes"', "<h3>")
+        for note in ("بعد السلام من صلاة الفجر", "وأبو موقوف 4/ 321", "و«انظر…»"):
+            self.assertIn(note, changes)
+
+    def test_both_vowels_of_point_2_are_marked(self):
+        step = nfc(self.part('id="evening-4-mulk"', "<dl"))
+        self.assertIn(nfc("<mark>وَشَرَّ</mark>"), step)
+        self.assertIn(nfc("<mark>رَبَّ</mark>"), step)
+
+    def test_the_page_counts_and_numbers_steps_one_way(self):
+        self.assertIn("14 خطوة من 8 أذكار", self.page)
+        self.assertIn("26 خطوة من 24 ذكرًا", self.page)
+        self.assertNotRegex(self.page, r"رقم 4 في|ذكر المساء رقم|الذكر \d")
+        self.assertNotIn("[[", self.page)
+
+    def test_the_content_choices_are_on_the_page(self):
+        self.assertIn("آخر آيتين من سورة البقرة", self.part('id="p16"', "</article>"))
+        self.assertIn("129", self.part('id="morning-10-hasbi"', "</article>"))
+        self.assertIn("موارد", self.part('id="changes"', "<h3>"))
 
 
 @unittest.skipUnless(INPUTS, "set WORSHIP_INPUTS to the folder with asellam/, seen/ and tanzil/")
@@ -198,7 +413,7 @@ class WholeBuild(unittest.TestCase):
             ],
             check=True, env={**os.environ, "PYTHONHASHSEED": seed}, capture_output=True,
         )
-        return {str(p.relative_to(out)): p.read_bytes() for p in sorted(out.rglob("*")) if p.is_file()}
+        return files_in(out)
 
     def test_two_runs_give_identical_files_and_match_the_repository(self):
         first, second = self.build("1"), self.build("2")

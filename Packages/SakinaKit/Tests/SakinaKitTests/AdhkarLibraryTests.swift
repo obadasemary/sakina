@@ -59,6 +59,12 @@ struct AdhkarLibraryTests {
         #expect(allSteps.count == 64)
     }
 
+    @Test(arguments: ["morning-8-nimah", "evening-8-nimah"])
+    func theMawaridSourceHasItsSpace(id: String) throws {
+        let source = try #require(allSteps.first { $0.id == id }?.source)
+        #expect(source.ar.hasSuffix("وابن حبان \"موارد\" رقم 2361"))
+    }
+
     @Test func splitStepsCarryTheirOwnCounts() {
         let counts = Dictionary(uniqueKeysWithValues: allSteps.map { ($0.id, $0.count) })
         #expect(["ikhlas", "falaq", "nas"].map { counts["morning-3-\($0)"] } == [3, 3, 3])
@@ -92,7 +98,7 @@ struct AdhkarLibraryTests {
 
     @Test func reminderPhrasesAreShortStepsFromTheSets() {
         let phrases = AdhkarLibrary.reminderPhrases
-        #expect(!phrases.isEmpty)
+        #expect(phrases.count == 12)
         #expect(Set(phrases.map(\.text)).count == phrases.count)
         for phrase in phrases {
             #expect(allSteps.contains(phrase))

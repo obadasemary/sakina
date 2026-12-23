@@ -95,8 +95,9 @@ class BookEntry:
     raw_count: int
     raw_reference: str
     steps: tuple[Step, ...]
-    count_differs: tuple[int, int] | None
-    source_numbers: tuple[list[str], list[str]] | None
+    count_differs: tuple[int, int] | None = None
+    second_reference: str | None = None
+    reference_differences: tuple[tuple[str, ...], tuple[str, ...]] = ((), ())
 
 
 @dataclass(frozen=True)
@@ -107,6 +108,8 @@ class Point:
     why: str
     proposal: str
     evidence: tuple[tuple[str, str], ...] = ()
+    question: str = ""
+    marked: tuple[tuple[str, str], ...] = ()
 
 
 COLLECTIONS = {
@@ -140,7 +143,8 @@ CITATIONS = {
     ),
     "nimah": (
         "أبو داود 4/ 318، والنسائي في عمل اليوم والليلة برقم 7"
-        ' وابن السني برقم 41 وابن حبان "موارد"رقم 2361',
+        ' وابن السني برقم 41 وابن حبان "موارد"',
+        "رقم 2361",
     ),
     "afini": (
         "أبو داود 4/ 324، وأحمد 5/ 42 والنسائي في عمل اليوم والليلة برقم 22"
@@ -275,6 +279,11 @@ REMINDERS = (
 )
 TASBEEH = ("سبحان الله", "الحمد لله", "الله أكبر", "أستغفر الله")
 
+UNCHECKED = (
+    "afterPrayer-1-istighfar", "afterPrayer-1-salam", "afterPrayer-2-la-mani", "afterPrayer-3-mukhlisin",
+    "afterPrayer-4-subhanallah", "afterPrayer-4-hamd", "afterPrayer-4-takbir", "afterPrayer-7-tahlil-yuhyi",
+)
+
 DECISIONS = (
     Point(
         "أول خطوة تبدو من كلام المؤلف، والمصدر تحتها يوهم أنها حديث",
@@ -286,14 +295,18 @@ DECISIONS = (
         (("morning-1-opening", "لأن أقعد مع قوم يذكرون الله"),),
     ),
     Point(
-        "حركتان تبدوان خطأ في ذكر المساء رقم 4",
+        "حركتان تبدوان خطأ في [[evening-4-mulk]]",
         ("evening-4-mulk",),
         "مكتوب «وَشَرَّ مَا بَعْدَهَا» بفتح الراء، و«رَبَّ أَعُوذُ بِكَ مِنْ عَذَابٍ» بفتح الباء.",
-        "ذكر الصباح رقم 4 في النسخة نفسها يكتبهما بالكسر: «وَشَرِّ» و«رَبِّ»،"
+        "[[morning-4-mulk]] في نسخة الكتاب نفسها تكتبهما بالكسر: «وَشَرِّ» و«رَبِّ»."
         " والنسخة الثانية تكسر «رَبِّ» أيضًا وتترك «وشر» بلا حركات.",
         "تصحيحهما إلى «وَشَرِّ مَا بَعْدَهَا» و«رَبِّ أَعُوذُ بِكَ».",
-        (("evening-4-mulk", "وَشَرَّ مَا بَعْدَهَا"), ("evening-4-mulk", "رَبَّ أَعُوذُ"),
-         ("morning-4-mulk", "وَشَرِّ مَا بَعْدَهُ")),
+        (
+            ("evening-4-mulk", "وَشَرَّ مَا بَعْدَهَا"), ("evening-4-mulk", "رَبَّ أَعُوذُ بِكَ مِنْ عَذَابٍ"),
+            ("morning-4-mulk", "وَشَرِّ مَا بَعْدَهُ"), ("morning-4-mulk", "رَبِّ أَعُوذُ بِكَ مِنْ عَذَابٍ"),
+            ("second-8", "وشر ما بعدها"), ("second-8", "رَبِّ أَعُوذُ بِكَ مِنْ عَذَابٍ"),
+        ),
+        marked=(("evening-4-mulk", "وَشَرَّ"), ("evening-4-mulk", "رَبَّ")),
     ),
     Point(
         "حركات ناقصة في أربع كلمات",
@@ -301,7 +314,7 @@ DECISIONS = (
             "morning-6-sayyid-istighfar", "evening-6-sayyid-istighfar", "morning-9-afini", "evening-9-afini",
             "morning-13-bismillah", "evening-13-bismillah", "afterPrayer-8-ilm-nafi",
         ),
-        "مكتوب «وَأَنَا عَبْدُك» و«لَا إِلَه إِلَّا أَنْتَ» (المرة الأولى في الذكر 9)"
+        "مكتوب «وَأَنَا عَبْدُك» و«لَا إِلَه إِلَّا أَنْتَ» (المرة الأولى في الخطوة، والثانية سليمة)"
         " و«بِسْمِ اللَّهِ الذِي» و«وعَمَلًا».",
         "النسخة الثانية تكتبها كاملة: «عَبْدُكَ» و«إِلَهَ» و«الَّذِي» و«وَعَمَلاً». الحروف نفسها لا تختلف.",
         "إكمال الحركات كما في النسخة الثانية.",
@@ -310,50 +323,68 @@ DECISIONS = (
             ("morning-9-afini", "إِلَه إِلَّا"), ("evening-9-afini", "إِلَه إِلَّا"),
             ("morning-13-bismillah", "الذِي"), ("evening-13-bismillah", "الذِي"),
             ("afterPrayer-8-ilm-nafi", "وعَمَلًا"),
+            ("second-11", "عَبْدُكَ"), ("second-16", "إِلَهَ"), ("second-20", "الَّذِي"), ("second-27", "وَعَمَلاً"),
         ),
     ),
     Point(
-        "أذكار بعد الصلاة لها مصدر واحد فقط",
-        (
-            "afterPrayer-1-istighfar", "afterPrayer-2-la-mani", "afterPrayer-3-mukhlisin",
-            "afterPrayer-4-subhanallah", "afterPrayer-7-tahlil-yuhyi",
-        ),
-        "الأذكار 1 و2 و3 و7 وتسبيحات الذكر 4 كما في نسخة الكتاب، ولم تُقارن بأي نسخة أخرى.",
-        "النسخة الثانية فيها الصباح والمساء فقط. راجعتُ تشكيل هذه الأذكار ولم أجد حرفًا ناقص الحركة، لكن هذا لا يغني عن الكتاب."
-        " وأذكر، من غير تحقق، أن بعض الطبعات تزيد «ثلاثًا» بعد «قَدِيرٌ» في الذكر 2.",
-        "مراجعة هذه الأذكار الخمسة على الكتاب المطبوع كلمة كلمة.",
+        "ثماني خطوات بعد الصلاة لم تُقارن بنسخة أخرى",
+        UNCHECKED,
+        "[[afterPrayer-2-la-mani]] و[[afterPrayer-3-mukhlisin]] كما في نسخة الكتاب. والباقي تغيّر هكذا:"
+        " [[afterPrayer-1-istighfar]] و[[afterPrayer-1-salam]] كانتا ذكرًا واحدًا، وكلمة «ثلاثًا» صارت العدد 3."
+        " [[afterPrayer-4-subhanallah]] و[[afterPrayer-4-hamd]] و[[afterPrayer-4-takbir]] كانت جملة واحدة:"
+        " صُححت «سُبْحَانَ اللَّهُ» إلى «سُبْحَانَ اللَّهِ»، وحُذفت الواو من أول الاثنتين الأخريين،"
+        " وصارت «ثلاثًا وثلاثين مرة» العدد 33."
+        " و[[afterPrayer-7-tahlil-yuhyi]] خرج منها «بعد صلاة المغرب والصبح» وصار شرطًا لظهورها.",
+        "النسخة الثانية فيها الصباح والمساء فقط. راجعتُ تشكيل هذه الخطوات ولم أجد حرفًا ناقص الحركة، لكن هذا لا يغني عن الكتاب."
+        " وأذكر، من غير تحقق، أن بعض الطبعات تزيد «ثلاثًا» بعد «قَدِيرٌ» في [[afterPrayer-2-la-mani]].",
+        "قارن الخطوات الثماني بالكتاب المطبوع كلمة كلمة، واذكر أي اختلاف.",
+        question="هل كلمة «ثلاثًا» مطبوعة بعد «قَدِيرٌ» في [[afterPrayer-2-la-mani]]؟",
     ),
     Point(
         "رقم صفحة أبي داود في «رضيت بالله ربًّا»",
         ("morning-14-raditu", "evening-14-raditu"),
         "المصدر «أبو داود 4/ 418».",
         "النسخة الثانية تكتب 4/ 318. وكل صفحات سنن أبي داود الأخرى في هذا الباب بين 4/ 317 و4/ 324.",
-        "تصحيحه إلى 4/ 318 بعد نظرة على الكتاب المطبوع.",
-        (("morning-14-raditu", "وأبو داود 4/ 418"), ("evening-14-raditu", "وأبو داود 4/ 418")),
+        "إن كان في كتابك 4/ 318 نصححه، وإن كان 4/ 418 يبقى كما هو.",
+        (
+            ("morning-14-raditu", "وأبو داود 4/ 418"), ("evening-14-raditu", "وأبو داود 4/ 418"),
+            ("second-21", "وأبو داود، 4/ 318"),
+        ),
+        question="هل رقم أبي داود في كتابك 4/ 318 أم 4/ 418؟",
     ),
     Point(
         "كلمة ساقطة من مصدر «حسبي الله»",
         ("morning-10-hasbi", "evening-10-hasbi"),
         "المصدر في التطبيق «ابن السني برقم 71» وحده.",
         "تكملته في نسخة الكتاب «وأبو موقوف 4/ 321»، وهي ناقصة، فلم أضعها."
-        " النسخة الثانية تكتب «وأبو داود موقوفًا 4/ 321».",
+        " النسخة الثانية تكتب «وأبو داود موقوفاً، 4/ 321».",
         "كتابة «ابن السني برقم 71 وأبو داود 4/ 321».",
-        (("morning-10-hasbi", "وأبو موقوف 4/ 321"),),
+        (
+            ("morning-10-hasbi", "وأبو موقوف 4/ 321"), ("evening-10-hasbi", "وأبو موقوف 4/ 321"),
+            ("second-17", "وأبو داود موقوفاً، 4/ 321"),
+        ),
     ),
     Point(
-        "«لا إله إلا الله وحده لا شريك له»: 10 مرات أم مرة؟",
+        "«لا إله إلا الله وحده لا شريك له»: 10 مرات أم مرة؟ وأي مصدر؟",
         ("morning-19-tahlil-10", "evening-19-tahlil-10", "morning-20-tahlil-100"),
-        "العدد 10 في الصباح والمساء. وفي الصباح تأتي بعدها خطوة بالنص نفسه وعددها 100.",
-        "الكتاب يقول: عشر مرات، أو مرة واحدة عند الكسل. ويذكر المئة ذكرًا مستقلًا في الصباح.",
-        "إبقاء 10 ثم 100 كما رتبها الكتاب.",
-        (("morning-19-tahlil-10", "أو مرة واحدة عند الكسل"),),
+        "العدد 10 في الصباح والمساء، والمصدر «النسائي في عمل اليوم والليلة برقم 24» وحده."
+        " وفي الصباح تأتي بعدها خطوة بالنص نفسه وعددها 100.",
+        "الكتاب يقول: عشر مرات، أو مرة واحدة عند الكسل. ويذكر المئة ذكرًا مستقلًا في الصباح."
+        " والنسخة الثانية تضيف للعشر مصدرين ليسا في نسخة الكتاب: صحيح البخاري 6404 وصحيح مسلم 2693.",
+        "إبقاء 10 ثم 100 كما رتبها الكتاب، وإبقاء مصدر الكتاب.",
+        (
+            ("morning-19-tahlil-10", "أو مرة واحدة عند الكسل"),
+            ("second-28", "صحيح البخاري: 6404"), ("second-28", "صحيح مسلم: 2693"),
+        ),
     ),
     Point(
         "«أستغفر الله وأتوب إليه» 100 مرة في المساء أيضًا؟",
         ("evening-20-istighfar", "morning-23-istighfar"),
         "العدد 100 في الصباح و100 في المساء، كما في نسخة الكتاب.",
-        "النسخة الثانية تقول «مائة مرة في اليوم» وتضعها في الصباح فقط.",
-        "النظر في الكتاب المطبوع. إن كانت «في اليوم» فتُحذف من المساء.",
+        "النسخة الثانية تقول «مِائَةُ مَرَّةٍ فِي اليَومِ» وتضعها في الصباح فقط.",
+        "إن كانت «في اليوم» مطبوعة تُحذف الخطوة من المساء، وإلا تبقى.",
+        (("second-33", "مِائَةُ مَرَّةٍ فِي اليَومِ"),),
+        question="هل في كتابك كلمة «في اليوم» بعد «مائة مرة»؟",
     ),
     Point(
         "حديث الصلاة على النبي عشرًا مختلف في صحته",
@@ -362,7 +393,10 @@ DECISIONS = (
         "الكتاب يقول إن أحد إسناديه جيد. والنسخة الثانية تضيف أنه مذكور أيضًا في «ضعيف الترغيب والترهيب» برقم 396"
         " و«السلسلة الضعيفة» برقم 5788.",
         "إبقاؤه كما اختاره المؤلف.",
-        (("morning-24-salawat", "بإسنادين أحدهما جيد"),),
+        (
+            ("morning-24-salawat", "بإسنادين أحدهما جيد"),
+            ("second-29", "وضعيف الترغيب والترهيب برقم: 396"), ("second-29", "السلسلة الضعيفة برقم: 5788"),
+        ),
     ),
 )
 
@@ -377,6 +411,7 @@ CHOICES = (
         (
             ("morning-12-alim-ghayb", "وَشِرْكِهِ"), ("evening-12-alim-ghayb", "وَشِرْكِهِ"),
             ("morning-15-ya-hayy", "شَأْنِي كُلَّهُ"), ("evening-15-ya-hayy", "شَأْنِي كُلَّهُ"),
+            ("second-19", "وَشَرَكِهِ"), ("second-22", "شَأْنِيَ"),
         ),
     ),
     Point(
@@ -419,6 +454,38 @@ CHOICES = (
         " هذه أسماء للعرض وليست من نص القرآن.",
         "كتابتها بالإملاء المعتاد.",
     ),
+    Point(
+        "آخر آيتين من سورة البقرة ليستا في أذكار المساء",
+        (),
+        "الآيتان 285 و286 غير موجودتين في التطبيق.",
+        "النسخة الثانية تضعهما في أذكار المساء مرة واحدة، ومصدرهما عندها البخاري 4008 ومسلم 807."
+        " وليستا في هذا الباب من نسخة الكتاب.",
+        "عدم إضافتهما، لأن التطبيق يتبع الكتاب.",
+        (("second-3", "أخرجه البخاري (4008)، ومسلم (807)"), ("second-3", "[البقرة 285 - 286]")),
+    ),
+)
+
+NOTES = {
+    step_id: "هذا آخر الآية 129 من سورة التوبة. بقي بإملاء الكتاب، ولم يُؤخذ من ملف تنزيل."
+    for step_id in ("morning-10-hasbi", "evening-10-hasbi")
+}
+
+CHANGES = (
+    "تصحيح واحد في النص: «سُبْحَانَ اللَّهُ» صارت «سُبْحَانَ اللَّهِ» في [[afterPrayer-4-subhanallah]].",
+    "تقسيم: السور الثلاث في المجموعات الثلاث، والاستغفار مع «اللهم أنت السلام» في [[afterPrayer-1-istighfar]]"
+    " و[[afterPrayer-1-salam]]، والتسبيح من [[afterPrayer-4-subhanallah]] إلى [[afterPrayer-4-tahlil]]."
+    " كل جزء صار خطوة لها عددها.",
+    "واو العطف حُذفت من أول [[afterPrayer-4-hamd]] و[[afterPrayer-4-takbir]].",
+    "ما بين الأقواس صار عددًا («ثلاثًا» و«ثلاثًا وثلاثين مرة» و«مرة واحدة»)"
+    " أو شرطًا للظهور («بعد صلاة المغرب والصبح» و«بعد السلام من صلاة الفجر»).",
+    "القرآن: آية الكرسي والسور الثلاث من ملف تنزيل كما هي، والبسملة مع الآية الأولى كما في الملف.",
+    "المصدر: بقيت أسماء الكتب وأرقامها، وبقي الفضل والحكم على الحديث و«انظر…» في هذه الصفحة فقط.",
+    "جزء ناقص من مصدر [[morning-10-hasbi]] و[[evening-10-hasbi]] لم يُكتب: «وأبو موقوف 4/ 321».",
+    "مسافة ناقصة في نسخة الكتاب بعد «موارد» أُضيفت في مصدر [[morning-8-nimah]] و[[evening-8-nimah]].",
+)
+UNUSED_ERRORS = (
+    "مصدر [[morning-16-fath]] و[[evening-16-fath]] يشير إلى «زاد المعاد 2/ 273»، والنسخة الثانية تكتب 2/ 373.",
+    "في كلام الكتاب عن [[afterPrayer-6-kursi]] مكتوب «وصححه الجامع»، ويبدو أن كلمات سقطت منه.",
 )
 
 UNUSUAL_SURAH_NAMES = ("ابراهيم", "سبإ", "الانسان", "النبإ", "الإنفطار", "الإنشقاق")
@@ -442,6 +509,11 @@ FATHATAN = "\u064b"
 IGNORED_IN_COMPARISON = {"\u0640", "\u0670", "\u06e2", "\u06e5"}
 WORD = re.compile(r"[^\s،.:؛()\[\]{}*﴿﴾\-\d]+")
 EDITORIAL = re.compile(r"[(){}\[\]*\r]")
+STEP_LINK = re.compile(r"\[\[([\w-]+)\]\]")
+REFERENCE_ITEM = re.compile(
+    "(?P<name>البخاري|مسلم|أبو داود|الترمذي|النسائي|ابن ماجه|أحمد|ابن السني|ابن حبان|الحاكم|الطبراني)"
+    r"|(?P<volume>\d+)\s*/\s*(?P<page>\d+)|(?P<number>\d+)"
+)
 
 
 def nfc(text: str) -> str:
@@ -505,17 +577,36 @@ def take_bracket(text: str, expected: str) -> tuple[str, str]:
     return match.group(1), match.group(3)
 
 
+def drop_final_bracket(text: str, expected: str) -> str:
+    before, after = take_bracket(text, expected)
+    if after:
+        raise ContentError(f"unexpected text after the note ({expected}): {after}")
+    return before
+
+
+def drop_prefix(text: str, prefix: str) -> str:
+    if not text.startswith(prefix):
+        raise ContentError(f"expected «{text}» to start with «{prefix}»")
+    return text.removeprefix(prefix)
+
+
 def correct(text: str, wrong: str, right: str) -> str:
     if nfc(text) != nfc(wrong):
         raise ContentError(f"expected {wrong} to correct, found {text}")
     return re.sub(f"([\u064b-\u0650]){SHADDA}", rf"{SHADDA}\1", nfc(right))
 
 
-def require_same_passage(book: str, tanzil: str) -> None:
+def spelling_changes(book: str, tanzil: str) -> tuple[str, ...]:
     respelled = {("يؤوده", "يئوده")}
     different = {(skeleton(a), skeleton(b)) for a, b in compare(book, tanzil).letters} - respelled
     if different:
         raise ContentError(f"the book's passage is not the expected one: {different}")
+    words = zip(WORD.findall(book), WORD.findall(tanzil), strict=True)
+    pairs = dict.fromkeys((ours, theirs) for ours, theirs in words if nfc(ours) != nfc(theirs))
+    if not pairs:
+        return ()
+    listed = "، ".join(f"«{theirs}» بدل «{ours}»" for ours, theirs in pairs)
+    return (f"كلمات يكتبها تنزيل بحروف أو علامات غير نسخة الكتاب، والقراءة واحدة: {listed}.",)
 
 
 def split_entry(
@@ -523,18 +614,20 @@ def split_entry(
 ) -> list[Piece]:
     key = (set_id, number)
     if key in SURAH_ENTRIES:
-        texts = [(name, surah_text(quran, surah)) for surah, name in SURAH_SLUGS]
-        require_same_passage(raw, "\n".join(text for _, text in texts))
         changes = ("قُسم الذكر إلى ثلاث خطوات.", "النص من ملف تنزيل كما هو، كل آية في سطر.")
-        return [Piece(name, text, count, changes=changes, from_quran=True) for name, text in texts]
+        pieces = []
+        for (surah, name), passage in zip(SURAH_SLUGS, raw.split("\r\n\r\n"), strict=True):
+            text = surah_text(quran, surah)
+            spelling = spelling_changes(passage, text)
+            pieces.append(Piece(name, text, count, changes=changes + spelling, from_quran=True))
+        return pieces
     if key in KURSI_ENTRIES:
         refuge, passage = raw.split("\r\n")
         ayah = quran[2, 255]
-        require_same_passage(passage, ayah)
         changes = (
             "الآية من ملف تنزيل كما هي.",
             "الاستعاذة من الكتاب، في سطر وحدها قبل الآية.",
-            "تنزيل يكتب «يَئُودُهُ» والكتاب يكتب «يَؤُودُهُ»: الكلمة واحدة والرسم مختلف.",
+            *spelling_changes(passage, ayah),
         )
         return [Piece(slug, f"{refuge}\n{ayah}", count, changes=changes, from_quran=True)]
     if key == ("afterPrayer", 1):
@@ -542,12 +635,12 @@ def split_entry(
         split = "قُسم الذكر إلى خطوتين."
         return [
             Piece("istighfar", first, 3, changes=(split, "كلمة «ثلاثًا» التي بين القوسين صارت العدد 3.")),
-            Piece("salam", rest.removeprefix("، "), 1, changes=(split,)),
+            Piece("salam", drop_prefix(rest, "، "), 1, changes=(split,)),
         ]
     if key == ("afterPrayer", 4):
         phrases, tahlil = raw.split("\r\n")
-        phrases, _ = take_bracket(phrases, "ثَلَاثًا وَثَلَاثِينَ مَرَّةً")
-        tahlil, _ = take_bracket(tahlil, "مَرَّةً وَاحِدَةً")
+        phrases = drop_final_bracket(phrases, "ثَلَاثًا وَثَلَاثِينَ مَرَّةً")
+        tahlil = drop_final_bracket(tahlil, "مَرَّةً وَاحِدَةً")
         glorify, praise, magnify = phrases.split("، ")
         wrong, right = CORRECTIONS[key]
         split = "قُسم الذكر إلى أربع خطوات."
@@ -558,13 +651,13 @@ def split_entry(
                 "subhanallah", correct(glorify, wrong, right), 33,
                 changes=(split, f"صُحح «{wrong}» إلى «{right}».", thirty_three),
             ),
-            Piece("hamd", praise.removeprefix("وَ"), 33, changes=(split, without_and, thirty_three)),
-            Piece("takbir", magnify.removeprefix("وَ"), 33, changes=(split, without_and, thirty_three)),
+            Piece("hamd", drop_prefix(praise, "وَ"), 33, changes=(split, without_and, thirty_three)),
+            Piece("takbir", drop_prefix(magnify, "وَ"), 33, changes=(split, without_and, thirty_three)),
             Piece("tahlil", tahlil, 1, changes=(split, "«مرة واحدة» التي بين القوسين صارت العدد 1.")),
         ]
     if key in ONLY_AFTER:
         note, prayers, names = ONLY_AFTER[key]
-        text, _ = take_bracket(raw, note)
+        text = drop_final_bracket(raw, note)
         return [
             Piece(slug, text, count, prayers, (f"ما بين القوسين «{note}» صار شرطًا: يظهر بعد {names} فقط.",))
         ]
@@ -579,7 +672,7 @@ def source_pair(citation: tuple[str, ...], reference: str) -> dict[str, str]:
             raise ContentError(f"the citation «{part}» is not in the book's reference: {reference}")
     arabic = " ".join(citation)
     names = "|".join(re.escape(name) for name in sorted(COLLECTIONS, key=len, reverse=True))
-    place = r'(?: \d+/ \d+(?: و \d+)?| (?:"موارد")?(?:ب?رقم) \d+)?'
+    place = r'(?: \d+/ \d+(?: و \d+)?| (?:"موارد" )?ب?رقم \d+)?'
     english: list[str] = []
     rest = arabic
     while True:
@@ -666,8 +759,20 @@ def compare(ours: str, theirs: str) -> Comparison:
     return result
 
 
-def pages_cited(reference: str) -> set[str]:
-    return {f"{volume}/ {page}" for volume, page in re.findall(r"(\d+)\s*/\s*(\d+)", reference)}
+def reference_items(reference: str) -> tuple[str, ...]:
+    unmarked = "".join(character for character in nfc(reference) if not unicodedata.combining(character))
+    unmarked = unmarked.replace("أبي داود", "أبو داود").replace("ابن ماجة", "ابن ماجه")
+    return tuple(
+        dict.fromkeys(
+            f"{match['volume']}/ {match['page']}" if match["volume"] else match.group()
+            for match in REFERENCE_ITEM.finditer(unmarked)
+        )
+    )
+
+
+def reference_differences(ours: str, theirs: str) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    here, there = reference_items(ours), reference_items(theirs)
+    return tuple(item for item in here if item not in there), tuple(item for item in there if item not in here)
 
 
 def build_entries(
@@ -690,23 +795,30 @@ def build_entries(
             )
             for piece, order in zip(pieces, entry.second)
         )
-        count_differs = source_numbers = None
-        if chapter.set_id != "afterPrayer":
-            other = second[entry.second[0] or 0]
-            if other["count"] != count:
-                count_differs = (count, other["count"])
-            here, there = pages_cited(reference), pages_cited(other["source"])
-            if here - there and there - here:
-                source_numbers = (sorted(here - there), sorted(there - here))
-        result.append(BookEntry(number, raw, count, reference, steps, count_differs, source_numbers))
+        if chapter.set_id == "afterPrayer":
+            result.append(BookEntry(number, raw, count, reference, steps))
+            continue
+        other = second[entry.second[0] or 0]
+        result.append(
+            BookEntry(
+                number, raw, count, reference, steps,
+                (count, other["count"]) if other["count"] != count else None,
+                other["source"],
+                reference_differences(reference, f"{other['source']}\n{other['fadl']}"),
+            )
+        )
     return result
+
+
+def word_spans(text: str, word: str) -> list[tuple[int, int]]:
+    return [match.span() for match in WORD.finditer(text) if nfc(match.group()) == nfc(word)]
 
 
 def letter_count(text: str) -> int:
     return sum(unicodedata.category(character) == "Lo" for character in text)
 
 
-def check(content: dict[str, list[BookEntry]]) -> None:
+def check(content: dict[str, list[BookEntry]], second: dict[int, dict]) -> None:
     entries = {step.id: entry for chapter in content.values() for entry in chapter for step in entry.steps}
     steps = {step.id: step for chapter in content.values() for entry in chapter for step in entry.steps}
     if len(steps) != sum(len(entry.steps) for chapter in content.values() for entry in chapter):
@@ -720,13 +832,22 @@ def check(content: dict[str, list[BookEntry]]) -> None:
     for text in reminders:
         if letter_count(text) > REMINDER_LETTER_LIMIT:
             raise ContentError(f"a reminder phrase has {letter_count(text)} letters: {text}")
+    unchecked = {step.id for step in steps.values() if step.comparison is None}
+    if unchecked != set(UNCHECKED):
+        raise ContentError(f"steps with no second copy do not match the listed ones: {unchecked ^ set(UNCHECKED)}")
+    quotable = {step_id: f"{step.piece.text}\n{entries[step_id].raw_reference}" for step_id, step in steps.items()}
+    for order, item in second.items():
+        quotable[f"second-{order}"] = f"{item['content']}\n{item['count_description']}\n{item['source']}"
     for point in DECISIONS + CHOICES:
         for step_id in point.steps:
             if step_id not in steps:
                 raise ContentError(f"«{point.title}» names an unknown step {step_id}")
-        for step_id, literal in point.evidence:
-            if nfc(literal) not in nfc(f"{steps[step_id].piece.text}\n{entries[step_id].raw_reference}"):
-                raise ContentError(f"«{point.title}» quotes «{literal}», which is not in {step_id}")
+        for origin, literal in point.evidence:
+            if nfc(literal) not in nfc(quotable[origin]):
+                raise ContentError(f"«{point.title}» quotes «{literal}», which is not in {origin}")
+        for step_id, word in point.marked:
+            if not word_spans(steps[step_id].piece.text, word):
+                raise ContentError(f"«{point.title}» marks «{word}», which is not in {step_id}")
 
 
 def to_json(value: object) -> str:
@@ -793,7 +914,6 @@ dd{margin:0}
 .facts dt,.facts dd{margin:0;font-size:16px}
 .tag{display:inline-block;border-radius:7px;padding:1px 9px;font-size:14px;background:var(--accent-bg);color:var(--accent)}
 .tag.ask{background:var(--warn-bg);color:var(--warn);text-decoration:none}
-.id{direction:ltr;unicode-bidi:isolate;font:12px/1.5 ui-monospace,Menlo,monospace;color:var(--soft)}
 .ltr{direction:ltr;unicode-bidi:isolate}
 .changes,.diffs{margin:10px 0 0;padding-inline-start:22px;font-size:16px}
 .diffs b{font-family:"Geeza Pro","Noto Naskh Arabic",serif;font-size:20px;font-weight:400}
@@ -825,14 +945,37 @@ def plain_lines(text: str) -> str:
     return "\n".join(" ".join(line.split()) for line in text.splitlines() if line.strip())
 
 
+def linked(text: str, labels: dict[str, str]) -> str:
+    def link(match: re.Match[str]) -> str:
+        step_id = match.group(1)
+        if step_id not in labels:
+            raise ContentError(f"the page links to an unknown step {step_id}")
+        return f'<a href="#{step_id}">{labels[step_id]}</a>'
+
+    return STEP_LINK.sub(link, escaped(text))
+
+
+def bullets(items: tuple[str, ...], labels: dict[str, str]) -> str:
+    return "".join(f"<li>{linked(item, labels)}</li>" for item in items)
+
+
+def counted_adhkar(count: int) -> str:
+    return f"{count} {'أذكار' if 3 <= count <= 10 else 'ذكرًا'}"
+
+
 def point_card(number: int, point: Point, kind: str, labels: dict[str, str]) -> str:
     links = "".join(f'<a href="#{step_id}">{labels[step_id]}</a>' for step_id in point.steps)
+    question = ""
+    if point.question:
+        question = (
+            f'<dt>السؤال، وجوابه في الكتاب المطبوع</dt><dd class="proposal">{linked(point.question, labels)}</dd>'
+        )
     where = f'<div class="where">{links}</div>' if links else ""
     return (
-        f'<article class="card {kind}" id="p{number}"><h3>{number}. {escaped(point.title)}</h3><dl>'
-        f"<dt>الموجود في التطبيق الآن</dt><dd>{escaped(point.now)}</dd>"
-        f"<dt>السبب</dt><dd>{escaped(point.why)}</dd>"
-        f'<dt>اقتراحي</dt><dd class="proposal">{escaped(point.proposal)}</dd></dl>{where}</article>'
+        f'<article class="card {kind}" id="p{number}"><h3>{number}. {linked(point.title, labels)}</h3><dl>'
+        f"<dt>الموجود في التطبيق الآن</dt><dd>{linked(point.now, labels)}</dd>"
+        f"<dt>السبب</dt><dd>{linked(point.why, labels)}</dd>"
+        f'<dt>اقتراحي</dt><dd class="proposal">{linked(point.proposal, labels)}</dd>{question}</dl>{where}</article>'
     )
 
 
@@ -840,7 +983,7 @@ def comparison_html(step: Step, chapter_id: str) -> str:
     comparison = step.comparison
     if comparison is None:
         return '<p class="soft">النسخة الثانية: ليس فيها هذا الذكر. راجعه على الكتاب.</p>'
-    origin = " (قورن بالذكر نفسه في الصباح والمساء)" if chapter_id == "afterPrayer" else ""
+    origin = " (قورن النص وحده، لا المصدر، بالذكر نفسه في الصباح والمساء)" if chapter_id == "afterPrayer" else ""
     if step.piece.from_quran:
         origin += "، والفرق في الرسم أو البسملة فقط"
     rows = []
@@ -858,8 +1001,8 @@ def comparison_html(step: Step, chapter_id: str) -> str:
         words = "، ".join(f"<b>{escaped(theirs)}</b>" for _, theirs, _ in comparison.missing_there)
         rows.append(f"<li>حركات ناقصة في النسخة الثانية وحدها: {words}</li>")
     if not rows:
-        return f'<p class="soft">النسخة الثانية: مطابقة{origin}.</p>'
-    return f'<p class="soft">النسخة الثانية{origin}:</p><ul class="diffs">{"".join(rows)}</ul>'
+        return f'<p class="soft">النص مطابق للنسخة الثانية{origin}.</p>'
+    return f'<p class="soft">فروق النص عن النسخة الثانية{origin}:</p><ul class="diffs">{"".join(rows)}</ul>'
 
 
 def step_html(step: Step, position: int, total: int, chapter_id: str, asks: dict[str, list[int]]) -> str:
@@ -867,16 +1010,21 @@ def step_html(step: Step, position: int, total: int, chapter_id: str, asks: dict
     if step.piece.only_after:
         names = {"fajr": "الفجر", "maghrib": "المغرب"}
         tags.append(f'<span class="tag">بعد {" و".join(names[prayer] for prayer in step.piece.only_after)} فقط</span>')
-    changes = "".join(f"<li>{escaped(change)}</li>" for change in step.piece.changes)
+    notes = (NOTES[step.id],) if step.id in NOTES else ()
+    changes = "".join(f"<li>{escaped(change)}</li>" for change in step.piece.changes + notes)
     changed = f'<ul class="changes">{changes}</ul>' if changes else ""
-    spans = step.comparison.spans if step.comparison and not step.piece.from_quran else []
+    spans = list(step.comparison.spans) if step.comparison and not step.piece.from_quran else []
+    for point in DECISIONS + CHOICES:
+        for step_id, word in point.marked:
+            if step_id == step.id:
+                spans += word_spans(step.piece.text, word)
     return (
         f'<div class="step" id="{step.id}"><div class="head"><strong>الخطوة {position} من {total}</strong>'
         f'<span>{" ".join(tags)}</span></div>'
         f'<div class="dhikr">{highlighted(step.piece.text, spans)}</div>'
         f'<dl class="facts"><dt>العدد</dt><dd>{step.piece.count}</dd>'
         f'<dt>المصدر</dt><dd>{escaped(step.source["ar"])}<br><span class="ltr">{escaped(step.source["en"])}</span></dd></dl>'
-        f'{changed}{comparison_html(step, chapter_id)}<div class="id">{step.id}</div></div>'
+        f'{changed}{comparison_html(step, chapter_id)}</div>'
     )
 
 
@@ -890,13 +1038,22 @@ def entry_html(entry: BookEntry, first: int, total: int, chapter_id: str, asks: 
     warnings = ""
     if entry.count_differs:
         warnings += f"<p>العدد مختلف: عندنا {entry.count_differs[0]}، وفي الثانية {entry.count_differs[1]}.</p>"
-    if entry.source_numbers:
-        here, there = (" و".join(side) for side in entry.source_numbers)
-        warnings += f"<p>أرقام مصدر مختلفة: عندنا {here}، وفي الثانية {there}.</p>"
+    second_reference = ""
+    if entry.second_reference is not None:
+        here, there = ("، ".join(side) for side in entry.reference_differences)
+        difference = "الكتب والأرقام نفسها في النسختين." if not here and not there else ""
+        if here:
+            difference += f"في نسخة الكتاب وحدها: {here}. "
+        if there:
+            difference += f"في النسخة الثانية وحدها: {there}."
+        second_reference = (
+            f"<p>المصدر في النسخة الثانية:\n{escaped(plain_lines(entry.second_reference))}</p>"
+            f"<p><strong>مقارنة المصدر:</strong> {escaped(difference.strip())}</p>"
+        )
     return (
-        f'<article class="card"><div class="soft">الذكر {entry.number} في هذا الباب من نسخة الكتاب</div>{steps}'
+        f'<article class="card">{steps}'
         f'<div class="book">{original}{warnings}'
-        f"<p>المصدر والفضل كما في نسخة الكتاب:\n{escaped(plain_lines(entry.raw_reference))}</p></div></article>"
+        f"<p>المصدر والفضل كما في نسخة الكتاب:\n{escaped(plain_lines(entry.raw_reference))}</p>{second_reference}</div></article>"
     )
 
 
@@ -907,7 +1064,7 @@ def review_html(content: dict[str, list[BookEntry]], surahs: list[dict[str, str]
     for number, point in enumerate(points, start=1):
         for step_id in point.steps:
             asks.setdefault(step_id, []).append(number)
-    short = {"morning": "الصباح", "evening": "المساء", "afterPrayer": "بعد الصلاة"}
+    short = {"morning": "في الصباح", "evening": "في المساء", "afterPrayer": "بعد الصلاة"}
     totals = {set_id: sum(len(entry.steps) for entry in entries) for set_id, entries in content.items()}
     steps = {step.id: step for entries in content.values() for entry in entries for step in entry.steps}
     labels: dict[str, str] = {}
@@ -917,11 +1074,11 @@ def review_html(content: dict[str, list[BookEntry]], surahs: list[dict[str, str]
         for entry in entries:
             cards.append(entry_html(entry, position, totals[set_id], set_id, asks))
             for step in entry.steps:
-                labels[step.id] = f"{short[set_id]}، الخطوة {position}"
+                labels[step.id] = f"الخطوة {position} {short[set_id]}"
                 position += 1
         sections.append(
             f'<h2 id="{set_id}">{titles[set_id]}</h2>'
-            f'<p class="soft">{totals[set_id]} خطوة من {len(entries)} ذكرًا في الكتاب.</p>{"".join(cards)}'
+            f'<p class="soft">{totals[set_id]} خطوة من {counted_adhkar(len(entries))} في الكتاب.</p>{"".join(cards)}'
         )
     decisions = "".join(point_card(n, p, "point", labels) for n, p in enumerate(DECISIONS, start=1))
     choices = "".join(point_card(n, p, "choice", labels) for n, p in enumerate(CHOICES, start=len(DECISIONS) + 1))
@@ -932,6 +1089,7 @@ def review_html(content: dict[str, list[BookEntry]], surahs: list[dict[str, str]
     )
     tasbeeh = "".join(f'<li><span class="phrase">{escaped(text)}</span></li>' for text in TASBEEH)
     names = "".join(f'<li>{escaped(name["ar"])} <span class="ltr soft">{escaped(name["en"])}</span></li>' for name in surahs)
+    asked = " و".join(str(number) for number, point in enumerate(points, start=1) if point.question)
     compared = [step for set_id in ("morning", "evening") for entry in content[set_id] for step in entry.steps]
     same_letters = sum(not step.comparison.letters for step in compared if step.comparison)
     return f"""<!DOCTYPE html>
@@ -948,33 +1106,28 @@ def review_html(content: dict[str, list[BookEntry]], surahs: list[dict[str, str]
 <main>
 <h1>مراجعة أذكار سكينة</h1>
 <p>هنا كل نص ديني سيظهر في التطبيق: {totals["morning"]} خطوة للصباح، و{totals["evening"]} للمساء، و{totals["afterPrayer"]} بعد الصلاة. لن يصدر التطبيق قبل موافقتك.</p>
-<p>ابدأ بالنقاط من 1 إلى {len(points)}، ثم قارن الخطوات بكتاب «حصن المسلم» المطبوع. المطبوع يجمع الصباح والمساء غالبًا في باب واحد ويذكر لفظ المساء في الهامش، فقد يختلف الترقيم. يكفي أن ترد برقم النقطة وقرارك، أو «موافق على كل الاقتراحات».</p>
+<p>ابدأ بالنقاط من 1 إلى {len(points)}، ثم قارن الخطوات بكتاب «حصن المسلم» المطبوع. المطبوع يجمع الصباح والمساء غالبًا في باب واحد ويذكر لفظ المساء في الهامش، وأرقام الخطوات هنا ترتيب التطبيق، لا أرقام الكتاب.</p>
+<p>رد برقم النقطة وقرارك. عبارة «موافق على كل الاقتراحات» لا تشمل النقاط {asked}: في كل منها سؤال لا يجيب عنه إلا الكتاب المطبوع، فأجب عنه وحده.</p>
 <nav><a href="#decisions">نقاط تحتاج قرارك</a><a href="#changes">ما تغيّر</a><a href="#morning">الصباح</a><a href="#evening">المساء</a><a href="#afterPrayer">بعد الصلاة</a><a href="#phrases">العبارات القصيرة</a><a href="#surahs">السور</a></nav>
 
 <h2 id="decisions">نقاط تحتاج قرارك</h2>
-<p>في هذه النقاط خطأ محتمل أو أمر لم أستطع التحقق منه. لم أغيّر فيها شيئًا من نسخة الكتاب حتى تقرر، إلا مصدر النقطة 6 فقد كتبت الجزء السليم منه فقط.</p>
+<p>في هذه النقاط خطأ محتمل أو أمر لم أستطع التحقق منه. ما يبدو خطأ متروك كما في نسخة الكتاب حتى تقرر، إلا اثنين: كلمة صُححت (النقطة 4)، وجزء ناقص من مصدر لم يُكتب (النقطة 6). وكل ما تغيّر عن الكتاب مجموع في قسم <a href="#changes">ما تغيّر عن نسخة الكتاب</a>.</p>
 {decisions}
 <h2 id="choices">اختيارات يمكنك تغييرها</h2>
 <p>هذه نفذتها بطريقة معينة، ولا أرى فيها خطأ.</p>
 {choices}
 <h2 id="changes">ما تغيّر عن نسخة الكتاب</h2>
 <ul>
-<li>تصحيح واحد: «سُبْحَانَ اللَّهُ» صارت «سُبْحَانَ اللَّهِ» في <a href="#afterPrayer-4-subhanallah">تسبيح ما بعد الصلاة</a>.</li>
-<li>تقسيم: السور الثلاث في المجموعات الثلاث، والذكران 1 و4 بعد الصلاة. كل جزء صار خطوة لها عددها.</li>
-<li>القرآن: آية الكرسي والسور الثلاث من ملف تنزيل كما هي، والبسملة مع الآية الأولى كما في الملف.</li>
-<li>ما بين الأقواس، مثل «ثلاثًا» و«بعد صلاة المغرب والصبح»، صار عددًا أو شرطًا للظهور.</li>
-<li>المصدر: بقيت أسماء الكتب وأرقامها، وبقي الفضل والحكم على الحديث في هذه الصفحة فقط.</li>
+{bullets(CHANGES, labels)}
 </ul>
-<p>كل نص آخر منقول حرفًا وحركة من نسخة الكتاب الرقمية.</p>
+<p>كل نص آخر منقول حرفًا وحركة من نسخة الكتاب الرقمية. ومنه «حسبي الله…» في الصباح والمساء: هو آخر الآية 129 من سورة التوبة، وبقي بإملاء الكتاب.</p>
 <h3>كيف قارنت بالنسخة الثانية</h3>
 <p>قارنت خطوات الصباح والمساء كلمة كلمة. في {same_letters} من {len(compared)} خطوة الحروف كلها واحدة. الباقي آية الكرسي والسور الثلاث، والفرق فيها رسم بعض الكلمات ووجود البسملة.</p>
-<p>الكلمة المظللة في النص تختلف حركتها عن النسخة الثانية، والخطأ قد يكون في الثانية لا عندنا. لم أحسب هذه فروقًا، لأنها طريقة كتابة: علامة السكون، وعلامات الترقيم، ومكان الفتحة في «لَا» و«لاَ»، ومكان التنوين في «عِلْمًا» و«عِلْماً»، وعلامات الرسم العثماني، وكتابة «ﷺ» رمزًا أو كلمات.</p>
+<p>الكلمة المظللة في النص تختلف حركتها عن النسخة الثانية، والخطأ قد يكون في الثانية لا عندنا، أو هي مذكورة في نقطة تحتاج قرارك. وتحت كل ذكر في الصباح والمساء مصدره في النسختين والكتب والأرقام التي في إحداهما وحدها. لم أحسب هذه فروقًا، لأنها طريقة كتابة: علامة السكون، وعلامات الترقيم، ومكان الفتحة في «لَا» و«لاَ»، ومكان التنوين في «عِلْمًا» و«عِلْماً»، وعلامات الرسم العثماني، وكتابة «ﷺ» رمزًا أو كلمات.</p>
 <h3>أخطاء في نسخة الكتاب لا تظهر في التطبيق</h3>
 <ul>
-<li>في ذكر «خير هذا اليوم» (رقم 16) يشير إلى «زاد المعاد 2/ 273»، والنسخة الثانية تكتب 2/ 373.</li>
-<li>في آية الكرسي بعد الصلاة مكتوب «وصححه الجامع»، ويبدو أن كلمات سقطت منه.</li>
+{bullets(UNUSED_ERRORS, labels)}
 </ul>
-<p>النسخة الثانية تضع آخر آيتين من سورة البقرة في أذكار المساء. ليستا في هذا الباب من نسخة الكتاب، فلم أضفهما.</p>
 
 {"".join(sections)}
 <h2 id="phrases">العبارات القصيرة</h2>
@@ -1008,7 +1161,7 @@ def build(texts: dict[str, str]) -> dict[str, str]:
     if missing:
         raise ContentError(f"the review page names surahs that are not in the file: {missing}")
     content = {chapter.set_id: build_entries(chapter, book, second, quran) for chapter in CHAPTERS}
-    check(content)
+    check(content, second)
     return {
         ADHKAR_PATH: adhkar_json(content, notice),
         PAGES_PATH: pages_json(surahs, pages),
