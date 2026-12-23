@@ -64,6 +64,9 @@ public enum PrayerCalculator {
         var parameters = settings.preset.parameters
         parameters.madhab = settings.hanafiAsr ? .hanafi : .shafi
         parameters.highLatitudeRule = HighLatitudeRule.recommended(for: coordinates)
+        if settings.preset == .saudi, isRamadan(day, at: location) {
+            parameters.ishaInterval += 30
+        }
         parameters.adjustments = PrayerAdjustments(
             fajr: settings.offsetsMinutes[.fajr] ?? 0,
             sunrise: settings.offsetsMinutes[.sunrise] ?? 0,
@@ -90,14 +93,26 @@ public enum PrayerCalculator {
         ])
     }
 
-    private static func solarDay(for day: DateComponents, at location: PrayerLocation) -> DateComponents? {
+    private static func isRamadan(_ day: DateComponents, at location: PrayerLocation) -> Bool {
+        guard let noon = localNoon(of: day, at: location) else { return false }
+        return HijriDate.components(for: noon, timeZone: timeZone(of: location)).month == 9
+    }
+
+    private static func timeZone(of location: PrayerLocation) -> TimeZone {
+        TimeZone(identifier: location.timeZoneID) ?? .gmt
+    }
+
+    private static func localNoon(of day: DateComponents, at location: PrayerLocation) -> Date? {
         var local = Calendar(identifier: .gregorian)
-        local.timeZone = TimeZone(identifier: location.timeZoneID) ?? .gmt
+        local.timeZone = timeZone(of: location)
+        return local.date(from: DateComponents(year: day.year, month: day.month, day: day.day, hour: 12))
+    }
+
+    private static func solarDay(for day: DateComponents, at location: PrayerLocation) -> DateComponents? {
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = .gmt
 
-        let noon = DateComponents(year: day.year, month: day.month, day: day.day, hour: 12)
-        guard let localNoon = local.date(from: noon) else { return nil }
+        guard let localNoon = localNoon(of: day, at: location) else { return nil }
         let meanSolarNoon = localNoon.addingTimeInterval(location.longitude / 15 * 3600)
         return utc.dateComponents([.year, .month, .day], from: meanSolarNoon)
     }

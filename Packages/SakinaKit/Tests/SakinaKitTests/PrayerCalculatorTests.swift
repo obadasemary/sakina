@@ -1,3 +1,4 @@
+import Adhan
 import Foundation
 import SakinaKit
 import Testing
@@ -10,6 +11,10 @@ struct PrayerCalculatorTests {
     private let istanbul = PrayerLocation(
         latitude: 41.0082, longitude: 28.9784,
         timeZoneID: "Europe/Istanbul", countryCode: "TR", displayName: "Istanbul"
+    )
+    private let makkah = PrayerLocation(
+        latitude: 21.4225, longitude: 39.8262,
+        timeZoneID: "Asia/Riyadh", countryCode: "SA", displayName: "Makkah"
     )
     private let winterDay = DateComponents(year: 2027, month: 1, day: 15)
 
@@ -78,5 +83,33 @@ struct PrayerCalculatorTests {
         for date in result.times.values {
             #expect(calendar.component(.day, from: date) == 15)
         }
+    }
+
+    private func maghribToIsha(on day: DateComponents) throws -> TimeInterval {
+        let result = PrayerCalculator.times(on: day, at: makkah, settings: PrayerSettings(preset: .saudi))
+        let maghrib = try #require(result.times[.maghrib])
+        let isha = try #require(result.times[.isha])
+        return isha.timeIntervalSince(maghrib)
+    }
+
+    @Test func testUmmAlQuraRamadanIsha() throws {
+        #expect(try maghribToIsha(on: DateComponents(year: 2025, month: 3, day: 5)) == 7200)
+    }
+
+    @Test func testUmmAlQuraOutsideRamadanIsha() throws {
+        #expect(try maghribToIsha(on: DateComponents(year: 2025, month: 4, day: 5)) == 5400)
+    }
+
+    @Test func testRamadanAdjustmentOnlySaudi() throws {
+        let day = DateComponents(year: 2025, month: 3, day: 5)
+        let coordinates = Coordinates(latitude: cairo.latitude, longitude: cairo.longitude)
+        var parameters = CalculationMethod.egyptian.params
+        parameters.madhab = .shafi
+        parameters.highLatitudeRule = HighLatitudeRule.recommended(for: coordinates)
+        let expected = try #require(
+            PrayerTimes(coordinates: coordinates, date: day, calculationParameters: parameters)
+        )
+        let result = PrayerCalculator.times(on: day, at: cairo, settings: PrayerSettings(preset: .egypt))
+        #expect(result.times[.isha] == expected.isha)
     }
 }
