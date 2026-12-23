@@ -62,6 +62,28 @@ struct PrayerCalculatorTests {
         #expect(maghrib.timeIntervalSince(unadjusted.maghrib) == 540)
     }
 
+    @Test(arguments: [PrayerMethodPreset.saudi, .algeria], [
+        DateComponents(year: 2027, month: 1, day: 15),
+        DateComponents(year: 2027, month: 2, day: 20),
+        DateComponents(year: 2027, month: 9, day: 10),
+    ])
+    func testOffsetsAndHanafiAsrWithUpwardRounding(preset: PrayerMethodPreset, day: DateComponents) throws {
+        let offsets: [SakinaPrayer: Int] = [.fajr: -3, .sunrise: 2, .dhuhr: 1, .asr: 7, .maghrib: 4, .isha: -5]
+        let base = PrayerCalculator.times(on: day, at: makkah, settings: PrayerSettings(preset: preset)).times
+        let shifted = PrayerCalculator.times(
+            on: day, at: makkah, settings: PrayerSettings(preset: preset, offsetsMinutes: offsets)
+        ).times
+        for (prayer, minutes) in offsets {
+            let gap = try #require(shifted[prayer]).timeIntervalSince(#require(base[prayer]))
+            #expect(gap == Double(minutes) * 60)
+        }
+        let hanafi = PrayerCalculator.times(
+            on: day, at: makkah, settings: PrayerSettings(preset: preset, hanafiAsr: true)
+        ).times
+        #expect(try #require(hanafi[.asr]) > #require(base[.asr]))
+        #expect(hanafi.filter { $0.key != .asr } == base.filter { $0.key != .asr })
+    }
+
     @Test func testHanafiAsrIsLater() throws {
         let shafi = PrayerCalculator.times(on: winterDay, at: cairo, settings: PrayerSettings(preset: .egypt))
         let hanafi = PrayerCalculator.times(

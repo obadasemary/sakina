@@ -74,14 +74,20 @@ public enum PrayerCalculator {
         var parameters = settings.preset.parameters
         parameters.madhab = settings.hanafiAsr ? .hanafi : .shafi
         parameters.highLatitudeRule = HighLatitudeRule.recommended(for: coordinates)
-        if settings.preset == .saudi, isRamadan(day, at: location) {
+        let isSaudiRamadan = settings.preset == .saudi && isRamadan(day, at: location)
+        if isSaudiRamadan {
             parameters.ishaInterval += 30
         }
         parameters.adjustments = combined(parameters.adjustments, with: settings.offsetsMinutes)
+        var fajrParameters = parameters
+        fajrParameters.rounding = settings.preset.fajrRounding(inRamadan: isSaudiRamadan)
 
         guard
             let solarDay = solarDay(for: day, at: location),
-            let prayers = PrayerTimes(coordinates: coordinates, date: solarDay, calculationParameters: parameters)
+            let prayers = PrayerTimes(coordinates: coordinates, date: solarDay, calculationParameters: parameters),
+            let fajr = fajrParameters.rounding == parameters.rounding
+                ? prayers.fajr
+                : PrayerTimes(coordinates: coordinates, date: solarDay, calculationParameters: fajrParameters)?.fajr
         else {
             return DayPrayerTimes(day: day, times: [:])
         }
@@ -94,7 +100,7 @@ public enum PrayerCalculator {
         }
 
         return DayPrayerTimes(day: day, times: [
-            .fajr: prayers.fajr,
+            .fajr: fajr,
             .sunrise: prayers.sunrise,
             .dhuhr: prayers.dhuhr,
             .asr: prayers.asr,

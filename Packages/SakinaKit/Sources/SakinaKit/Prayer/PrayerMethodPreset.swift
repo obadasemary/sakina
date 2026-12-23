@@ -18,7 +18,11 @@ public enum PrayerMethodPreset: String, CaseIterable, Codable, Sendable {
     var parameters: CalculationParameters {
         switch self {
         case .egypt: Self.adjusted(CalculationMethod.egyptian.params, by: PrayerAdjustments(dhuhr: -1))
-        case .saudi: CalculationMethod.ummAlQura.params
+        case .saudi: Self.adjusted(
+            CalculationMethod.ummAlQura.params,
+            by: PrayerAdjustments(sunrise: -1),
+            rounding: .up
+        )
         case .kuwait: CalculationMethod.kuwait.params
         case .jordan: Self.adjusted(
             Self.custom(fajrAngle: 18, ishaAngle: 18),
@@ -26,19 +30,26 @@ public enum PrayerMethodPreset: String, CaseIterable, Codable, Sendable {
         )
         case .algeria: Self.adjusted(
             Self.custom(fajrAngle: 18, ishaAngle: 17),
-            by: PrayerAdjustments(maghrib: 3)
+            by: PrayerAdjustments(maghrib: 3),
+            rounding: .up
         )
         case .turkey: CalculationMethod.turkey.params
         case .muslimWorldLeague: CalculationMethod.muslimWorldLeague.params
         }
     }
 
+    func fajrRounding(inRamadan: Bool) -> Rounding {
+        self == .saudi && !inRamadan ? .up : .nearest
+    }
+
     private static func adjusted(
         _ parameters: CalculationParameters,
-        by adjustments: PrayerAdjustments
+        by adjustments: PrayerAdjustments,
+        rounding: Rounding = .nearest
     ) -> CalculationParameters {
         var parameters = parameters
         parameters.adjustments = adjustments
+        parameters.rounding = rounding
         return parameters
     }
 
