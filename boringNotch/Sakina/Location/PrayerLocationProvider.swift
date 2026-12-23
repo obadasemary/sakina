@@ -1,3 +1,4 @@
+import AppKit
 import CoreLocation
 import Defaults
 import Foundation
@@ -14,16 +15,15 @@ final class PrayerLocationProvider: NSObject, CLLocationManagerDelegate {
     private(set) var revision = 0
 
     @ObservationIgnored private var manager: CLLocationManager?
-    @ObservationIgnored private var lastFix: CLLocation?
+    @ObservationIgnored private var lookup = LocationLookup()
+    @ObservationIgnored private var isRequestingFix = false
     @ObservationIgnored private var timeoutTask: Task<Void, Never>?
     @ObservationIgnored private var geocodeTask: Task<Void, Never>?
     @ObservationIgnored private var toggleTask: Task<Void, Never>?
-    @ObservationIgnored private var timeZoneObserver: NSObjectProtocol?
     @ObservationIgnored private var isAutomatic = false
     @ObservationIgnored private let geocoder = CLGeocoder()
 
     private static let timeout: Duration = .seconds(15)
-    private static let significantDistance: CLLocationDistance = 5000
 
     override private init() {
         super.init()
@@ -31,13 +31,8 @@ final class PrayerLocationProvider: NSObject, CLLocationManagerDelegate {
 
     func start() {
         guard toggleTask == nil else { return }
-        timeZoneObserver = NotificationCenter.default.addObserver(
-            forName: .NSSystemTimeZoneDidChange, object: nil, queue: .main
-        ) { [weak self] _ in
-            Task { @MainActor in
-                self?.timeZoneDidChange()
-            }
-        }
+        observe(.NSSystemTimeZoneDidChange, in: .default) { $0.timeZoneDidChange() }
+        observe(NSWorkspace.didWakeNotification, in: NSWorkspace.shared.notificationCenter) { $0.requestFix() }
         toggleTask = Task { [weak self] in
             for await automatic in Defaults.updates(.useAutomaticLocation, initial: false) {
                 guard let self else { return }
@@ -58,17 +53,30 @@ final class PrayerLocationProvider: NSObject, CLLocationManagerDelegate {
         publish(city)
     }
 
+    private func observe(
+        _ name: Notification.Name,
+        in center: NotificationCenter,
+        perform action: @escaping @Sendable @MainActor (PrayerLocationProvider) -> Void
+    ) {
+        center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                action(self)
+            }
+        }
+    }
+
     private func restart() {
-        stopUpdating()
         isAutomatic = Defaults[.useAutomaticLocation]
         if isAutomatic {
             needsManualCity = false
             if let stored = Defaults[.lastAutomaticLocation] ?? Defaults[.prayerLocation] {
                 publish(stored)
             }
-            beginUpdating()
+            requestFix()
         } else {
-            Defaults[.lastAutomaticLocation] = nil
+            cancelRequest()
+            forgetAutomaticLocation()
             useManualCity()
         }
     }
@@ -76,10 +84,12 @@ final class PrayerLocationProvider: NSObject, CLLocationManagerDelegate {
     private func timeZoneDidChange() {
         TimeZone.ReferenceType.resetSystemTimeZone()
         revision += 1
-        restart()
+        requestFix()
     }
 
-    private func beginUpdating() {
+    private func requestFix() {
+        guard isAutomatic else { return }
+        cancelRequest()
         let manager = self.manager ?? makeManager()
         scheduleTimeout()
         handle(manager.authorizationStatus)
@@ -88,18 +98,22 @@ final class PrayerLocationProvider: NSObject, CLLocationManagerDelegate {
     private func makeManager() -> CLLocationManager {
         let manager = CLLocationManager()
         manager.desiredAccuracy = kCLLocationAccuracyKilometer
-        manager.distanceFilter = Self.significantDistance
         manager.delegate = self
         self.manager = manager
         return manager
     }
 
-    private func stopUpdating() {
+    private func cancelRequest() {
         manager?.stopUpdatingLocation()
+        isRequestingFix = false
         timeoutTask?.cancel()
         geocodeTask?.cancel()
         geocoder.cancelGeocode()
-        lastFix = nil
+    }
+
+    private func forgetAutomaticLocation() {
+        Defaults[.lastAutomaticLocation] = nil
+        lookup = LocationLookup()
     }
 
     private func scheduleTimeout() {
@@ -114,14 +128,15 @@ final class PrayerLocationProvider: NSObject, CLLocationManagerDelegate {
         guard isAutomatic else { return }
         switch status {
         case .denied, .restricted:
-            timeoutTask?.cancel()
-            Defaults[.lastAutomaticLocation] = nil
+            cancelRequest()
+            forgetAutomaticLocation()
             useManualCity()
         case .notDetermined:
             manager?.requestWhenInUseAuthorization()
-            manager?.startUpdatingLocation()
         default:
-            manager?.startUpdatingLocation()
+            guard !isRequestingFix else { return }
+            isRequestingFix = true
+            manager?.requestLocation()
         }
     }
 
@@ -132,9 +147,9 @@ final class PrayerLocationProvider: NSObject, CLLocationManagerDelegate {
     }
 
     private func receive(_ fix: CLLocation) {
+        isRequestingFix = false
         guard isAutomatic, Defaults[.useAutomaticLocation] else { return }
-        if let lastFix, fix.distance(from: lastFix) <= Self.significantDistance { return }
-        lastFix = fix
+        guard lookup.isNeeded(for: Self.location(for: fix.coordinate, placemark: nil)) else { return }
         geocodeTask?.cancel()
         geocoder.cancelGeocode()
         geocodeTask = Task { [weak self] in
@@ -145,7 +160,11 @@ final class PrayerLocationProvider: NSObject, CLLocationManagerDelegate {
                 .first
             guard !Task.isCancelled, Defaults[.useAutomaticLocation] else { return }
             self.needsManualCity = false
-            let location = Self.location(for: fix.coordinate, placemark: placemark)
+            let location = self.lookup.resolve(
+                Self.location(for: fix.coordinate, placemark: placemark),
+                nameFound: placemark != nil,
+                stored: Defaults[.lastAutomaticLocation]
+            )
             Defaults[.lastAutomaticLocation] = location
             self.publish(location)
             self.timeoutTask?.cancel()
@@ -198,9 +217,12 @@ final class PrayerLocationProvider: NSObject, CLLocationManagerDelegate {
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
-        guard (error as? CLError)?.code == .denied else { return }
+        let isDenied = (error as? CLError)?.code == .denied
         Task { @MainActor in
-            self.handle(.denied)
+            self.isRequestingFix = false
+            if isDenied {
+                self.handle(.denied)
+            }
         }
     }
 }
