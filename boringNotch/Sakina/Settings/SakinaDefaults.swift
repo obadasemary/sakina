@@ -3,6 +3,7 @@ import SakinaKit
 
 extension PrayerSettings: @retroactive Defaults.Serializable {}
 extension PrayerLocation: @retroactive Defaults.Serializable {}
+extension PrayerAlertMode: @retroactive Defaults.Serializable {}
 
 extension Defaults.Keys {
     static let prayerSettings = Key<PrayerSettings?>("prayerSettings")
@@ -10,4 +11,9 @@ extension Defaults.Keys {
     static let lastAutomaticLocation = Key<PrayerLocation?>("lastAutomaticLocation")
     static let useAutomaticLocation = Key<Bool>("useAutomaticLocation", default: true)
     static let hijriDayOffset = Key<Int>("hijriDayOffset", default: 0)
+    static let adhanVolume = Key<Double>("adhanVolume", default: 1)
+
+    static func prayerAlertMode(for prayer: SakinaPrayer) -> Key<PrayerAlertMode> {
+        Key("prayerAlertMode-\(prayer.rawValue)", default: .adhan)
+    }
 }

@@ -21,7 +21,7 @@ struct AdhanSneakView: View {
             .frame(width: Self.wing(for: alert))
         }
         .frame(height: vm.closedNotchSize.height)
-        .expiresLateNotice(alert)
+        .expiresWithoutSound(alert)
     }
 
     static func width(for alert: PrayerAlert, on vm: BoringViewModel) -> CGFloat {
@@ -30,7 +30,7 @@ struct AdhanSneakView: View {
 
     private static func wing(for alert: PrayerAlert) -> CGFloat {
         switch alert {
-        case .adhan: 130
+        case .adhan, .silent: 130
         case .lateNotice: 150
         }
     }
@@ -49,7 +49,7 @@ struct AdhanHeaderView: View {
             AdhanAlertLabel(alert: alert)
             AdhanDismissButton(alert: alert)
         }
-        .expiresLateNotice(alert)
+        .expiresWithoutSound(alert)
     }
 }
 
@@ -98,7 +98,7 @@ private struct AdhanDismissButton: View {
             Group {
                 switch alert {
                 case .adhan: Text("Stop")
-                case .lateNotice: Text("OK")
+                case .silent, .lateNotice: Text("OK")
                 }
             }
             .font(.system(size: 11))
@@ -134,11 +134,11 @@ private struct AdhanLevelMeter: View {
 }
 
 private extension View {
-    func expiresLateNotice(_ alert: PrayerAlert) -> some View {
+    func expiresWithoutSound(_ alert: PrayerAlert) -> some View {
         task(id: alert) {
-            guard case .lateNotice = alert else { return }
+            if case .adhan = alert { return }
             do {
-                try await Task.sleep(for: AdhanController.lateNoticeDuration, clock: .suspending)
+                try await Task.sleep(for: AdhanController.noticeDuration, clock: .suspending)
                 AdhanController.shared.dismiss(alert)
             } catch {}
         }

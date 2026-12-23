@@ -2,11 +2,12 @@ import Foundation
 
 public enum PrayerAlert: Equatable, Sendable {
     case adhan(PrayerEvent)
+    case silent(PrayerEvent)
     case lateNotice(PrayerEvent)
 
     public var event: PrayerEvent {
         switch self {
-        case .adhan(let event), .lateNotice(let event): event
+        case .adhan(let event), .silent(let event), .lateNotice(let event): event
         }
     }
 }

@@ -9,18 +9,19 @@ import SakinaKit
 @Observable
 final class AdhanController: NSObject, AVAudioPlayerDelegate {
     static let shared = AdhanController()
-    static let lateNoticeDuration: Duration = .seconds(30)
+    static let noticeDuration: Duration = .seconds(30)
 
     private var queue = PrayerAlertQueue()
+    private var session = AdhanSoundSession()
 
     @ObservationIgnored private var planner: PrayerAlertPlanner?
     @ObservationIgnored private var timer: DispatchSourceTimer?
     @ObservationIgnored private var player: AVAudioPlayer?
     @ObservationIgnored private var silentAdhanTask: Task<Void, Never>?
-    @ObservationIgnored private var interruption: PlaybackInterruption?
     @ObservationIgnored private var pausedPlayer: NSRunningApplication?
     @ObservationIgnored private var playbackObserver: AnyCancellable?
     @ObservationIgnored private var settingsTask: Task<Void, Never>?
+    @ObservationIgnored private var volumeTask: Task<Void, Never>?
 
     private static let retryInterval: TimeInterval = 6 * 60 * 60
 
@@ -38,6 +39,14 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
         queue.current
     }
 
+    var isTestingSound: Bool {
+        session.sound == .test
+    }
+
+    var isAdhanSounding: Bool {
+        session.sound == .adhan
+    }
+
     func start() {
         guard planner == nil else { return }
         planner = PrayerAlertPlanner(scheduler: PrayerConfiguration.current?.scheduler, now: .now)
@@ -46,6 +55,11 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
         settingsTask = Task { [weak self] in
             for await _ in Defaults.updates(.prayerSettings, initial: false) {
                 self?.reschedule()
+            }
+        }
+        volumeTask = Task { [weak self] in
+            for await _ in Defaults.updates(.adhanVolume, initial: false) {
+                self?.applyVolume()
             }
         }
         arm()
@@ -62,14 +76,27 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
     }
 
     func dismiss(_ alert: PrayerAlert) {
-        guard alert == queue.current else { return }
         switch alert {
         case .adhan:
+            guard alert == queue.current else { return }
             endAdhan(resumesPlayback: true)
-        case .lateNotice:
-            queue.dismissCurrent()
+        case .silent, .lateNotice:
+            queue.dismiss(alert)
             updateNotch()
         }
+    }
+
+    func startSoundTest() {
+        guard session.sound == nil else { return }
+        startSound(.test)
+        NSLog("Adhan test started, muted: \(isMuted)")
+        if player == nil {
+            stopSoundTest()
+        }
+    }
+
+    func stopSoundTest() {
+        endSoundTest(resumesPlayback: true)
     }
 
     func meterLevel() -> Double {
@@ -127,6 +154,7 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
     private func willSleep() {
         planner?.sleep()
         arm()
+        endSoundTest(resumesPlayback: false)
         if case .adhan = queue.current {
             endAdhan(resumesPlayback: false)
         }
@@ -136,7 +164,7 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
         guard var planner else { return }
         let alerts = trigger(&planner, .now)
         self.planner = planner
-        present(alerts)
+        present(alerts.compactMap { Defaults[.prayerAlertMode(for: $0.event.prayer)].alert(for: $0) })
         arm()
     }
 
@@ -163,6 +191,8 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
             switch alert {
             case .adhan(let event):
                 beginAdhan(event)
+            case .silent(let event):
+                NSLog("Silent alert queued: \(event.prayer.rawValue)")
             case .lateNotice(let event):
                 NSLog("Late notice queued: \(event.prayer.rawValue)")
             }
@@ -175,20 +205,22 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
     }
 
     private func beginAdhan(_ event: PrayerEvent) {
-        if interruption == nil {
-            pausePlayback()
-        }
-        player?.stop()
-        silentAdhanTask?.cancel()
-        player = makePlayer()
+        startSound(.adhan)
         NSLog("Adhan started: \(event.prayer.rawValue), muted: \(isMuted), file: \(player?.url?.lastPathComponent ?? "none")")
         if player == nil {
             silentAdhanTask = Task { [weak self] in
-                try? await Task.sleep(for: Self.lateNoticeDuration)
+                try? await Task.sleep(for: Self.noticeDuration)
                 guard !Task.isCancelled else { return }
                 self?.endAdhan(resumesPlayback: true)
             }
         }
+    }
+
+    private func startSound(_ sound: AdhanSoundSession.Sound) {
+        pausePlayback(for: sound)
+        silentAdhanTask?.cancel()
+        player?.stop()
+        player = makePlayer()
     }
 
     private func makePlayer() -> AVAudioPlayer? {
@@ -198,23 +230,32 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
             guard let player = try? AVAudioPlayer(contentsOf: url) else { continue }
             player.delegate = self
             player.isMeteringEnabled = true
-            player.volume = isMuted ? 0 : 1
+            player.volume = volume
             player.numberOfLoops = url == systemSound ? 4 : 0
             if player.play() { return player }
         }
         return nil
     }
 
-    private func pausePlayback() {
+    private var volume: Float {
+        isMuted ? 0 : Float(min(max(Defaults[.adhanVolume], 0), 1))
+    }
+
+    private func applyVolume() {
+        player?.volume = volume
+    }
+
+    private func pausePlayback(for sound: AdhanSoundSession.Sound) {
         let music = MusicManager.shared
-        let wasPlaying = music.isPlaying && !isMuted
-        interruption = PlaybackInterruption(wasPlaying: wasPlaying)
-        playbackObserver = music.$isPlaying.dropFirst().sink { [weak self] isPlaying in
-            MainActor.assumeIsolated {
-                self?.interruption?.playbackChanged(isPlaying: isPlaying)
+        let shouldPause = session.start(sound, musicIsPlaying: music.isPlaying && !isMuted, at: .now)
+        if playbackObserver == nil {
+            playbackObserver = music.$isPlaying.dropFirst().sink { [weak self] isPlaying in
+                MainActor.assumeIsolated {
+                    self?.session.playbackChanged(isPlaying: isPlaying)
+                }
             }
         }
-        if wasPlaying {
+        if shouldPause {
             pausedPlayer = music.bundleIdentifier.flatMap {
                 NSRunningApplication.runningApplications(withBundleIdentifier: $0).first
             }
@@ -222,25 +263,39 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
         }
     }
 
-    private func endAdhan(resumesPlayback: Bool) {
+    private func endSound(resumesPlayback: Bool) {
         silentAdhanTask?.cancel()
         player?.stop()
         player = nil
         playbackObserver = nil
         let playerHasQuit = pausedPlayer?.isTerminated == true
-        if resumesPlayback, interruption?.shouldResume(playerHasQuit: playerHasQuit) == true {
+        if session.end(resumesPlayback: resumesPlayback, playerHasQuit: playerHasQuit, at: .now) {
             MusicManager.shared.play()
         }
-        interruption = nil
         pausedPlayer = nil
-        queue.dismissCurrent()
+    }
+
+    private func endAdhan(resumesPlayback: Bool) {
+        guard let alert = queue.current, case .adhan = alert else { return }
+        endSound(resumesPlayback: resumesPlayback)
+        queue.dismiss(alert)
         updateNotch()
         NSLog("Adhan ended")
     }
 
+    private func endSoundTest(resumesPlayback: Bool) {
+        guard isTestingSound else { return }
+        endSound(resumesPlayback: resumesPlayback)
+        NSLog("Adhan test ended")
+    }
+
     private func playerDidStop(_ id: ObjectIdentifier) {
         guard let player, ObjectIdentifier(player) == id else { return }
-        endAdhan(resumesPlayback: true)
+        if isTestingSound {
+            stopSoundTest()
+        } else {
+            endAdhan(resumesPlayback: true)
+        }
     }
 
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
