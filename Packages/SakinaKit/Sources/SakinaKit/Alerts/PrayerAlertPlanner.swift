@@ -16,6 +16,7 @@ public struct PrayerAlertPlanner: Sendable {
     public static let adhanTolerance: TimeInterval = 60
     public static let noticeWindow: TimeInterval = 24 * 60 * 60
 
+    private static let wakeTolerance: TimeInterval = 5
     private static let samePrayerWindow: TimeInterval = 12 * 60 * 60
     private static let samePlaceDistance: Double = 100
     private static let rememberedAlerts = 16
@@ -53,7 +54,7 @@ public struct PrayerAlertPlanner: Sendable {
 
     public mutating func wake(at now: Date) -> [PrayerAlert] {
         isAsleep = false
-        return settle(at: now, reportsLate: true, playsAdhan: false)
+        return settle(at: now, reportsLate: true, tolerance: Self.wakeTolerance)
     }
 
     public mutating func reschedule(_ newScheduler: PrayerScheduler?, at now: Date) -> [PrayerAlert] {
@@ -61,7 +62,11 @@ public struct PrayerAlertPlanner: Sendable {
         return settle(at: now, reportsLate: true)
     }
 
-    private mutating func settle(at now: Date, reportsLate: Bool, playsAdhan: Bool = true) -> [PrayerAlert] {
+    private mutating func settle(
+        at now: Date,
+        reportsLate: Bool,
+        tolerance: TimeInterval = adhanTolerance
+    ) -> [PrayerAlert] {
         guard !isAsleep else { return [] }
         defer { checkedUntil = now }
         guard let scheduler else { return [] }
@@ -69,7 +74,7 @@ public struct PrayerAlertPlanner: Sendable {
         let location = scheduler.location
         let due = scheduler.missed(from: start, to: now).filter { !wasAlerted($0, at: location) }
         let alerts = due.compactMap { event -> PrayerAlert? in
-            if playsAdhan, event == due.last, now.timeIntervalSince(event.time) <= Self.adhanTolerance {
+            if event == due.last, now.timeIntervalSince(event.time) <= tolerance {
                 return .adhan(event)
             }
             return reportsLate ? .lateNotice(event) : nil
