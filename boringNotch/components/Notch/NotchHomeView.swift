@@ -64,7 +64,6 @@ struct AlbumArtView: View {
                     albumArtImage
                     appIconOverlay
                 }
-                .environment(\.layoutDirection, .leftToRight)
             }
             .buttonStyle(PlainButtonStyle())
             .scaleEffect(musicManager.isPlaying ? 1 : 0.85)
