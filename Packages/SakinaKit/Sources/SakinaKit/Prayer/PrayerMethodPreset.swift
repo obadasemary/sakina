@@ -38,8 +38,9 @@ public enum PrayerMethodPreset: String, CaseIterable, Codable, Sendable {
         }
     }
 
-    func fajrRounding(inRamadan: Bool) -> Rounding {
-        self == .saudi && !inRamadan ? .up : .nearest
+    func fajrRounding(inMonth month: Int?) -> Rounding {
+        guard self == .saudi, let month, (7...10).contains(month) else { return .nearest }
+        return .up
     }
 
     private static func adjusted(

@@ -123,6 +123,14 @@ struct OfficialTimetableTests {
         }
     }
 
+    @Test(arguments: [
+        "2027-03-09", "2027-03-20", "2027-04-07", "2027-04-26", "2027-05-11", "2027-05-26",
+    ])
+    func testMakkahSpringFajrIsNotLate(date: String) throws {
+        let entry = try #require(try makkah2027().first { $0.date == date })
+        #expect(try delta(.fajr, in: entry) <= 0)
+    }
+
     @Test func testAlgiersFajrIsNeverLate() throws {
         for entry in try fixtures() where entry.country == "DZ" {
             #expect(try delta(.fajr, in: entry) <= 0, "\(entry.date) Fajr is late")
