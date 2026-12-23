@@ -7,6 +7,7 @@
 
 import SwiftUI
 import AVFoundation
+import Defaults
 
 enum OnboardingStep {
     case welcome
@@ -15,6 +16,7 @@ enum OnboardingStep {
     case remindersPermission
     case accessibilityPermission
     case musicPermission
+    case locationPermission
     case finished
 }
 
@@ -128,9 +130,25 @@ struct OnboardingView: View {
                 MusicControllerSelectionView(
                     onContinue: {
                         withAnimation(.easeInOut(duration: 0.6)) {
+                            let isFirstRun = BoringViewCoordinator.shared.firstLaunch
                             BoringViewCoordinator.shared.firstLaunch = false
-                            step = .finished
+                            step = isFirstRun ? .locationPermission : .finished
                         }
+                    }
+                )
+                .transition(.opacity)
+
+            case .locationPermission:
+                PermissionRequestView(
+                    icon: Image(systemName: "location.fill"),
+                    title: String(localized: "Enable Location Access"),
+                    description: String(localized: "Sakina uses your location to calculate prayer times for where you are. You can choose your city in Settings instead."),
+                    privacyNote: String(localized: "Prayer times are calculated on your Mac. Apple's maps service is used to look up your city's name."),
+                    onAllow: {
+                        finishLocationStep(usesLocation: true)
+                    },
+                    onSkip: {
+                        finishLocationStep(usesLocation: false)
                     }
                 )
                 .transition(.opacity)
@@ -140,6 +158,14 @@ struct OnboardingView: View {
             }
         }
         .frame(width: 400, height: 600)
+    }
+
+    private func finishLocationStep(usesLocation: Bool) {
+        Defaults[.useAutomaticLocation] = usesLocation
+        PrayerServices.start()
+        withAnimation(.easeInOut(duration: 0.6)) {
+            step = .finished
+        }
     }
 
     // MARK: - Permission Request Logic

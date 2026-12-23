@@ -38,6 +38,11 @@ struct DynamicNotchApp: App {
             .keyboardShortcut(KeyEquivalent(","), modifiers: .command)
             CheckForUpdatesView(updater: updaterController.updater)
             Divider()
+            #if DEBUG
+            Button("Test adhan in 10 s") {
+                AdhanController.shared.testAdhan(after: .seconds(10))
+            }
+            #endif
             Button("Restart Sakina") {
                 ApplicationRelauncher.restart()
             }
@@ -421,6 +426,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         setupDragDetectors()
+
+        if !coordinator.firstLaunch {
+            PrayerServices.start()
+        }
 
         if coordinator.firstLaunch {
             DispatchQueue.main.async {

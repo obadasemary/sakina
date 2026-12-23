@@ -19,9 +19,6 @@ struct PrayerSettingsView: View {
         }
         .accentColor(.effectiveAccent)
         .navigationTitle("Prayer")
-        .task {
-            provider.start()
-        }
     }
 
     private var locationSection: some View {
@@ -129,11 +126,9 @@ struct PrayerSettingsView: View {
         guard let location = provider.location else {
             return String(localized: "Choose your city")
         }
-        if let city = CityCatalog.matching(location) {
-            return String(localized: "\(city.localizedName), \(city.countryName)")
-        }
-        guard let code = location.countryCode else { return location.displayName }
-        return String(localized: "\(location.displayName), \(CityCatalog.countryName(for: code))")
+        let name = CityCatalog.name(for: location)
+        guard let code = location.countryCode else { return name }
+        return String(localized: "\(name), \(CityCatalog.countryName(for: code))")
     }
 }
 
