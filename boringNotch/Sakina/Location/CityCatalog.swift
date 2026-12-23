@@ -1,5 +1,6 @@
 import Foundation
 import SakinaKit
+import SwiftUI
 
 struct City: Decodable, Identifiable, Hashable {
     let nameEn: String
@@ -43,6 +44,10 @@ enum CityCatalog {
         Bundle.main.preferredLocalizations.first ?? "en"
     }
 
+    static var layoutDirection: LayoutDirection {
+        Locale.Language(identifier: language).characterDirection == .rightToLeft ? .rightToLeft : .leftToRight
+    }
+
     static func countryName(for code: String) -> String {
         if code == "PS" {
             return String(localized: "Palestine")
@@ -62,6 +67,13 @@ enum CityCatalog {
 
     static func matching(_ location: PrayerLocation) -> City? {
         cities.first { $0.lat == location.latitude && $0.lon == location.longitude }
+    }
+
+    static func name(for location: PrayerLocation) -> String {
+        let city = matching(location) ?? cities.first {
+            $0.country == location.countryCode && [$0.nameEn, $0.nameAr].contains(location.displayName)
+        }
+        return city?.localizedName ?? location.displayName
     }
 
     static func nearest(latitude: Double, longitude: Double, withinKilometers limit: Double) -> City? {

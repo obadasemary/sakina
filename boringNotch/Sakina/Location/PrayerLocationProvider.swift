@@ -63,6 +63,9 @@ final class PrayerLocationProvider: NSObject, CLLocationManagerDelegate {
         isAutomatic = Defaults[.useAutomaticLocation]
         if isAutomatic {
             needsManualCity = false
+            if let stored = Defaults[.lastAutomaticLocation] ?? Defaults[.prayerLocation] {
+                publish(stored)
+            }
             beginUpdating()
         } else {
             useManualCity()
@@ -101,7 +104,7 @@ final class PrayerLocationProvider: NSObject, CLLocationManagerDelegate {
     private func scheduleTimeout() {
         timeoutTask = Task { [weak self] in
             try? await Task.sleep(for: Self.timeout)
-            guard !Task.isCancelled, let self, self.lastFix == nil else { return }
+            guard !Task.isCancelled, let self, Defaults[.lastAutomaticLocation] == nil else { return }
             self.useManualCity()
         }
     }
@@ -111,6 +114,7 @@ final class PrayerLocationProvider: NSObject, CLLocationManagerDelegate {
         switch status {
         case .denied, .restricted:
             timeoutTask?.cancel()
+            Defaults[.lastAutomaticLocation] = nil
             useManualCity()
         case .notDetermined:
             manager?.requestWhenInUseAuthorization()
@@ -130,7 +134,6 @@ final class PrayerLocationProvider: NSObject, CLLocationManagerDelegate {
         guard isAutomatic, Defaults[.useAutomaticLocation] else { return }
         if let lastFix, fix.distance(from: lastFix) <= Self.significantDistance { return }
         lastFix = fix
-        timeoutTask?.cancel()
         geocodeTask?.cancel()
         geocoder.cancelGeocode()
         geocodeTask = Task { [weak self] in
@@ -141,7 +144,10 @@ final class PrayerLocationProvider: NSObject, CLLocationManagerDelegate {
                 .first
             guard !Task.isCancelled, Defaults[.useAutomaticLocation] else { return }
             self.needsManualCity = false
-            self.publish(Self.location(for: fix.coordinate, placemark: placemark))
+            let location = Self.location(for: fix.coordinate, placemark: placemark)
+            Defaults[.lastAutomaticLocation] = location
+            self.publish(location)
+            self.timeoutTask?.cancel()
         }
     }
 
@@ -157,23 +163,24 @@ final class PrayerLocationProvider: NSObject, CLLocationManagerDelegate {
         for coordinate: CLLocationCoordinate2D,
         placemark: CLPlacemark?
     ) -> PrayerLocation {
+        let nearestCity = CityCatalog.nearest(
+            latitude: coordinate.latitude,
+            longitude: coordinate.longitude,
+            withinKilometers: 100
+        )
         let timeZoneID = [placemark?.timeZone?.identifier, TimeZone.current.identifier]
             .compactMap { $0 }
             .first { TimeZone(identifier: $0) != nil } ?? TimeZone.gmt.identifier
         let name = placemark?.locality
             ?? placemark?.subAdministrativeArea
             ?? placemark?.administrativeArea
-            ?? CityCatalog.nearest(
-                latitude: coordinate.latitude,
-                longitude: coordinate.longitude,
-                withinKilometers: 100
-            )?.localizedName
+            ?? nearestCity?.localizedName
             ?? String(format: "%.2f, %.2f", coordinate.latitude, coordinate.longitude)
         return PrayerLocation(
             latitude: coordinate.latitude,
             longitude: coordinate.longitude,
             timeZoneID: timeZoneID,
-            countryCode: placemark?.isoCountryCode,
+            countryCode: placemark?.isoCountryCode ?? nearestCity?.country,
             displayName: name
         )
     }
