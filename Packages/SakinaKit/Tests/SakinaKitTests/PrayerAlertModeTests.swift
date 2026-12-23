@@ -47,7 +47,9 @@ struct PrayerAlertModeTests {
         var planner = PrayerAlertPlanner(scheduler: scheduler, now: start)
         planner.sleep()
         let modes: [SakinaPrayer: PrayerAlertMode] = [first.prayer: .off, second.prayer: .silent, third.prayer: .silent]
-        let alerts = planner.alerts(mode: { modes[$0] ?? .adhan }, after: { $0.wake(at: third.time) })
-        #expect(alerts == [.lateNotice(second), .silent(third)])
+        let mode = { modes[$0] ?? PrayerAlertMode.adhan }
+        let beforeThird = third.time.addingTimeInterval(-60)
+        #expect(planner.alerts(mode: mode, after: { $0.wake(at: beforeThird) }) == [.lateNotice(second)])
+        #expect(planner.alerts(mode: mode, after: { $0.timerFired(at: third.time) }) == [.silent(third)])
     }
 }

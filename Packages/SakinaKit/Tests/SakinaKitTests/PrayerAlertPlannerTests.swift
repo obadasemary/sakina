@@ -77,13 +77,23 @@ struct PrayerAlertPlannerTests {
         #expect(try planner.timerFired(at: date(15, 16, 1)).isEmpty)
     }
 
-    @Test func playsAdhanWhenWakingAtPrayerTime() throws {
+    @Test(arguments: [1.0, 20, 60, 61])
+    func neverPlaysAnAdhanThatPassedDuringSleep(delay: TimeInterval) throws {
         var planner = try planner(at: date(15, 10))
         planner.sleep()
         let asr = try event(.asr, 15)
-        #expect(try planner.wake(at: asr.time.addingTimeInterval(20)) == [
-            .lateNotice(event(.dhuhr, 15)), .adhan(asr),
+        #expect(try planner.wake(at: asr.time.addingTimeInterval(delay)) == [
+            .lateNotice(event(.dhuhr, 15)), .lateNotice(asr),
         ])
+    }
+
+    @Test func playsTheNextAdhanAfterWaking() throws {
+        var planner = try planner(at: date(15, 10))
+        planner.sleep()
+        #expect(try planner.wake(at: date(15, 13)) == [.lateNotice(event(.dhuhr, 15))])
+        let asr = try event(.asr, 15)
+        #expect(try planner.nextFireDate(after: date(15, 13)) == asr.time)
+        #expect(planner.timerFired(at: asr.time) == [.adhan(asr)])
     }
 
     @Test func leavesEverythingToWakeWhileAsleep() throws {

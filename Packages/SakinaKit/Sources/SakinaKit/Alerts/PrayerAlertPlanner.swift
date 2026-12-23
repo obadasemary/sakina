@@ -53,7 +53,7 @@ public struct PrayerAlertPlanner: Sendable {
 
     public mutating func wake(at now: Date) -> [PrayerAlert] {
         isAsleep = false
-        return settle(at: now, reportsLate: true)
+        return settle(at: now, reportsLate: true, playsAdhan: false)
     }
 
     public mutating func reschedule(_ newScheduler: PrayerScheduler?, at now: Date) -> [PrayerAlert] {
@@ -61,7 +61,7 @@ public struct PrayerAlertPlanner: Sendable {
         return settle(at: now, reportsLate: true)
     }
 
-    private mutating func settle(at now: Date, reportsLate: Bool) -> [PrayerAlert] {
+    private mutating func settle(at now: Date, reportsLate: Bool, playsAdhan: Bool = true) -> [PrayerAlert] {
         guard !isAsleep else { return [] }
         defer { checkedUntil = now }
         guard let scheduler else { return [] }
@@ -69,7 +69,7 @@ public struct PrayerAlertPlanner: Sendable {
         let location = scheduler.location
         let due = scheduler.missed(from: start, to: now).filter { !wasAlerted($0, at: location) }
         let alerts = due.compactMap { event -> PrayerAlert? in
-            if event == due.last, now.timeIntervalSince(event.time) <= Self.adhanTolerance {
+            if playsAdhan, event == due.last, now.timeIntervalSince(event.time) <= Self.adhanTolerance {
                 return .adhan(event)
             }
             return reportsLate ? .lateNotice(event) : nil
