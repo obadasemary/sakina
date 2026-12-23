@@ -18,7 +18,7 @@ The times were compared with official timetables for selected cities in Egypt, S
 
 - Kuwait has not been checked against an official timetable.
 - Egypt was checked for Cairo and Aswan only, Qatar for Doha only, Jordan for Amman only, and Algeria for Algiers and Adrar only.
-- In Al Ain, sunrise can be shown 2 minutes late. Elsewhere in Qatar and the United Arab Emirates, outside the main cities, some times can differ by 2 minutes, because each official table covers a whole region.
+- In Al Ain, sunrise can be shown 2 minutes late. Sakina calculates for the place where you are, while an official table can cover a whole region, so times away from the main cities can differ by several minutes. In Qatar the difference from the Doha table reaches 5 minutes in the far west.
 - In Saudi Arabia, 6 of the 6,570 days checked (18 cities, all of 2027) have a prayer shown 2 minutes early.
 - Countries without a method of their own use Muslim World League, which has not been checked against their official times.
 - Above about 48°N, summer Fajr and Isha are estimates.
