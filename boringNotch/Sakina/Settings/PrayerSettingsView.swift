@@ -4,7 +4,7 @@ import SwiftUI
 
 struct PrayerSettingsView: View {
     @Default(.useAutomaticLocation) private var useAutomaticLocation
-    @Default(.prayerSettings) private var storedSettings
+    @Default(.prayerPreferences) private var preferences
     @Default(.hijriDayOffset) private var hijriDayOffset
     @State private var isPickingCity = false
 
@@ -62,12 +62,13 @@ struct PrayerSettingsView: View {
 
     private var calculationSection: some View {
         Section {
-            Picker("Method", selection: settings.preset) {
+            Picker("Method", selection: $preferences.chosenPreset) {
+                Text("Automatic (\(automaticPreset.title))").tag(nil as PrayerMethodPreset?)
                 ForEach(PrayerMethodPreset.allCases, id: \.self) { preset in
-                    Text(preset.title).tag(preset)
+                    Text(preset.title).tag(preset as PrayerMethodPreset?)
                 }
             }
-            Toggle("Hanafi Asr", isOn: settings.hanafiAsr)
+            Toggle("Hanafi Asr", isOn: $preferences.hanafiAsr)
             VStack(alignment: .leading, spacing: 8) {
                 Text("Adjust minutes")
                 HStack(alignment: .top) {
@@ -80,7 +81,7 @@ struct PrayerSettingsView: View {
         } header: {
             Text("Calculation")
         }
-        .disabled(storedSettings == nil && provider.location == nil)
+        .disabled(provider.location == nil)
     }
 
     private var hijriSection: some View {
@@ -110,19 +111,15 @@ struct PrayerSettingsView: View {
         }
     }
 
-    private var settings: Binding<PrayerSettings> {
-        Binding {
-            storedSettings ?? PrayerSettings(preset: .forCountry(provider.location?.countryCode))
-        } set: {
-            storedSettings = $0
-        }
+    private var automaticPreset: PrayerMethodPreset {
+        .forCountry(provider.location?.countryCode)
     }
 
     private func offset(for prayer: SakinaPrayer) -> Binding<Int> {
         Binding {
-            settings.wrappedValue.offsetsMinutes[prayer] ?? 0
+            preferences.offsetsMinutes[prayer] ?? 0
         } set: {
-            settings.wrappedValue.offsetsMinutes[prayer] = $0
+            preferences.offsetsMinutes[prayer] = $0
         }
     }
 

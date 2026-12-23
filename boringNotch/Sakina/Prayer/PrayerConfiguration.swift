@@ -10,7 +10,7 @@ struct PrayerConfiguration: Equatable {
         guard let location = PrayerLocationProvider.shared.location else { return nil }
         return PrayerConfiguration(
             location: location,
-            settings: Defaults[.prayerSettings] ?? PrayerSettings(preset: .forCountry(location.countryCode))
+            settings: Defaults[.prayerPreferences].settings(forCountry: location.countryCode)
         )
     }
 

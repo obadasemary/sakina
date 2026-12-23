@@ -24214,6 +24214,22 @@
           }
         }
       }
+    },
+    "Automatic (%@)" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تلقائي (%@)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic (%@)"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

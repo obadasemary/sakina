@@ -155,9 +155,6 @@ final class PrayerLocationProvider: NSObject, CLLocationManagerDelegate {
     private func publish(_ newLocation: PrayerLocation?) {
         location = newLocation
         revision += 1
-        if Defaults[.prayerSettings] == nil, let country = newLocation?.countryCode {
-            Defaults[.prayerSettings] = PrayerSettings(preset: .forCountry(country))
-        }
     }
 
     private static func location(
