@@ -31,6 +31,7 @@ struct MarqueeText: View {
     let minDuration: Double
     let frameWidth: CGFloat
     
+    @Environment(\.layoutDirection) private var layoutDirection
     @State private var animate = false
     @State private var textSize: CGSize = .zero
     @State private var offset: CGFloat = 0
@@ -87,6 +88,7 @@ struct MarqueeText: View {
             .frame(width: frameWidth, alignment: .leading)
             .clipped()
         }
+        .environment(\.layoutDirection, needsScrolling ? .leftToRight : layoutDirection)
         .frame(height: textSize.height * 1.3)
         
     }
