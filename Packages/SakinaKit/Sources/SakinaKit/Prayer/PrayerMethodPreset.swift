@@ -1,13 +1,15 @@
 import Adhan
 
 public enum PrayerMethodPreset: String, CaseIterable, Codable, Sendable {
-    case egypt, saudi, kuwait, jordan, algeria, turkey, muslimWorldLeague
+    case egypt, saudi, kuwait, qatar, uae, jordan, algeria, turkey, muslimWorldLeague
 
     public static func forCountry(_ isoCode: String?) -> PrayerMethodPreset {
         switch isoCode?.uppercased() {
         case "EG": .egypt
         case "SA": .saudi
         case "KW": .kuwait
+        case "QA": .qatar
+        case "AE": .uae
         case "JO": .jordan
         case "DZ": .algeria
         case "TR": .turkey
@@ -24,6 +26,11 @@ public enum PrayerMethodPreset: String, CaseIterable, Codable, Sendable {
             rounding: .up
         )
         case .kuwait: CalculationMethod.kuwait.params
+        case .qatar: Self.adjusted(
+            CalculationMethod.qatar.params,
+            by: PrayerAdjustments(fajr: -1, dhuhr: 1, asr: 1, maghrib: 2, isha: 2)
+        )
+        case .uae: Self.adjusted(CalculationMethod.dubai.params, by: PrayerAdjustments(asr: -2))
         case .jordan: Self.adjusted(
             Self.custom(fajrAngle: 18, ishaAngle: 18),
             by: PrayerAdjustments(sunrise: -7, maghrib: 7)
@@ -36,6 +43,20 @@ public enum PrayerMethodPreset: String, CaseIterable, Codable, Sendable {
         case .turkey: CalculationMethod.turkey.params
         case .muslimWorldLeague: CalculationMethod.muslimWorldLeague.params
         }
+    }
+
+    var ramadanParameters: CalculationParameters {
+        var parameters = parameters
+        switch self {
+        case .saudi:
+            parameters.ishaInterval += 30
+        case .qatar:
+            parameters.adjustments.maghrib += 1
+            parameters.adjustments.isha += 1
+        default:
+            break
+        }
+        return parameters
     }
 
     func fajrRounding(inMonth month: Int?) -> Rounding {

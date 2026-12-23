@@ -178,6 +178,8 @@ extension PrayerMethodPreset {
         case .egypt: String(localized: "Egyptian Authority")
         case .saudi: String(localized: "Umm al-Qura (Saudi Arabia)")
         case .kuwait: String(localized: "Kuwait")
+        case .qatar: String(localized: "Qatar")
+        case .uae: String(localized: "United Arab Emirates")
         case .jordan: String(localized: "Jordan")
         case .algeria: String(localized: "Algeria")
         case .turkey: String(localized: "Diyanet (Turkey)")

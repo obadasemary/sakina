@@ -22,6 +22,8 @@ struct PrayerCalculatorTests {
         ("EG", PrayerMethodPreset.egypt),
         ("SA", .saudi),
         ("KW", .kuwait),
+        ("QA", .qatar),
+        ("AE", .uae),
         ("JO", .jordan),
         ("DZ", .algeria),
         ("TR", .turkey),

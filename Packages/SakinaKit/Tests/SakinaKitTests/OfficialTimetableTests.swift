@@ -96,7 +96,7 @@ struct OfficialTimetableTests {
 
     @Test func testFixturesCoverEveryValidatedCountry() throws {
         let covered = Set(try fixtures().map(\.country))
-        #expect(covered == Set(["EG", "SA", "KW", "JO", "DZ", "TR"]).subtracting(Self.unvalidatedCountries))
+        #expect(covered == Set(["EG", "SA", "KW", "QA", "AE", "JO", "DZ", "TR"]).subtracting(Self.unvalidatedCountries))
     }
 
     @Test func testMatchesOfficialTimetables() throws {
