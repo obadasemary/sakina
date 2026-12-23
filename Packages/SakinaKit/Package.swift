@@ -15,6 +15,10 @@ let package = Package(
             name: "SakinaKit",
             dependencies: [.product(name: "Adhan", package: "adhan-swift")]
         ),
-        .testTarget(name: "SakinaKitTests", dependencies: ["SakinaKit"])
+        .testTarget(
+            name: "SakinaKitTests",
+            dependencies: ["SakinaKit", .product(name: "Adhan", package: "adhan-swift")],
+            resources: [.copy("Fixtures")]
+        )
     ]
 )

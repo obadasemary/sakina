@@ -17,14 +17,29 @@ public enum PrayerMethodPreset: String, CaseIterable, Codable, Sendable {
 
     var parameters: CalculationParameters {
         switch self {
-        case .egypt: CalculationMethod.egyptian.params
+        case .egypt: Self.adjusted(CalculationMethod.egyptian.params, by: PrayerAdjustments(dhuhr: -1))
         case .saudi: CalculationMethod.ummAlQura.params
         case .kuwait: CalculationMethod.kuwait.params
-        case .jordan: Self.custom(fajrAngle: 18, ishaAngle: 18)
-        case .algeria: Self.custom(fajrAngle: 18, ishaAngle: 17)
+        case .jordan: Self.adjusted(
+            Self.custom(fajrAngle: 18, ishaAngle: 18),
+            by: PrayerAdjustments(sunrise: -7, maghrib: 7)
+        )
+        case .algeria: Self.adjusted(
+            Self.custom(fajrAngle: 18, ishaAngle: 17),
+            by: PrayerAdjustments(maghrib: 3)
+        )
         case .turkey: CalculationMethod.turkey.params
         case .muslimWorldLeague: CalculationMethod.muslimWorldLeague.params
         }
+    }
+
+    private static func adjusted(
+        _ parameters: CalculationParameters,
+        by adjustments: PrayerAdjustments
+    ) -> CalculationParameters {
+        var parameters = parameters
+        parameters.adjustments = adjustments
+        return parameters
     }
 
     private static func custom(fajrAngle: Double, ishaAngle: Double) -> CalculationParameters {

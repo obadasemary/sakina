@@ -45,6 +45,23 @@ struct PrayerCalculatorTests {
         #expect(shifted.times[.dhuhr] == baseDhuhr)
     }
 
+    @Test func testOffsetsAddToPresetAdjustments() throws {
+        let coordinates = Coordinates(latitude: cairo.latitude, longitude: cairo.longitude)
+        var parameters = CalculationMethod.other.params
+        parameters.fajrAngle = 18
+        parameters.ishaAngle = 18
+        parameters.highLatitudeRule = HighLatitudeRule.recommended(for: coordinates)
+        let unadjusted = try #require(
+            PrayerTimes(coordinates: coordinates, date: winterDay, calculationParameters: parameters)
+        )
+        let result = PrayerCalculator.times(
+            on: winterDay, at: cairo,
+            settings: PrayerSettings(preset: .jordan, offsetsMinutes: [.maghrib: 2])
+        )
+        let maghrib = try #require(result.times[.maghrib])
+        #expect(maghrib.timeIntervalSince(unadjusted.maghrib) == 540)
+    }
+
     @Test func testHanafiAsrIsLater() throws {
         let shafi = PrayerCalculator.times(on: winterDay, at: cairo, settings: PrayerSettings(preset: .egypt))
         let hanafi = PrayerCalculator.times(

@@ -67,14 +67,7 @@ public enum PrayerCalculator {
         if settings.preset == .saudi, isRamadan(day, at: location) {
             parameters.ishaInterval += 30
         }
-        parameters.adjustments = PrayerAdjustments(
-            fajr: settings.offsetsMinutes[.fajr] ?? 0,
-            sunrise: settings.offsetsMinutes[.sunrise] ?? 0,
-            dhuhr: settings.offsetsMinutes[.dhuhr] ?? 0,
-            asr: settings.offsetsMinutes[.asr] ?? 0,
-            maghrib: settings.offsetsMinutes[.maghrib] ?? 0,
-            isha: settings.offsetsMinutes[.isha] ?? 0
-        )
+        parameters.adjustments = combined(parameters.adjustments, with: settings.offsetsMinutes)
 
         guard
             let solarDay = solarDay(for: day, at: location),
@@ -91,6 +84,20 @@ public enum PrayerCalculator {
             .maghrib: prayers.maghrib,
             .isha: prayers.isha,
         ])
+    }
+
+    private static func combined(
+        _ preset: PrayerAdjustments,
+        with offsets: [SakinaPrayer: Int]
+    ) -> PrayerAdjustments {
+        PrayerAdjustments(
+            fajr: preset.fajr + (offsets[.fajr] ?? 0),
+            sunrise: preset.sunrise + (offsets[.sunrise] ?? 0),
+            dhuhr: preset.dhuhr + (offsets[.dhuhr] ?? 0),
+            asr: preset.asr + (offsets[.asr] ?? 0),
+            maghrib: preset.maghrib + (offsets[.maghrib] ?? 0),
+            isha: preset.isha + (offsets[.isha] ?? 0)
+        )
     }
 
     private static func isRamadan(_ day: DateComponents, at location: PrayerLocation) -> Bool {
