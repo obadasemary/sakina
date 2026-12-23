@@ -106,7 +106,6 @@ final class PrayerLocationProvider: NSObject, CLLocationManagerDelegate {
             forgetAutomaticLocation()
             useManualCity()
         case .notDetermined:
-            useManualCityIfNeeded()
             manager.requestWhenInUseAuthorization()
         default:
             isRequestingFix = true
