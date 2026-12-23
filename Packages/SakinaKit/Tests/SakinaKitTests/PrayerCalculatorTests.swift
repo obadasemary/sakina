@@ -1,6 +1,6 @@
 import Adhan
 import Foundation
-import SakinaKit
+@testable import SakinaKit
 import Testing
 
 struct PrayerCalculatorTests {
@@ -150,5 +150,54 @@ struct PrayerCalculatorTests {
         )
         let result = PrayerCalculator.times(on: day, at: cairo, settings: PrayerSettings(preset: .egypt))
         #expect(result.times[.isha] == expected.isha)
+    }
+
+    @Test(arguments: 1...12)
+    func testKuwaitUsesItsOwnAngles(month: Int) throws {
+        let kuwaitCity = PrayerLocation(
+            latitude: 29.3759, longitude: 47.9774,
+            timeZoneID: "Asia/Kuwait", countryCode: "KW", displayName: "Kuwait City"
+        )
+        let day = DateComponents(year: 2027, month: month, day: 15)
+        var parameters = CalculationMethod.other.params
+        parameters.fajrAngle = 18
+        parameters.ishaAngle = 17.5
+        let expected = try #require(PrayerTimes(
+            coordinates: Coordinates(latitude: kuwaitCity.latitude, longitude: kuwaitCity.longitude),
+            date: day, calculationParameters: parameters
+        ))
+        let result = PrayerCalculator.times(
+            on: day, at: kuwaitCity, settings: PrayerSettings(preset: .forCountry("KW"))
+        )
+        #expect(result.times == [
+            .fajr: expected.fajr, .sunrise: expected.sunrise, .dhuhr: expected.dhuhr,
+            .asr: expected.asr, .maghrib: expected.maghrib, .isha: expected.isha,
+        ])
+    }
+
+    @Test(arguments: [PrayerMethodPreset.muslimWorldLeague, .turkey])
+    func testSummerNightIsSplitInSeventhsAbove48Degrees(preset: PrayerMethodPreset) throws {
+        let munich = PrayerLocation(
+            latitude: 48.1351, longitude: 11.582,
+            timeZoneID: "Europe/Berlin", countryCode: "DE", displayName: "Munich"
+        )
+        func times(onJuneDay day: Int) -> [SakinaPrayer: Date] {
+            PrayerCalculator.times(
+                on: DateComponents(year: 2027, month: 6, day: day), at: munich,
+                settings: PrayerSettings(preset: preset)
+            ).times
+        }
+        let today = times(onJuneDay: 21)
+        let sunrise = try #require(today[.sunrise])
+        let maghrib = try #require(today[.maghrib])
+        let seventh = try #require(times(onJuneDay: 22)[.sunrise]).timeIntervalSince(maghrib) / 7
+        let tolerance: TimeInterval = 600
+        #expect(try abs(sunrise.timeIntervalSince(#require(today[.fajr])) - seventh) <= tolerance)
+        #expect(try abs(#require(today[.isha]).timeIntervalSince(maghrib) - seventh) <= tolerance)
+    }
+
+    @Test(arguments: [(6, false), (7, true), (10, true), (11, false)])
+    func testSaudiFajrRoundsUpOnlyInSeason(month: Int, roundsUp: Bool) {
+        #expect(PrayerMethodPreset.saudi.fajrRounding(inMonth: month) == (roundsUp ? .up : .nearest))
     }
 }
