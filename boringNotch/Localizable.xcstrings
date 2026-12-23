@@ -1509,6 +1509,22 @@
         }
       }
     },
+    "Test Fajr adhan in 10 s" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تجربة أذان الفجر بعد ١٠ ثوانٍ"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test Fajr adhan in 10 s"
+          }
+        }
+      }
+    },
     "Test adhan in 10 s" : {
       "localizations" : {
         "ar" : {

@@ -68,6 +68,8 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("--test-adhan") {
             testAdhan(after: .seconds(10))
+        } else if ProcessInfo.processInfo.arguments.contains("--test-fajr-adhan") {
+            testAdhan(.fajr, after: .seconds(10))
         }
         #endif
     }
@@ -93,7 +95,7 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
 
     func startSoundTest() {
         guard session.sound == nil else { return }
-        startSound(.test)
+        startSound(.test, recording: "adhan")
         NSLog("Adhan test started, muted: \(isMuted)")
         if player == nil {
             stopSoundTest()
@@ -112,10 +114,10 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
     }
 
     #if DEBUG
-    func testAdhan(after delay: Duration) {
+    func testAdhan(_ prayer: SakinaPrayer? = nil, after delay: Duration) {
         Task {
             try? await Task.sleep(for: delay)
-            playNow(PrayerConfiguration.current?.scheduler.current(at: .now)?.prayer ?? .dhuhr)
+            playNow(prayer ?? PrayerConfiguration.current?.scheduler.current(at: .now)?.prayer ?? .dhuhr)
         }
     }
     #endif
@@ -214,7 +216,7 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
     }
 
     private func beginAdhan(_ event: PrayerEvent) {
-        startSound(.adhan)
+        startSound(.adhan, recording: event.prayer == .fajr ? "adhan-fajr" : "adhan")
         NSLog("Adhan started: \(event.prayer.rawValue), muted: \(isMuted), file: \(player?.url?.lastPathComponent ?? "none")")
         if player == nil {
             silentAdhanTask = Task { [weak self] in
@@ -225,17 +227,17 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
         }
     }
 
-    private func startSound(_ sound: AdhanSoundSession.Sound) {
+    private func startSound(_ sound: AdhanSoundSession.Sound, recording: String) {
         pausePlayback(for: sound)
         silentAdhanTask?.cancel()
         player?.stop()
-        player = makePlayer()
+        player = makePlayer(recording: recording)
     }
 
-    private func makePlayer() -> AVAudioPlayer? {
+    private func makePlayer(recording: String) -> AVAudioPlayer? {
         let systemSound = URL(fileURLWithPath: "/System/Library/Sounds/Glass.aiff")
-        let bundled = Bundle.main.url(forResource: "adhan", withExtension: "mp3")
-        for url in [bundled, systemSound].compactMap({ $0 }) {
+        let bundled = [recording, "adhan"].map { Bundle.main.url(forResource: $0, withExtension: "mp3") }
+        for url in (bundled + [systemSound]).compactMap({ $0 }) {
             guard let player = try? AVAudioPlayer(contentsOf: url) else { continue }
             player.delegate = self
             player.isMeteringEnabled = true

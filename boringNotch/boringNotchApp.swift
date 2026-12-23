@@ -42,6 +42,9 @@ struct DynamicNotchApp: App {
             Button("Test adhan in 10 s") {
                 AdhanController.shared.testAdhan(after: .seconds(10))
             }
+            Button("Test Fajr adhan in 10 s") {
+                AdhanController.shared.testAdhan(.fajr, after: .seconds(10))
+            }
             #endif
             Button("Restart Sakina") {
                 ApplicationRelauncher.restart()
