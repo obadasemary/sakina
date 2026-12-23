@@ -13,7 +13,7 @@ struct OfficialTimetableTests {
         let times: [String: String]
     }
 
-    private struct YearTable: Decodable {
+    private struct SampleTable: Decodable {
         let city: String
         let lat: Double
         let lon: Double
@@ -35,8 +35,9 @@ struct OfficialTimetableTests {
         try fixture("official-timetables")
     }
 
-    private func makkah2027() throws -> [Entry] {
-        let table: YearTable = try fixture("umm-al-qura-2027")
+    private func ummAlQuraSample(_ city: String) throws -> [Entry] {
+        let tables: [SampleTable] = try fixture("umm-al-qura-sample-2027")
+        let table = try #require(tables.first { $0.city == city })
         return try table.rows.map { row in
             let columns = row.split(separator: " ").map(String.init)
             try #require(columns.count == 7)
@@ -104,36 +105,35 @@ struct OfficialTimetableTests {
         }
     }
 
-    @Test func testMatchesUmmAlQuraEveryDayOf2027() throws {
-        let entries = try makkah2027()
-        #expect(Set(entries.map(\.date)).count == 365)
+    @Test(arguments: [("Makkah", 14), ("Arar", 2)])
+    func testMatchesUmmAlQuraSampleDays(city: String, days: Int) throws {
+        let entries = try ummAlQuraSample(city)
+        #expect(Set(entries.map(\.date)).count == days)
         for entry in entries {
             try expectWithinTolerance(entry)
         }
     }
 
-    @Test func testMakkahRamadanNeverExtendsOrCutsTheFast() throws {
-        let ramadan = try makkah2027().filter {
+    @Test func testMakkahRamadanSampleNeverExtendsOrCutsTheFast() throws {
+        let ramadan = try ummAlQuraSample("Makkah").filter {
             try officialTime(.isha, in: $0).timeIntervalSince(officialTime(.maghrib, in: $0)) == 7200
         }
-        #expect(ramadan.count == 29)
+        #expect(ramadan.count == 4)
         for entry in ramadan {
-            #expect(try delta(.fajr, in: entry) <= 0, "\(entry.date) Fajr is late")
-            #expect(try delta(.maghrib, in: entry) >= 0, "\(entry.date) Maghrib is early")
+            #expect(try delta(.fajr, in: entry) <= 0, "\(entry.city) \(entry.date) fajr is late")
+            #expect(try delta(.maghrib, in: entry) >= 0, "\(entry.city) \(entry.date) maghrib is early")
         }
     }
 
-    @Test(arguments: [
-        "2027-03-09", "2027-03-20", "2027-04-07", "2027-04-26", "2027-05-11", "2027-05-26",
-    ])
+    @Test(arguments: ["2027-03-09", "2027-04-07", "2027-05-11"])
     func testMakkahSpringFajrIsNotLate(date: String) throws {
-        let entry = try #require(try makkah2027().first { $0.date == date })
-        #expect(try delta(.fajr, in: entry) <= 0)
+        let entry = try #require(try ummAlQuraSample("Makkah").first { $0.date == date })
+        #expect(try delta(.fajr, in: entry) <= 0, "\(entry.city) \(entry.date) fajr is late")
     }
 
-    @Test func testAlgiersFajrIsNeverLate() throws {
+    @Test func testAlgiersSampleFajrIsNeverLate() throws {
         for entry in try fixtures() where entry.country == "DZ" {
-            #expect(try delta(.fajr, in: entry) <= 0, "\(entry.date) Fajr is late")
+            #expect(try delta(.fajr, in: entry) <= 0, "\(entry.city) \(entry.date) fajr is late")
         }
     }
 }

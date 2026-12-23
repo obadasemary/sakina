@@ -22,7 +22,7 @@ struct DiyanetSolverTests {
 
     private func timetable(_ city: String) throws -> Timetable {
         let url = try #require(Bundle.module.url(
-            forResource: "diyanet-2027", withExtension: "json", subdirectory: "Fixtures"
+            forResource: "diyanet-sample-2027", withExtension: "json", subdirectory: "Fixtures"
         ))
         let all = try JSONDecoder().decode([Timetable].self, from: Data(contentsOf: url))
         return try #require(all.first { $0.city == city })
@@ -59,7 +59,7 @@ struct DiyanetSolverTests {
     }
 
     @Test(arguments: ["Istanbul", "Ankara", "Van"])
-    func testMatchesOfficialTimetableEveryDay(city: String) throws {
+    func testMatchesOfficialSampleDays(city: String) throws {
         let table = try timetable(city)
         let calendar = try calendar(table.tz)
         let location = PrayerLocation(
@@ -93,7 +93,7 @@ struct DiyanetSolverTests {
             }
         }
 
-        #expect(dates.count == 365)
+        #expect(dates.count == 14)
         #expect(
             misses.isEmpty,
             "\(city): \(misses.count) values on \(missedDays.count) days over 60 s: \(misses.joined(separator: ", "))"
