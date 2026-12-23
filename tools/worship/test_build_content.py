@@ -269,6 +269,12 @@ class References(unittest.TestCase):
             (("4/ 418",), ("4/ 318", "1531")),
         )
 
+    def test_a_book_title_on_one_side_only_is_reported(self):
+        self.assertEqual(
+            bc.reference_differences("انظر: الزوائد 10/ 120", "انظر: مجمع الزوائد (10/120)، وضعيف الترغيب والترهيب برقم: 396"),
+            ((), ("ضعيف الترغيب والترهيب", "396")),
+        )
+
     def test_the_same_reference_in_another_style_has_no_difference(self):
         self.assertEqual(bc.reference_differences("ابن ماجة 2/ 331", "وابن ماجه، 2/331"), ((), ()))
 
@@ -373,8 +379,14 @@ class CommittedPage(unittest.TestCase):
             self.assertIn("6404", part)
             self.assertIn("2693", part)
 
+    def test_the_salawat_card_names_the_books_only_the_second_copy_has(self):
+        for step_id in ("morning-24-salawat", "evening-22-salawat"):
+            only = self.part(f'id="{step_id}"', "</article>").split("في النسخة الثانية وحدها:")[1]
+            self.assertIn("ضعيف الترغيب والترهيب، 396، السلسلة الضعيفة، 5788", only)
+
     def test_the_introduction_sends_the_reader_to_every_change(self):
         self.assertNotIn("في نقطتين فقط", self.page)
+        self.assertNotIn("إلا اثنين", self.page)
         self.assertIn('href="#changes"', self.part('id="decisions"', "<article"))
         changes = self.part('id="changes"', "<h3>")
         for note in ("بعد السلام من صلاة الفجر", "وأبو موقوف 4/ 321", "و«انظر…»"):
