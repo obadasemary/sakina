@@ -303,7 +303,7 @@ DECISIONS = (
         ),
         "مكتوب «وَأَنَا عَبْدُك» و«لَا إِلَه إِلَّا أَنْتَ» (المرة الأولى في الذكر 9)"
         " و«بِسْمِ اللَّهِ الذِي» و«وعَمَلًا».",
-        "النسخة الثانية تكتبها كاملة: «عَبْدُكَ» و«إِلَهَ» و«الَّذِي» و«وَعَمَلًا». الحروف نفسها لا تختلف.",
+        "النسخة الثانية تكتبها كاملة: «عَبْدُكَ» و«إِلَهَ» و«الَّذِي» و«وَعَمَلاً». الحروف نفسها لا تختلف.",
         "إكمال الحركات كما في النسخة الثانية.",
         (
             ("morning-6-sayyid-istighfar", "عَبْدُك،"), ("evening-6-sayyid-istighfar", "عَبْدُك،"),
@@ -437,6 +437,8 @@ MARK_NAMES = {
 }
 SHADDA = "\u0651"
 SUKUN = "\u0652"
+FATHA = "\u064e"
+FATHATAN = "\u064b"
 IGNORED_IN_COMPARISON = {"\u0640", "\u0670", "\u06e2", "\u06e5"}
 WORD = re.compile(r"[^\s،.:؛()\[\]{}*﴿﴾\-\d]+")
 EDITORIAL = re.compile(r"[(){}\[\]*\r]")
@@ -606,6 +608,8 @@ def letters_of(word: str, with_sukun: bool = False) -> list[tuple[str, frozenset
     for index in range(1, len(letters)):
         letter, marks = letters[index]
         before = letters[index - 1][1]
+        if letter == "ا" and marks == {FATHATAN}:
+            before.discard(FATHA)
         if letter == "ا" and marks and not before - {SHADDA}:
             before.update(marks)
             marks.clear()

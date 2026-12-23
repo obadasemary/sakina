@@ -151,6 +151,11 @@ class SecondCopy(unittest.TestCase):
         result = bc.compare("لَا إِلَهَ إِلَّا هُوَ، وَالحَمْدُ", "لاَ إِلَهَ إِلاَّ هُوَ وَالْحَمْدُ")
         self.assertFalse(result.letters or result.conflicts or result.missing_here)
 
+    def test_the_place_of_the_tanween_does_not_count(self):
+        for ours, theirs in (("عِلْمًا", "عِلْماً"), ("رَبًّا", "رَبَّاً")):
+            with self.subTest(ours):
+                self.assertEqual(bc.compare(ours, theirs), bc.Comparison())
+
     def test_a_different_letter_is_reported(self):
         result = bc.compare("خَيْرَ مَا بَعْدَهُ", "خَيْرَ مَا بَعْدَهَا")
         self.assertEqual([(nfc(a), nfc(b)) for a, b in result.letters], [(nfc("بَعْدَهُ"), nfc("بَعْدَهَا"))])
