@@ -51,9 +51,9 @@ enum CityCatalog {
     }
 
     static func search(_ query: String) -> [City] {
-        let needle = folded(query.trimmingCharacters(in: .whitespaces))
+        let needle = SearchFolding.fold(query.trimmingCharacters(in: .whitespaces))
         let matches = needle.isEmpty ? cities : cities.filter { city in
-            [city.nameEn, city.nameAr, city.countryName].contains { folded($0).contains(needle) }
+            [city.nameEn, city.nameAr, city.countryName].contains { SearchFolding.fold($0).contains(needle) }
         }
         return matches.sorted {
             ($0.countryName, $0.localizedName) < ($1.countryName, $1.localizedName)
@@ -73,11 +73,6 @@ enum CityCatalog {
               kilometers(to: city) <= limit
         else { return nil }
         return city
-    }
-
-    private static func folded(_ text: String) -> String {
-        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
-            .replacingOccurrences(of: "ı", with: "i")
     }
 
     private static func load() -> [City] {
