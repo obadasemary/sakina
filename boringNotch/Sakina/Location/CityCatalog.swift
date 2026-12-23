@@ -1,0 +1,93 @@
+import Foundation
+import SakinaKit
+
+struct City: Decodable, Identifiable, Hashable {
+    let nameEn: String
+    let nameAr: String
+    let country: String
+    let lat: Double
+    let lon: Double
+    let tz: String
+
+    private enum CodingKeys: String, CodingKey {
+        case nameEn = "name_en"
+        case nameAr = "name_ar"
+        case country, lat, lon, tz
+    }
+
+    var id: String { "\(country)/\(nameEn)" }
+
+    var localizedName: String {
+        CityCatalog.language.hasPrefix("ar") ? nameAr : nameEn
+    }
+
+    var countryName: String {
+        CityCatalog.countryName(for: country)
+    }
+
+    var location: PrayerLocation {
+        PrayerLocation(
+            latitude: lat,
+            longitude: lon,
+            timeZoneID: tz,
+            countryCode: country,
+            displayName: localizedName
+        )
+    }
+}
+
+enum CityCatalog {
+    static let cities: [City] = load()
+
+    static var language: String {
+        Bundle.main.preferredLocalizations.first ?? "en"
+    }
+
+    static func countryName(for code: String) -> String {
+        if code == "PS" {
+            return String(localized: "Palestine")
+        }
+        return Locale(identifier: language).localizedString(forRegionCode: code) ?? code
+    }
+
+    static func search(_ query: String) -> [City] {
+        let needle = folded(query.trimmingCharacters(in: .whitespaces))
+        let matches = needle.isEmpty ? cities : cities.filter { city in
+            [city.nameEn, city.nameAr, city.countryName].contains { folded($0).contains(needle) }
+        }
+        return matches.sorted {
+            ($0.countryName, $0.localizedName) < ($1.countryName, $1.localizedName)
+        }
+    }
+
+    static func matching(_ location: PrayerLocation) -> City? {
+        cities.first { $0.lat == location.latitude && $0.lon == location.longitude }
+    }
+
+    static func nearest(latitude: Double, longitude: Double, withinKilometers limit: Double) -> City? {
+        let scale = cos(latitude * .pi / 180)
+        func kilometers(to city: City) -> Double {
+            hypot(city.lat - latitude, (city.lon - longitude) * scale) * 111
+        }
+        guard let city = cities.min(by: { kilometers(to: $0) < kilometers(to: $1) }),
+              kilometers(to: city) <= limit
+        else { return nil }
+        return city
+    }
+
+    private static func folded(_ text: String) -> String {
+        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+            .replacingOccurrences(of: "ı", with: "i")
+    }
+
+    private static func load() -> [City] {
+        guard let url = Bundle.main.url(forResource: "cities", withExtension: "json"),
+              let data = try? Data(contentsOf: url),
+              let cities = try? JSONDecoder().decode([City].self, from: data)
+        else {
+            assertionFailure("cities.json is missing or invalid")
+            return []
+        }
+        return cities.filter { TimeZone(identifier: $0.tz) != nil }
+    }
+}

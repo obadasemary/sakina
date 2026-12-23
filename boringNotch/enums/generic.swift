@@ -37,6 +37,7 @@ enum SettingsEnum {
     case mediaPlayback
     case hud
     case shelf
+    case prayer
     case extensions
 }
 
