@@ -1,10 +1,11 @@
 # The notch slot arbiter
 
 Date: 2026-12-24. Status: **draft, waiting for the user's approval.** The
-interface below is stable enough for phases 3, 5, 6 and 7 to cite; lines marked
-*(pending)* depend on an open question.
+user has already chosen the task alert's form and the shared wings. Phases 3, 5, 6
+and 7 can cite the interface below.
 Parent design: `2026-12-22-sakina-design.md`. Mockup, section 1:
-`../mockups/2026-12-24-phase4-day.html`. Ships as part 4a.
+`../mockups/2026-12-24-phase4-day.html`. Ships as part 4a of
+`2026-12-24-sakina-phase4-day-design.md`.
 
 ## Intent and why
 
@@ -39,16 +40,21 @@ slot in the same way, and one tested rule decides.
 3. **Extend the `if / else` chain.** The least work now, but the width chain, the
    hover rule and the dhikr exceptions grow with every phase.
 
-## The two places
+## The three places
 
 - **Wings:** beside the camera, at the height of the closed notch.
 - **Row:** one line that drops below the camera.
+- **Header:** the end of the open notch's header. Used only while the notch is open,
+  when the other two are not visible.
 
-Each place has its own winner. A request that uses both places shows its row only
-while it also holds the wings.
+Each place has its own winner, chosen only among the requests that name it, so a
+battery notice without a header view never hides the adhan's. Two rules join the
+wings and the row:
 
-When the notch is open, neither place is visible. A request may bring a **header**
-view, shown at the end of the open notch's header, as the adhan does now.
+- A request that uses both shows its row only while it also holds the wings. A
+  volume bar may cover that row for a moment; this does not count as covered.
+- While the wings are held by `timely` or higher, the row shows nothing below
+  `timely`: no song title, no dhikr. The volume bar still shows.
 
 ## Priority
 
@@ -59,7 +65,7 @@ Highest first.
 | `system` | Battery now; AirDrop, headphones, cleaned links later | wings |
 | `hud` | Volume, brightness, keyboard light, mic | row, or wings with the inline HUD setting |
 | `adhan` | Adhan, silent alert, late notice | wings |
-| `timely` | Task start, focus or break finished | wings + row *(pending)* |
+| `timely` | Task start, focus or break finished | wings + row |
 | `nowPlaying` | Music, Quran radio, the song title line | wings; title line in the row |
 | `timer` | Running Pomodoro, timer, stopwatch | wings |
 | `companion` | Upstream's face now, the companion in phase 6 | wings |
@@ -69,17 +75,20 @@ Highest first.
 over the adhan for a second and a half, without touching the sound.
 
 Within one level:
-- requests that wait are served in the order they came;
-- otherwise the newest wins. Between two players, that is the one that started
-  playing last, and a playing one beats a paused one;
-- posting again with the same `id` updates the request in place.
+- `timely` serves requests in the order they came, so no alert is lost;
+- every other level prefers an active request to a paused one, then the newest.
+  Between two players, that is the one that started playing last.
 
-## Sharing the wings *(pending)*
+Posting again with the same `id` replaces the request, makes it the newest and
+restarts its time, so the volume bar stays while the key is held. A change that is
+only visual, such as a new title, needs no post: the view reads its own data.
+
+## Sharing the wings
 
 When the winner is `nowPlaying` and a `timer` is running, the wings are shared:
 artwork on one side, remaining time on the other, in place of the sound bars.
-Without this, a Pomodoro is invisible to anyone who works with music on. Nothing
-else shares.
+Without this, a Pomodoro is invisible to anyone who works with music on. A paused
+timer does not share, and nothing else does.
 
 ## What a request says
 
@@ -87,12 +96,13 @@ else shares.
 public struct NotchRequest: Equatable, Sendable {
     public let id: NotchActivityID            // "adhan", "radio", "timer", …
     public var priority: NotchPriority
-    public var places: Set<NotchPlace>        // .wings, .row
+    public var places: Set<NotchPlace>        // .wings, .row, .header
+    public var isActive: Bool                 // false for a paused player or timer
     public var lifetime: Lifetime
     public var whenBlocked: WhenBlocked
     public var visibility: Visibility
-    public var blocksHoverOpen: Bool          // true when it has buttons
-    public var showsOnLockScreen: Bool        // default false
+    public var blocksHoverOpen: Bool
+    public var showsOnLockScreen: Bool
 
     public enum Lifetime { case untilWithdrawn, seconds(TimeInterval) }
     public enum WhenBlocked { case wait(until: Date?), skip }
@@ -101,27 +111,36 @@ public struct NotchRequest: Equatable, Sendable {
 ```
 
 - **`lifetime`.** `seconds` starts when the request first becomes visible on any
-  screen, not when it is posted.
-- **`wait`.** Something higher is showing: keep the request and show it afterwards,
-  for its full time, unless `until` has passed. Ongoing activities use
-  `wait(until: nil)`.
+  screen, not when it is posted. Time asleep does not count.
+- **`wait`.** Something higher is showing, or every screen is locked: keep the
+  request and show it afterwards, unless `until` has passed. If it was already
+  showing when it was covered, it comes back for its full time again. Ongoing
+  activities use `wait(until: nil)`.
 - **`skip`.** Drop the request if it cannot show now, and drop it when covered.
 - **`visibility`.** `unlessNotchHidden` follows the "hide in full screen" setting,
   as music does. `neverInFullScreen` ignores that setting, as the dhikr reminder
   does.
-- **`showsOnLockScreen`** is false unless a source opts in, because a task name on
-  a locked screen is private.
+- **`blocksHoverOpen`** is for content with something to click or drag. The adhan,
+  the HUD and the song title keep blocking hover as today, and task alerts join
+  them. A click still opens the notch.
+- **`showsOnLockScreen`** is true for what upstream already shows there (music,
+  battery, HUD, adhan) and false for tasks and timers, because a task name on a
+  locked screen is private. 4a already tracks the locked state.
 
 ## Interface
 
 ```swift
 // SakinaKit: pure, no clock and no timers of its own
 public struct NotchSlot: Sendable {
-    public mutating func post(_ request: NotchRequest, at now: Date)
+    public mutating func post(_ request: NotchRequest, at now: NotchMoment)
     public mutating func withdraw(_ id: NotchActivityID)
-    public mutating func update(screens: [NotchScreen], at now: Date) -> [NotchEvent]
-    public func layout(on screen: NotchScreen, at now: Date) -> NotchSlotLayout
-    public func nextChange(after now: Date) -> Date?
+    public mutating func update(screens: [NotchScreen], at now: NotchMoment) -> [NotchEvent]
+    public func layout(on screen: NotchScreen) -> NotchSlotLayout
+    public func delayUntilNextChange(at now: NotchMoment) -> TimeInterval?
+}
+public struct NotchMoment: Sendable {
+    public let date: Date                     // for wait(until:)
+    public let awakeTime: TimeInterval        // for seconds; stops during sleep
 }
 public struct NotchScreen: Hashable, Sendable {
     public let id: String
@@ -145,18 +164,22 @@ public enum NotchEvent: Equatable, Sendable {
 }
 @MainActor protocol NotchActivityContent {
     var id: NotchActivityID { get }
-    func wingWidth(on vm: BoringViewModel) -> CGFloat    // one side; both are equal
-    func leading(on vm: BoringViewModel) -> AnyView
-    func trailing(on vm: BoringViewModel) -> AnyView
-    func row(on vm: BoringViewModel) -> AnyView?
-    func header(on vm: BoringViewModel) -> AnyView?
+    func wings(in context: NotchContext) -> NotchWings?  // side width, gap, two views
+    func row(in context: NotchContext) -> AnyView?
+    func header(in context: NotchContext) -> AnyView?
+    func shown()                                         // play a sound, start a notice
     func ended(_ reason: EndReason)
 }
 ```
 
+`NotchWings` has one width for both sides, so the content stays centered on the
+camera, and a gap that a source may set for screens without a camera, as the adhan
+does. `NotchContext` carries the view model, the album art namespace shared with
+Home, the gesture progress and the hover state.
+
 The list of requests is shared by all screens. Each screen computes its own layout,
 because one may be in full screen or open while another is not. The controller
-keeps one timer for `nextChange`, and none when nothing is due.
+keeps one timer for the next change, and none when nothing is due.
 
 ## Who owns what
 
@@ -177,7 +200,7 @@ keeps one timer for `nextChange`, and none when nothing is due.
 | 4 | Task start: `timely`, 30 s, waits until the task ends. Focus finished: `timely`, 30 s, waits 10 minutes. Running timer: `timer`, until withdrawn |
 | 5 | AirDrop, cleaned link: `system`, wings, 3 s, `skip` |
 | 6 | Companion: `companion`, wings, until withdrawn. Island styles wrap the arbiter's view |
-| 7 | Headphones and charging: `system`, 3 s, `skip`. Sets `isLocked` on the screen and opts activities in with `showsOnLockScreen` |
+| 7 | Headphones and charging: `system`, 3 s, `skip`. Opts activities in with `showsOnLockScreen` |
 
 A phase that needs something this table cannot express asks for a change here
 instead of adding a branch to `ContentView`.
@@ -190,13 +213,20 @@ and moving titles stand still. Later phases read the same helper.
 
 ## Done when
 
-- A table test runs every combination of battery, HUD (inline or not), adhan,
-  music, title line, face, hidden, full screen and open through a copy of today's
-  chain and through the arbiter, and both choose the same content and width.
-- The intended differences are listed in that test, each with a reason. One is
-  known: with power notices off, plugging in hides the music for three seconds
-  today; it will stay.
+- A table test in `SakinaKit` runs every combination of battery, HUD (inline or
+  not), adhan, music, title line, face, hidden, full screen and open through a copy
+  of today's chain and through the arbiter, and both choose the same content.
+- The off-screen harness renders each state before and after, and the visible width
+  matches.
+- The intended differences are listed in the test, each with a reason:
+  - With power notices off, plugging in hides the music for three seconds today. It
+    will stay.
+  - The song title line is hidden under a power notice.
+  - The power notice gets equal sides, so it is centered on the camera.
+  - The invisible strip that catches the pointer below a short notch follows the
+    visible width. Today it is wider or narrower for power, inline HUD and title.
 - Tests cover: adhan over a task alert and back, a task that ended while waiting,
-  two players, a skipped dhikr, and two screens in different states.
+  two players, a skipped dhikr, two screens in different states, a volume
+  bar that is posted again, and sleep during an alert.
 - `ContentView` has no branch for a specific activity.
 - With nothing posted, the arbiter has no timer.
