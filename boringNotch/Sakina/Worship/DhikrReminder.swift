@@ -46,6 +46,10 @@ final class DhikrReminder {
         #endif
     }
 
+    func didShow(_ phrase: DhikrStep) {
+        lastShown = phrase
+    }
+
     func hide() {
         hideTask?.cancel()
         hideTask = nil
@@ -102,7 +106,7 @@ final class DhikrReminder {
 
     private func didWake() {
         isAsleep = false
-        slotReached()
+        arm()
     }
 
     private func screenLocked() {
@@ -138,7 +142,6 @@ final class DhikrReminder {
         guard !isLocked, AdhanController.shared.currentAlert == nil,
               let phrase = AdhkarLibrary.reminderPhrases.filter({ $0 != lastShown }).randomElement()
         else { return }
-        lastShown = phrase
         current = phrase
         hideTask?.cancel()
         hideTask = Task { [weak self] in

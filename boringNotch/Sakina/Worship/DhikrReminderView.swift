@@ -36,8 +36,12 @@ extension DhikrReminderView {
                 }
             }
             .onChange(of: DhikrReminder.shared.current) { _, current in
+                let shown = hasRoom ? current : nil
+                if let shown {
+                    DhikrReminder.shared.didShow(shown)
+                }
                 withAnimation(.smooth) {
-                    dhikr = hasRoom ? current : nil
+                    dhikr = shown
                 }
             }
             .onChange(of: hasRoom) {
