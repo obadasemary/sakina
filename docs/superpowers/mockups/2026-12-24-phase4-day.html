@@ -155,7 +155,7 @@ function closed(t){
  if(!win)w=wings(0,'','');
  if(on('volume')){r=`<div class="row hud">${I.vol}<span class="tr"><i></i></span></div>`;if(on('dhikr'))skip.push('dhikr')}
  else if(win=='task'){r=taskR(t);if(on('dhikr'))skip.push('dhikr')}
- else if(on('dhikr')){if(win=='battery'||win=='adhan')skip.push('dhikr');else r='<div class="row" dir="rtl" style="font-size:14px">اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ</div>'}
+ else if(on('dhikr')){if(win=='battery'||win=='adhan')skip.push('dhikr');else r='<div class="row" lang="ar" dir="rtl" style="font-size:14px">اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ</div>'}
  const n=a=>a.map(k=>t.tg[k]).join(L=='ar'?'، ':', ');
  const msg=[wait.length?t.waits+n(wait):'',skip.length?t.skip+n(skip):''].filter(Boolean).join(' — ')||t.none;
  return `<div class="screen fix"><div class="cn">${w}${r}</div></div><p class="wait">${msg}</p>`}
@@ -175,7 +175,7 @@ const wk=(w,c)=>`<span class="wk" style="--h:${c}">${w.map((y,i)=>`<span class="
 const habits=`<div class="hb" style="height:14px"><span class="top">${t.hab}</span><span class="wk">${t.dd.map(d=>`<em>${d}</em>`).join('')}</span><span></span></div>${t.hbs.map((h,i)=>`<div class="hb"><span class="nm"><span class="dot" style="--h:${H[i]}"></span>${h[0]}</span>${wk(W[i],H[i])}<span class="st">${h[1]}</span></div>`).join('')}`;
 const detail=`<div class="top"><span class="nav"><i>${L=='ar'?'›':'‹'}</i><span class="dot" style="width:9px;height:9px;border-radius:50%;background:${H[0]}"></span>${t.hbs[0][0]}</span></div><div class="stat">${[t.cur,t.best,t.in30].map(x=>`<span><b>${x[0]}</b>${x[1]}</span>`).join('')}</div><div class="m30" style="--h:${H[0]}">${D30.map(y=>`<span class="${+y?'y':''}"></span>`).join('')}</div>`;
 const mini=(ks,body)=>`<div class="notch"><div class="head"><div class="tabs">${ks.map(k=>`<span class="tab ${k[1]?'on':''}">${I[k[0]]}</span>`).join('')}</div></div>${body||''}</div>`;
-root.innerHTML=`<div dir="${t.dir}">
+root.innerHTML=`<div lang="${L}" dir="${t.dir}">
 <h2 style="margin-top:12px">${t.s1}</h2><p class="cap">${t.s1c}</p><div class="bar">${Object.keys(t.tg).map(k=>`<button data-k="${k}" aria-pressed="${!!S[k]}">${t.tg[k]}</button>`).join('')}</div><div id="sim">${closed(t)}</div>
 <h2>${t.s2}</h2><h3>${t.s2a} <span class="pick">(${t.rec})</span></h3><p class="cap">${t.s2ac}</p><div class="screen"><div class="cn">${taskW(t)}${taskR(t)}</div></div>
 <h3>${t.s2b}</h3><p class="cap">${t.s2bc}</p><div class="screen"><div class="cn">${wings(130,`<span style="color:var(--g);display:flex">${I.list}</span><b style="overflow:hidden;text-overflow:ellipsis">${t.sNow}</b>`,`<small>${t.tm}</small><span class="btn">${t.ok}</span>`,1)}</div></div>
