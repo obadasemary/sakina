@@ -1,5 +1,7 @@
 # Sakina Phase 5: Utilities Implementation Plan
 
+Status: approved by the user on 2026-12-24. Waiting for the coordinator's turn, after phases 4a, 3 and 4b to 4e.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Add a Tools tab with a private clipboard history that cleans links, a system monitor, keep awake and one-tap shortcuts, plus one Settings page for alerts.
