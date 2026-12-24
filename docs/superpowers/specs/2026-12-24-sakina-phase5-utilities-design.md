@@ -1,6 +1,6 @@
 # Sakina phase 5: utilities
 
-Date: 2026-12-24. Status: waiting for the user's approval.
+Date: 2026-12-24. Status: approved by the user on 2026-12-24.
 Parent design: `2026-12-22-sakina-design.md`. Mockup: `../mockups/2026-12-24-phase5-utilities.html`.
 
 ## Intent and why
@@ -72,8 +72,9 @@ Turning history off erases it at once. Pause keeps it.
 by default (one hour, one day, or until Sakina quits). Images over 10 MB are
 skipped, and all images together stay under 50 MB, oldest dropped first.
 Copying the same thing again moves it to the front. Text is kept as plain text,
-so copying it again drops fonts and colors, and one item keeps at most 200 KB of
-it. A copy that holds both text and an image is kept as text.
+so copying it again drops fonts and colors. Text over 200 KB is skipped, not cut.
+A copy that holds both text and an image is kept as text, unless the text is only
+the image's address. A file copied in Finder is skipped, its name included.
 
 **What is never recorded.** Sakina reads the type names first and the content
 only if every check passes:
@@ -143,6 +144,8 @@ place in System Settings, and Sakina stops checking until that changes.
   `feature` on YouTube, `si` on Spotify, `igsh` on Instagram, and `s` and `t` on X post links only.
   This part is provisional: a rule ships only after real links open the same page
   without it.
+- A signed link, such as a private download with `X-Amz-Signature`, is left alone,
+  because removing anything breaks it.
 - Everything else stays byte for byte: order, encoding, fragment, and
   parameters such as YouTube's `t`.
 - Right before replacing, Sakina checks that the clipboard has not changed
@@ -204,7 +207,7 @@ every adhan by mistake.
 
 ## What this phase needs from the phase 4 arbiter
 
-Written against the phase 4 draft, `2026-12-24-sakina-notch-slot-design.md`. This
+Written against phase 4's `2026-12-24-sakina-notch-slot-design.md`. This
 phase is built after it and has no fallback without it. All use the wings.
 
 | Activity | Level | Content | Lifetime | When blocked |
@@ -216,10 +219,9 @@ phase is built after it and has no fallback without it. All use the wings.
 | Keep awake ended | `notice` (new) | cup, "Keep awake ended" | 3 s | wait 1 minute |
 | Keep awake is on | `status` (new) | cup only | until withdrawn | wait |
 
-Two changes are asked of phase 4: a `notice` level between `timely` and
-`nowPlaying`, so that a cleaned link never covers the adhan (the draft has it in
-`system`), and a `status` level between `timer` and `companion`. Both were sent
-to the phase 4 session on 2026-12-24 and are not answered yet.
+Phase 4 accepted two additions (`ce2c1fc`): a `notice` level between `timely` and
+`nowPlaying`, so that a cleaned link never covers the adhan, and a `status` level
+between `timer` and `companion`.
 
 **A known limit:** the cup is hidden while music, radio or a timer holds the
 wings. The guards against a forgotten Mac are the time limit, the battery limit

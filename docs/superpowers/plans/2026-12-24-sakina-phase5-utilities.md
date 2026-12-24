@@ -1,0 +1,547 @@
+# Sakina Phase 5: Utilities Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Add a Tools tab with a private clipboard history that cleans links, a system monitor, keep awake and one-tap shortcuts, plus one Settings page for alerts.
+
+**Architecture:** Every rule lives in `SakinaKit` behind small protocols, so `swift test` covers it without touching the real clipboard. The app side is thin SwiftUI in `boringNotch/Sakina/Tools/`, with one controller per feature that owns its timer. Closed-notch alerts are posted to phase 4's `NotchSlotController` and nowhere else.
+
+**Tech Stack:** Swift 6, SwiftUI, AppKit, IOKit, Defaults, macOS 14+, Xcode 26.3, Swift Testing.
+
+**Spec:** `docs/superpowers/specs/2026-12-24-sakina-phase5-utilities-design.md`
+**Mockup (approved):** `docs/superpowers/mockups/2026-12-24-phase5-utilities.html`
+**Arbiter:** `docs/superpowers/specs/2026-12-24-sakina-notch-slot-design.md` (phase 4, `ce2c1fc`)
+
+## Two pull requests
+
+- **5a, tasks 1 to 7:** the Tools tab with the clipboard page, link cleaning, Settings → Tools and Settings → Alerts.
+- **5b, tasks 8 to 13:** system monitor, keep awake, shortcuts, battery and AirDrop alerts.
+
+Each leaves a working app. While only one page exists the side icons are hidden.
+
+## Global Constraints
+
+- Start only on the coordinator's word, after phases 4a, 3 and 4b to 4e. First rebase the unpushed branch on `origin/main`, then compare every path, name and signature here with the code. Correct the plan in its own commit before Task 1.
+- Clipboard content never reaches a file, Defaults, a log, a crash message or the network. No `print`, `NSLog` or `Logger` in `SakinaKit/Clipboard` or `boringNotch/Sakina/Tools`. Clipboard types have no `Codable` and no custom `description`.
+- Tests and harnesses never read or write the general clipboard. They use a fake or `NSPasteboard(name:)` with a unique name. Task 1 is the one exception, with the user present.
+- History and cleaning are off until the user turns them on. With both off there is no clipboard timer. With the monitor page closed there is no sampling.
+- No new entitlement, no new permission, no network request, no new package.
+- The notch never takes the keyboard. No auto-paste.
+- `en` and `ar` values for every string in `boringNotch/Localizable.xcstrings`. The app uses formal Arabic, so the table below replaces the mockup's wording. In Arabic no middle dot stands beside a digit.
+- Colors come from `Color.prayer…`, digits from `PrayerTimeText`. Clipboard text keeps its own digits and its own direction (`TextDirection.firstStrong`).
+- Files in `boringNotch/Sakina` join the target by themselves. The unused `Clipboard+Content.swift` and `clipboardHistoryPanel` stay untouched.
+- No explanatory comments. Commit subjects under 72 characters, a blank line, then a body with what and why.
+- Package tests: `swift test --package-path Packages/SakinaKit`. App build: `xcodebuild -project boringNotch.xcodeproj -scheme boringNotch -configuration Debug -destination 'platform=macOS' -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build`, expecting `** BUILD SUCCEEDED **`. 20 GiB free first, one build at a time across sessions.
+- Views are checked by rendering the real view off screen at 640 × 190, in Arabic and English, against the mockup. The harness is never committed and never opens a visible window. The user's running Sakina is never touched.
+
+## Exact copy
+
+| English | Arabic |
+|---|---|
+| Tools / Clipboard / System / Shortcuts | الأدوات / الحافظة / الجهاز / الاختصارات |
+| Kept in this Mac's memory only, gone when Sakina quits | تُحفظ في ذاكرة هذا الماك فقط، وتُمحى عند إغلاق سكينة |
+| Skips passwords that their apps mark as private | تتجاوز كلمات المرور التي تعلّمها تطبيقاتها بأنها خاصة |
+| Removes tracking from links, with no internet use | تزيل التتبع من الروابط دون استخدام الإنترنت |
+| macOS will ask before Sakina reads what you copy. Choose Always Allow. | سيسألك macOS قبل أن تقرأ سكينة ما تنسخه. اختر السماح دائمًا. |
+| macOS is blocking Sakina from reading what you copy. | يمنع macOS سكينة من قراءة ما تنسخه. |
+| Click to show what you copied | اضغط لعرض ما نسخته |
+| Link cleaned / Copy original link / Undo | تم تنظيف الرابط / نسخ الرابط الأصلي / تراجع |
+| Mac stays awake / Keep awake ended | الماك مستيقظ / انتهى منع النوم |
+| The screen stays on too, which uses more battery. | تبقى الشاشة مضاءة أيضًا، وهذا يستهلك البطارية. |
+| Couldn't run / No longer exists | تعذّر التشغيل / لم يعد موجودًا |
+| No app can recognise every password. | لا يستطيع أي تطبيق التعرف على كل كلمات المرور. |
+
+## Review Focus
+
+1. **A signed link**, such as a private download with `X-Amz-Signature`. Removing any parameter breaks it, so it is left alone. Pinned in Task 2.
+2. **Copy in a password app, then switch away within the same second.** Still not recorded. Pinned in Tasks 3 and 5.
+3. **Copying a file in Finder.** The clipboard also carries its name as text. Nothing is recorded. Pinned in Task 3.
+4. **The Mac sleeps past the end of keep awake.** On wake it is off, and the end is announced once. Pinned in Task 9.
+5. **A shortcut that runs for minutes.** A second click does not start it again, and the notch stays usable. Pinned in Task 10.
+
+## Files
+
+| File | Responsibility |
+|---|---|
+| `Packages/SakinaKit/Sources/SakinaKit/Clipboard/LinkCleaner.swift` | Which parameters go, and nothing else |
+| `…/Clipboard/ClipboardFilter.swift`, `SecretDetector.swift`, `HTMLText.swift` | What may be read and recorded |
+| `…/Clipboard/ClipboardHistory.swift` | Limits, order, expiry |
+| `…/Clipboard/ClipboardRecorder.swift` | One check, from change to outcome, and copying back |
+| `…/System/SystemSample.swift`, `SystemReader.swift` | Monitor arithmetic, kernel readings |
+| `…/System/KeepAwakeSession.swift`, `BatteryAlerts.swift` | When keep awake ends, when a battery alert is due |
+| `…/Shortcuts/ShortcutTiles.swift` | Tile list rules, parsing the shortcut list |
+| `boringNotch/Sakina/Tools/` | Tab, pages, controllers, notices, Settings pages |
+
+---
+
+### Task 1: Settle the open questions, with the user
+
+The user is asked for ten minutes first, because this uses their clipboard and one test shortcut. Nothing they copied themselves is read: they are told that the clipboard will be overwritten.
+
+**Files:**
+- Modify: the spec (a new section, "Checked before building"), and this plan where a finding changes it
+
+**Interfaces:**
+- Produces: the final allowed-type list for Task 3, the final per-site list for Task 2, the way to run a shortcut for Task 10, and the tab width for Task 6.
+
+- [ ] **Step 1: Shortcut run.** The user makes a shortcut named "Sakina Test" with one Text action. A throwaway app, sandboxed and signed with the hardened runtime (`codesign -o runtime`), opened with `open`, runs `/usr/bin/shortcuts run <identifier>` and `/usr/bin/shortcuts list --show-identifiers`, and opens an app and a web link with `NSWorkspace`. Expected: exit code 0, and no dialog. If `run` fails, Task 10 uses the XPC helper; if that fails too, `shortcuts://run-shortcut?name=`.
+- [ ] **Step 2: Browser types.** On a local test page the user copies, in Safari, Chrome and Firefox: the address bar, a link's address, and an image. A script records type names, and content only when it equals the test page's own link. Expected: a table in the spec. Correct `allowedLinkTypes` and the text-or-image rule in Task 3 if it disagrees.
+- [ ] **Step 3: Per-site rules.** For five public links each of YouTube, Spotify, Instagram and X, open the link with and without the parameters. Expected: the same page. A rule that fails is removed from Task 2.
+- [ ] **Step 4: Tab width.** Render the header off screen with five tabs, in both languages, for the narrowest notched screen. Record the largest width that fits. Expected: 34 pt or more. If less, stop and ask the coordinator, because phase 6 adds a tab too.
+- [ ] **Step 5: Remove** the throwaway app and its container. Commit "Record what was checked before phase 5".
+
+### Task 2: Link cleaning
+
+**Files:**
+- Create: `Packages/SakinaKit/Sources/SakinaKit/Clipboard/LinkCleaner.swift`
+- Test: `Packages/SakinaKit/Tests/SakinaKitTests/LinkCleanerTests.swift`
+
+**Interfaces:**
+- Produces:
+```swift
+public struct CleanedLink: Equatable, Sendable {
+    public let link: String
+    public let original: String
+    public let removedCount: Int
+}
+public enum LinkCleaner {
+    public static func isLink(_ text: String) -> Bool          // the whole trimmed text is one http(s) link
+    public static func clean(_ text: String) -> CleanedLink?   // nil: not a link, or nothing to remove
+}
+```
+
+- [ ] **Step 1: Write the failing tests.**
+
+```swift
+@Test(arguments: [
+    ("https://a.com/p?utm_source=x&id=4&fbclid=9", "https://a.com/p?id=4", 2),
+    ("https://a.com/p?utm_source=x", "https://a.com/p", 1),
+    ("https://a.com/p?UTM_Source=x&b=%D8%B3+1&b=#s?utm_x=1", "https://a.com/p?b=%D8%B3+1&b=#s?utm_x=1", 1),
+    ("https://youtu.be/abc?si=Q1&t=42", "https://youtu.be/abc?t=42", 1),
+    ("https://www.youtube.com/watch?v=abc&feature=share", "https://www.youtube.com/watch?v=abc", 1),
+    ("https://open.spotify.com/track/1?si=Q1", "https://open.spotify.com/track/1", 1),
+    ("https://www.instagram.com/p/1/?igsh=Q1", "https://www.instagram.com/p/1/", 1),
+    ("https://x.com/a/status/1?s=20&t=Q1", "https://x.com/a/status/1", 2),
+    ("  https://a.com/?gclid=1\n", "https://a.com/", 1),
+])
+func removesTrackingOnly(link: String, clean: String, removed: Int)
+
+@Test(arguments: [
+    "https://a.com/p?id=4", "https://a.com/?si=1", "https://notyoutube.com/?si=1", "https://x.com/search?q=a&t=1",
+    "https://www.amazon.com/dp/1?tag=shop-20", "see https://a.com/?utm_source=x", "ftp://a.com/?utm_source=x",
+    "https://a.com/?utm_source=x https://b.com", "mailto:a@b.com?utm_source=x", "",
+    "https://b.s3.amazonaws.com/f?utm_source=x&X-Amz-Signature=1", "https://a.com/f?sig=1&utm_source=x",
+])
+func leavesTheRestAlone(text: String)                     // clean(text) == nil
+
+@Test(arguments: LinkCleaner.trackingNames)
+func removesEveryListedName(name: String)
+```
+- [ ] **Step 2: Run** `swift test --package-path Packages/SakinaKit --filter LinkCleanerTests`. Expected: FAIL, `LinkCleaner` not found.
+- [ ] **Step 3: Implement.** Split the raw string at the first `#`, then the first `?`, then `&`. Never rebuild it with `URLComponents`, which re-encodes. Names compare in lower case. `trackingNames` holds the spec's "any site" list, with `utm_` as a prefix rule beside it. A site matches its host or a subdomain of it: `youtube.com`, `youtu.be`, `spotify.com`, `instagram.com`, and `x.com` or `twitter.com` when the path contains `/status/`. A query with `signature`, `x-amz-signature`, `x-goog-signature`, `sig` or `hmac` is left alone.
+- [ ] **Step 4: Run the tests.** Expected: PASS.
+- [ ] **Step 5: Commit** "Add link cleaning rules".
+
+### Task 3: What may be recorded
+
+**Files:**
+- Create: `…/Clipboard/ClipboardFilter.swift`, `SecretDetector.swift`, `HTMLText.swift`
+- Test: `ClipboardFilterTests.swift`, `SecretDetectorTests.swift`
+
+**Interfaces:**
+- Produces:
+```swift
+@MainActor public protocol ClipboardAccess: AnyObject {
+    var changeCount: Int { get }
+    var itemCount: Int { get }
+    var typeNames: Set<String> { get }                     // names only, reads no content
+    func string(forType name: String) -> String?
+    func data(forType name: String) -> Data?
+    func write(_ content: ClipboardContent)                // clears, then writes
+}
+public enum ClipboardContent: Equatable, Sendable {
+    case text(String)
+    case link(String, title: String?)
+    case image(Data, typeName: String)                     // public.png or public.tiff
+}
+@MainActor public struct ClipboardFilter {
+    public var neverRecord: Set<String>                    // bundle identifiers
+    public var skipsSecrets: Bool
+    public static let defaultNeverRecord: Set<String>      // com.apple.Passwords, com.apple.keychainaccess,
+                                                           // com.1password.1password, com.agilebits.onepassword7, com.bitwarden.desktop
+    public func content(of clipboard: any ClipboardAccess, appsInFront: Set<String>) -> ClipboardContent?
+    public func canReplaceLink(on clipboard: any ClipboardAccess) -> Bool
+}
+public enum SecretDetector { public static func looksSecret(_ text: String) -> Bool }
+enum HTMLText { static func visibleText(in html: String) -> String? }   // nil when it holds an image
+```
+
+- [ ] **Step 1: Write the failing tests** with a `FakeClipboard` that records every type it is asked to read.
+
+```swift
+@Test(arguments: ["org.nspasteboard.ConcealedType", "org.nspasteboard.TransientType",
+    "org.nspasteboard.AutoGeneratedType", "com.agilebits.onepassword", "de.petermaurer.TransientPasteboardType",
+    "com.typeit4me.clipping", "Pasteboard generator type", "net.antelle.keeweb",
+    "com.apple.is-remote-clipboard", "public.file-url"])
+func aMarkedCopyIsNeverRead(marker: String)                // content == nil, clipboard.reads.isEmpty
+@Test func aCopyWhileAPasswordAppWasInFrontIsNeverRead()   // reads.isEmpty
+@Test func aCopyWhoseSourceIsAPasswordAppIsNotRecorded()   // reads == ["org.nspasteboard.source"]
+@Test func plainTextIsRecordedWithoutItsFormatting()       // rtf + text gives .text
+@Test func aWholeLinkIsALinkAndKeepsItsTitle()
+@Test func textWinsOverAnImage()                           // spreadsheet cells
+@Test func aCopiedImageWhoseTextIsItsAddressIsAnImage()
+@Test func textOver200KBAndImagesOver10MBAreSkipped()
+@Test func blankTextIsSkipped()
+@Test func aLinkWithBrowserExtrasCanBeReplaced()           // url, text, title, HTML showing the same link or title
+@Test func aLinkInsideRealRichTextCannotBeReplaced()       // other HTML text, an image, two items, an unknown type
+
+@Test(arguments: ["4111 1111 1111 1111", "4111-1111-1111-1111"]) func findsCardNumbers(text: String)
+@Test func findsPrivateKeysAndKeyPrefixes()
+@Test(arguments: ["4111 1111 1111 1112", "+20 100 123 4567", "sketch", "ghp notes", "الاجتماع الساعة ٤"])
+func ordinaryTextIsNotSecret(text: String)
+```
+- [ ] **Step 2: Run (FAIL).**
+- [ ] **Step 3: Implement** in this order: marker names, `appsInFront`, `org.nspasteboard.source`, content, secrets. `SecretDetector`: 13 to 19 digits with optional spaces or dashes, whole text, Luhn; any `-----BEGIN … PRIVATE KEY-----`; one token without spaces, 20 characters or longer, starting with `sk-`, `sk_live_`, `rk_live_`, `ghp_`, `gho_`, `github_pat_`, `glpat-`, `xoxb-`, `xoxp-`, `AKIA`, `AIza` or `npm_`. Test values are joined from two pieces, so that GitHub's own scanner does not flag the repository. `HTMLText` strips tags and entities by hand: `NSAttributedString(html:)` can load remote content. `allowedLinkTypes` is the list from Task 1.
+- [ ] **Step 4: Run (PASS). Step 5: Commit** "Decide what the clipboard may record".
+
+### Task 4: History and recorder
+
+**Files:**
+- Create: `…/Clipboard/ClipboardHistory.swift`, `ClipboardRecorder.swift`
+- Test: `ClipboardHistoryTests.swift`, `ClipboardRecorderTests.swift`
+
+**Interfaces:**
+- Consumes: Tasks 2 and 3.
+- Produces:
+```swift
+public struct ClipboardItem: Identifiable, Equatable, Sendable {
+    public let id: UUID
+    public let content: ClipboardContent
+    public let originalLink: String?                       // set when cleaned
+    public let appName: String?
+    public let copiedAt: Date
+}
+public enum ClipboardLifetime: String, CaseIterable, Sendable { case hour, day, untilQuit }
+public struct ClipboardHistory: Equatable, Sendable {      // 20 items, 50 MB of images
+    public private(set) var items: [ClipboardItem]         // newest first
+    public mutating func add(_ item: ClipboardItem)
+    public mutating func remove(_ id: UUID)
+    public mutating func removeAll()
+    public mutating func removeExpired(at now: Date, lifetime: ClipboardLifetime)
+    public func nextExpiry(lifetime: ClipboardLifetime) -> Date?
+}
+public struct ClipboardOptions: Equatable, Sendable {
+    public var recordsHistory, cleansLinks: Bool
+    public var filter: ClipboardFilter
+}
+@MainActor @Observable public final class ClipboardRecorder {
+    public init(clipboard: any ClipboardAccess)
+    public private(set) var history: ClipboardHistory
+    public private(set) var lastCleaned: CleanedLink?
+    public func skipCurrentCopy()                          // on start, resume, wake and unlock
+    @discardableResult
+    public func check(_ options: ClipboardOptions, appsInFront: Set<String>, appName: String?, now: Date) -> CleanedLink?
+    public func copy(_ id: UUID)
+    public func copyOriginalLink(of id: UUID)
+    public func undoLastCleaning()
+    public func remove(_ id: UUID)
+    public func removeExpired(at now: Date, lifetime: ClipboardLifetime)
+    public func clearAll()
+}
+```
+
+- [ ] **Step 1: Write the failing tests.**
+
+```swift
+@Test func keepsTheNewestTwenty()
+@Test func copyingTheSameThingMovesItToTheFront()
+@Test func imagesStayUnderFiftyMegabytesByDroppingTheOldestImages()     // text items stay
+@Test(arguments: [(ClipboardLifetime.hour, 3600.0), (.day, 86400)]) func expiresOnTime(…)
+@Test func untilQuitNeverExpires()
+
+@Test func nothingIsReadWhenTheCountHasNotChanged()
+@Test func whatWasOnTheClipboardBeforeTurningOnIsNotRecorded()
+@Test func aTrackedLinkIsReplacedAndItsOriginalKept()
+@Test func aNewCopyDuringCleaningIsNotOverwritten()                     // the fake changes on read; no write happens
+@Test func sakinasOwnWritesAreNotRecordedAgain()                        // clean, copy(id), undo
+@Test func copyingTheOriginalLinkIsNotCleanedAgain()
+@Test func cleaningAloneKeepsNoHistoryButOneOriginal()
+@Test func historyAloneChangesNothingOnTheClipboard()
+@Test func aSecretIsNeitherRecordedNorCleaned()
+@Test func clearAllEmptiesTheClipboardOnlyIfItHoldsAHistoryItem()
+@Test func clearAllForgetsTheLastOriginalLink()
+```
+- [ ] **Step 2: Run (FAIL). Step 3: Implement.** The recorder remembers the last `changeCount` it saw, compares it again right before `write`, and stores the count after its own writes. A replaced link keeps its title. **Step 4: Run (PASS).**
+- [ ] **Step 5: Commit** "Add the in-memory clipboard history".
+
+### Task 5: The clipboard controller
+
+**Files:**
+- Create: `boringNotch/Sakina/Tools/SystemClipboard.swift`, `ClipboardController.swift`, `ToolsDefaults.swift`, `LinkCleanedNotice.swift`
+- Modify: `boringNotch/Sakina/Prayer/PrayerConfiguration.swift` (`PrayerServices.start()`)
+
+**Interfaces:**
+- Consumes: `ClipboardRecorder`, `NotchSlotController`, `NotchActivityContent`, phase 4b's shared observe helper.
+- Produces:
+```swift
+@MainActor final class SystemClipboard: ClipboardAccess { init(_ pasteboard: NSPasteboard = .general) }
+@MainActor @Observable final class ClipboardController {
+    enum Access { case allowed, willAsk, blocked }
+    static let shared: ClipboardController
+    let recorder: ClipboardRecorder
+    private(set) var access: Access
+    private(set) var isPaused: Bool                        // not saved
+    func start()
+    func turnOn()                                          // both switches
+    func setPaused(_ paused: Bool)
+    func refreshAccess()
+}
+extension Defaults.Keys {
+    recordsClipboard: Bool false, cleansLinks: Bool false, clipboardLifetime: ClipboardLifetime .day,
+    neverRecordApps: Set<String> ClipboardFilter.defaultNeverRecord, skipsSecrets: Bool true, alertLinkCleaned: Bool true
+}
+```
+
+- [ ] **Step 1: Build the timer.** `DispatchSource`, every 1 s with 300 ms leeway. It exists only while a switch is on, access is not `.blocked`, and the Mac is not paused, asleep or locked. Every start calls `skipCurrentCopy()`.
+- [ ] **Step 2: Track the apps in front.** `didActivateApplicationNotification` adds to a set, and each check takes the set and leaves the current app in it.
+- [ ] **Step 3: Expire without the check.** One task sleeps until `nextExpiry`, and wake runs it again. Turning history off calls `clearAll()`. Pausing keeps the items.
+- [ ] **Step 4: Read the paste permission.** On macOS 15.4 and later `accessBehavior` `.alwaysDeny` is `.blocked`, `.ask` and `.default` are `.willAsk`, and `.alwaysAllow` is `.allowed`. Before 15.4 it is `.allowed`. It is read on start, on unlock and when the page opens.
+- [ ] **Step 5: Post the notice** when `check` returns a cleaned link and `alertLinkCleaned` is on: id `linkCleaned`, `.notice`, wings, 3 s, `skip`, `unlessNotchHidden`, no hover block. It shows "Link cleaned" and the number of trackers, never the link.
+- [ ] **Step 6: Check in the harness** with a uniquely named pasteboard and the text `sakina-leak-check-7431`: record it, clean one link, then search the harness's container, its defaults and `/usr/bin/log show --last 5m --process <harness>` for the text. Expected: no match, the link is replaced within 1.3 s, and with both switches off a counter in the harness's fake shows no `changeCount` read for 5 s.
+- [ ] **Step 7: Commit** "Watch the clipboard while it is turned on".
+
+### Task 6: Tools tab and clipboard page
+
+**Files:**
+- Create: `boringNotch/Sakina/Tools/ToolsTabView.swift`, `ToolsPage.swift`, `ToolsNotchState.swift`, `ClipboardPageView.swift`, `boringNotch/Sakina/SideRail.swift`
+- Modify: `boringNotch/enums/generic.swift` (`NotchViews.tools`), `boringNotch/components/Tabs/TabSelectionView.swift`, `boringNotch/ContentView.swift` (one case), `WorshipTabView.swift` and phase 4's tab (use `SideRail`), `Localizable.xcstrings`
+
+**Interfaces:**
+- Produces:
+```swift
+enum ToolsPage: String, CaseIterable, Defaults.Serializable { case clipboard, system, shortcuts }   // "toolsPage"
+struct SideRail<Page: Hashable>: View                      // the existing 32 × 30 rail, shared
+@MainActor @Observable final class ToolsNotchState { var showsClipboard: Bool }   // one per notch
+```
+
+- [ ] **Step 1: Add the tab** (`square.grid.2x2.fill`) after Today, and set every tab to the width from Task 1. Reuse a shared rail if phase 4 already made one.
+- [ ] **Step 2: Build the page states:** both off (three lines and "Turn on"), blocked by macOS, history list, empty list, paused, and cleaning only (last cleaned link, "Undo", "Turn on history"). On `.willAsk` the first page adds its line from the copy table.
+- [ ] **Step 3: Build the list.** Two columns of 34 pt items in `ScrollArea`, one line each: icon or thumbnail, text, app and age, "cleaned". A click copies and shows "Copied" for 1 s. The menu has "Copy original link" (cleaned only) and "Remove". Thumbnails are made once, at 52 × 44 pixels, off the main thread.
+- [ ] **Step 4: Cover it when a hover opens the notch.** `showsClipboard` turns false at every opening and on lock. It turns true when the user clicks the cover, the tab or the side icon. While false the page shows only "Click to show what you copied", and the items are not in the view or in accessibility.
+- [ ] **Step 5: Build and render** ar and en: every state above, 20 items, a 400-letter line, a mixed Arabic and English line, covered. Also Prayer and Today, unchanged. Expected: matches sections 1 and 2, and five tabs clear the camera.
+- [ ] **Step 6: Commit** "Add the Tools tab with the clipboard page".
+
+### Task 7: Settings → Tools and Settings → Alerts, then PR 5a
+
+**Files:**
+- Create: `boringNotch/Sakina/Tools/ToolsSettingsView.swift`, `AlertsSettingsView.swift`
+- Modify: `SettingsView.swift` (two entries after "Worship"), `SettingsNavigation.swift` (`showToolsSettings()`), `Localizable.xcstrings`, README, roadmap
+
+- [ ] **Step 1: Build the Clipboard section** in the mockup's order. "Never record from" lists apps with icon and name, a remove button, and "Add…" with an open panel limited to applications; it saves the bundle identifier. "Clear history now" is disabled when there is nothing to clear.
+- [ ] **Step 2: Build Alerts** with three rows: adhan opens Prayer, dhikr reminder opens Worship, "Cleaned links" is a switch. There is no switch for the adhan here.
+- [ ] **Step 3: Build and render** ar and en. Expected: matches sections 6 and 7 for the rows that exist.
+- [ ] **Step 4: Check the whole part.** Package tests and a Release build. `git diff origin/main -- '*.swift' | grep -nE '^\+.*(URLSession|print\(|NSLog|Logger)'` shows nothing under `Clipboard/` or `Tools/`. The entitlements file has no change.
+- [ ] **Step 5: Describe it in the README:** what is recorded, what is not, and that no app can recognise every password. Commit, and open PR 5a against `main`.
+- [ ] **Step 6: The user's trial:** turn it on, copy from Passwords and from a browser's password extension, paste a cleaned link, hover, clear, quit and reopen (history empty).
+
+### Task 8: System monitor
+
+**Files:**
+- Create: `…/System/SystemSample.swift`, `SystemReader.swift`, `boringNotch/Sakina/Tools/SystemMonitor.swift`, `SystemPageView.swift`
+- Test: `SystemSampleTests.swift`
+
+**Interfaces:**
+- Produces:
+```swift
+public struct CPUTicks: Equatable, Sendable { public var busy, total: UInt64 }
+public struct MemoryUse: Equatable, Sendable { public var used, total: UInt64; public var pressure: MemoryPressure }
+public enum MemoryPressure: Sendable { case normal, warning, critical }        // 1, 2, 4
+public struct NetworkBytes: Equatable, Sendable { public var received, sent: [String: UInt64] }  // by interface
+public struct BatteryUse: Equatable, Sendable { public var percent: Int; public var cycles: Int?; public var isPluggedIn: Bool }
+public struct SystemRates: Equatable, Sendable { public var cpu: Double; public var down, up: Double }   // 0…1, bytes a second
+public enum SystemMath {
+    public static func cpu(from old: CPUTicks, to new: CPUTicks) -> Double
+    public static func rate(from old: [String: UInt64], to new: [String: UInt64], seconds: Double) -> Double
+}
+public struct SystemReader: Sendable { func cpu() -> CPUTicks?; func memory() -> MemoryUse?; func network() -> NetworkBytes?; func battery() -> BatteryUse? }
+@MainActor @Observable final class SystemMonitor { func start(); func stop(); var points: [SystemRates] }   // last 30
+```
+
+- [ ] **Step 1: Write the failing tests.**
+
+```swift
+@Test func cpuIsBusyOverTotal()                            // 30 of 120 new ticks == 0.25
+@Test func noNewTicksIsZeroNotNaN()
+@Test func aCounterThatWentBackIsZero()                    // cpu and rate
+@Test func anInterfaceThatJustAppearedAddsNothing()
+@Test func rateUsesTheRealTimeBetweenSamples()             // 6 MB over 3 s == 2 MB/s
+@Test func theRealReadingsAreSane()                        // used <= total, total == physicalMemory, names start with "en"
+```
+- [ ] **Step 2: Run (FAIL), implement, run (PASS).** CPU per core from `host_processor_info`, summed, with its buffer freed each time. Memory used = internal − purgeable + wired + compressed pages, pressure from `kern.memorystatus_vm_pressure_level`. Network from `NET_RT_IFLIST2`, whose counters are 64-bit, for `en*` only. Battery from the power sources, cycles from `AppleSmartBattery`; no battery gives `nil`.
+- [ ] **Step 3: Build the page.** It samples every 2 s between `onAppear` and `onDisappear`, starts with an empty line, and shows a dash until the second sample. Rates are bytes in the app's language. The battery tile is absent when `nil`, and the other three widen.
+- [ ] **Step 4: Render** ar and en: normal, first second, no battery, critical pressure. Expected: matches section 3. In the harness, `stop()` ends all reads within one interval, and ten opens and closes leave one timer at most.
+- [ ] **Step 5: Commit** "Add the system monitor page".
+
+### Task 9: Keep awake
+
+**Files:**
+- Create: `…/System/KeepAwakeSession.swift`, `boringNotch/Sakina/Tools/KeepAwake.swift`, `KeepAwakeNotices.swift`, `ShortcutsPageView.swift` (its top row)
+- Modify: `ToolsDefaults.swift`, `AlertsSettingsView.swift` (a "Keep awake ended" switch)
+- Test: `KeepAwakeSessionTests.swift`
+
+**Interfaces:**
+- Produces:
+```swift
+public enum KeepAwakeLength: CaseIterable, Sendable { case halfHour, hour, twoHours, untilStopped }
+public struct KeepAwakeSession: Equatable, Sendable {
+    public enum End: Equatable, Sendable { case timeUp, lowBattery }
+    public let length: KeepAwakeLength
+    public let endsAt: Date?
+    public init(length: KeepAwakeLength, startedAt: Date)
+    public static func canStart(batteryPercent: Int?, isPluggedIn: Bool) -> Bool
+    public func end(at now: Date, batteryPercent: Int?, isPluggedIn: Bool) -> End?
+    public func timeLeft(at now: Date) -> TimeInterval?
+}
+@MainActor @Observable final class KeepAwake {
+    static let shared: KeepAwake
+    private(set) var session: KeepAwakeSession?
+    func choose(_ length: KeepAwakeLength)                 // the active length again stops it
+}
+```
+
+- [ ] **Step 1: Write the failing tests.**
+
+```swift
+@Test(arguments: [(KeepAwakeLength.halfHour, 1800.0), (.hour, 3600), (.twoHours, 7200)]) func endsWhenItsTimeIsUp(…)
+@Test func untilStoppedHasNoEnd()
+@Test func endsUnderTwentyPercentWithoutACharger()         // 20 goes on, 19 ends, 19 plugged in goes on
+@Test func cannotStartUnderTwentyPercentWithoutACharger()
+@Test func aMacWithoutABatteryNeverEndsForPower()
+@Test func afterSleepingPastTheEndItIsOver()
+```
+- [ ] **Step 2: Run (FAIL), implement, run (PASS).**
+- [ ] **Step 3: Hold the assertion.** `kIOPMAssertPreventUserIdleDisplaySleep` through `IOPMAssertionCreateWithDescription`, named "Sakina: keep awake", with a timeout equal to the length and the release action. The controller checks the end once at `endsAt`, on wake and on battery events. It keeps no repeating timer; the page redraws the time left once a minute while visible. Nothing is saved.
+- [ ] **Step 4: Post the notices.** While on: id `keepAwake`, `.status`, wings, `untilWithdrawn`, `wait(until: nil)`, cup icon. After `timeUp` or `lowBattery`, and with `alertKeepAwakeEnded` (Bool, true) on: id `keepAwakeEnded`, `.notice`, 3 s, waits 1 minute. Stopping by hand posts nothing.
+- [ ] **Step 5: Build the row** from section 4, with the battery line from the copy table while it is on. Lengths are disabled when `canStart` is false.
+- [ ] **Step 6: Check in the harness** with a 5 second test length: `pmset -g assertions` lists the entry while on and not after, and killing the harness removes it. Render ar and en, on and off.
+- [ ] **Step 7: Commit** "Add keep awake".
+
+### Task 10: Shortcuts
+
+**Files:**
+- Create: `…/Shortcuts/ShortcutTiles.swift`, `boringNotch/Sakina/Tools/ShortcutRunner.swift`, `ShortcutTilesEditor.swift`
+- Modify: `ShortcutsPageView.swift`, `ToolsSettingsView.swift`, `ToolsDefaults.swift` (`shortcutTiles`: `ShortcutTiles`, empty)
+- Test: `ShortcutTilesTests.swift`
+
+**Interfaces:**
+- Produces:
+```swift
+public struct ShortcutTile: Codable, Identifiable, Equatable, Sendable {
+    public enum Action: Codable, Equatable, Sendable { case shortcut(identifier: String), app(bundleIdentifier: String), link(URL) }
+    public let id: UUID
+    public var name: String
+    public let action: Action
+}
+public struct ShortcutTiles: Codable, Equatable, Sendable {                   // at most 8
+    public private(set) var tiles: [ShortcutTile]
+    public mutating func add(_ tile: ShortcutTile) -> Bool
+    public mutating func rename(_ id: UUID, to name: String)                   // blank is ignored
+    public mutating func move(_ id: UUID, by places: Int)
+    public mutating func remove(_ id: UUID)
+    public static func link(from text: String) -> URL?
+}
+public struct SystemShortcut: Equatable, Sendable {
+    public let name, identifier: String
+    public static func list(from output: String) -> [SystemShortcut]           // shortcuts list --show-identifiers
+}
+@MainActor @Observable final class ShortcutRunner {
+    enum State { case ready, running, failed, missing }
+    func run(_ tile: ShortcutTile)
+    func state(of tile: ShortcutTile) -> State
+}
+```
+
+- [ ] **Step 1: Write the failing tests.**
+
+```swift
+@Test func theNinthTileIsRefused()
+@Test func movingStopsAtBothEnds()
+@Test(arguments: [("github.com", "https://github.com"), ("http://a.com/b", "http://a.com/b")]) func acceptsWebLinks(…)
+@Test(arguments: ["", "hello", "file:///etc", "javascript:1", "shortcuts://run-shortcut?name=a"]) func refusesOtherLinks(…)
+@Test func readsNamesThatContainBrackets()                 // "Resize (2x) (8C1F…-…)"
+@Test func readsArabicNamesAndSkipsBrokenLines()
+@Test func survivesSavingAndLoading()
+```
+- [ ] **Step 2: Run (FAIL), implement, run (PASS).**
+- [ ] **Step 3: Build the runner** the way Task 1 settled. Shortcuts run by identifier, off the main thread, with output thrown away. A tile already `running` ignores clicks. A failure is kept until the tile is clicked again. Apps and links open with `NSWorkspace`. The notch closes right after the click.
+- [ ] **Step 4: Build the tiles and the editor.** Real app icons. A tile whose app or shortcut is gone is dimmed with "No longer exists"; that is checked when the page or Settings opens, never on a timer. "Add" opens Settings → Tools with its menu: shortcut (a list with search), app, link.
+- [ ] **Step 5: Check the runner** in the harness with a stand-in executable: one that sleeps 5 s (a second click starts nothing, the main thread stays free), and one that exits 1 (the tile says "Couldn't run"). Render ar and en: empty, eight tiles, a long name, failed, missing. Expected: matches sections 4 and 6.
+- [ ] **Step 6: Commit** "Add one-tap shortcuts".
+
+### Task 11: Battery alerts
+
+**Files:**
+- Create: `…/System/BatteryAlerts.swift`
+- Modify: the power notice that 4a moved into the arbiter, `ToolsDefaults.swift`, `AlertsSettingsView.swift`, `SettingsView.swift` (remove the old switch from Battery)
+- Test: `BatteryAlertsTests.swift`
+
+**Interfaces:**
+- Produces:
+```swift
+public struct BatteryAlerts: Sendable {
+    public enum Alert: Equatable, Sendable { case low(Int), full }
+    public mutating func update(percent: Int, isPluggedIn: Bool) -> Alert?
+}
+public struct PowerAlertSwitches: Equatable, Sendable {
+    public var charger, low, full: Bool                    // true, true, false
+    public init(oldSwitch: Bool?)                          // false turns all three off
+}
+// Defaults: alertCharger, alertLowBattery, alertFullyCharged
+```
+
+- [ ] **Step 1: Write the failing tests.**
+
+```swift
+@Test func warnsOnceAtTwentyAndOnceAtTen()                 // 21, 20, 19, 10, 9 gives low(20) at 20 and low(10) at 10
+@Test func aJumpPastBothWarnsOnce()                        // 25 to 8 gives low(10)
+@Test func theFirstReadingNeverWarns()
+@Test func pluggingInArmsTheWarningsAgain()
+@Test func noLowWarningWhilePluggedIn()
+@Test func fullMeansOneHundredAndPluggedInOnce()           // a charge limit of 80% is not full
+@Test func anOldOffTurnsAllThreeOff()
+@Test func noOldValueUsesTheDefaults()
+```
+- [ ] **Step 2: Run (FAIL), implement, run (PASS).**
+- [ ] **Step 3: Move the switch once,** at launch, when the new keys do not exist: read the stored `showPowerStatusNotifications`, write the three keys. The old key stays, unused, so that going back a version keeps the choice.
+- [ ] **Step 4: Post.** All power alerts share 4a's battery id, so the newest replaces the last. Charger and Low Power Mode follow `alertCharger` and `skip`; low battery waits 1 minute. Update 4a's table test if it reads the old key.
+- [ ] **Step 5: Render** ar and en: charger, low 20, low 10, full, and Settings → Battery without the switch. **Step 6: Commit** "Split the power alerts and warn on low battery".
+
+### Task 12: AirDrop alert
+
+**Files:**
+- Create: `boringNotch/Sakina/Tools/AirDropSent.swift`
+- Modify: `boringNotch/models/SharingStateManager.swift` (`SharingLifecycleDelegate`), `ToolsDefaults.swift` (`alertAirDropSent`: Bool, true), `AlertsSettingsView.swift`
+
+**Interfaces:**
+- Produces:
+```swift
+@MainActor final class AirDropSent {
+    static let shared: AirDropSent
+    func hold(_ delegate: SharingLifecycleDelegate, for service: NSSharingService)
+    func finished(_ delegate: SharingLifecycleDelegate, succeeded: Bool)
+}
+```
+
+- [ ] **Step 1: Keep listening past two seconds.** A sharing service holds its delegate weakly, and upstream lets go of it after 2 s. When the service is AirDrop (same title as `NSSharingService(named: .sendViaAirDrop)`), `hold` keeps the delegate until `didShareItems`, `didFailToShareItems` or one hour. The notch may still close after 2 s as today, and `onFinish` still runs once.
+- [ ] **Step 2: Keep the file open.** Upstream also ends access to the file after those 2 s. For AirDrop, `onEnd` waits for the real end.
+- [ ] **Step 3: Post** on success: id `airDropSent`, `.system`, wings, 3 s, `skip`, "Sent". A failure posts nothing, because macOS shows its own message.
+- [ ] **Step 4: Check with the user's phone:** a small file, a file that takes over 10 s, a declined one, a cancelled one. Expected: "Sent" after the first two only, at the end of the transfer. If macOS reports success for a declined file, or reports before the transfer ends, remove the alert and its row, keep Step 2, and say so in the spec.
+- [ ] **Step 5: Commit** "Say when an AirDrop from the shelf was sent".
+
+### Task 13: Whole-phase check, then PR 5b
+
+- [ ] **Step 1:** Package tests and a Release build. The diff check from Task 7. No change to entitlements.
+- [ ] **Step 2: Alerts together** in the harness: a cleaned link during an adhan is dropped, low battery during an adhan shows and the adhan returns, "Keep awake ended" waits behind a task alert, the cup returns after music stops, and nothing from this phase except power alerts shows while locked.
+- [ ] **Step 3: Cost.** With everything on and the notch closed, sample the harness for 60 s with `top -l 60 -stats pid,cpu,idlew`. Record CPU and idle wake-ups in the PR. Expected: about one wake-up a second more than with everything off.
+- [ ] **Step 4: Render** every page and both Settings pages in ar and en, and compare with the mockup.
+- [ ] **Step 5:** Update the README and roadmap. Open PR 5b against `main`. The user's trial covers shortcuts, keep awake and the AirDrop alert.
