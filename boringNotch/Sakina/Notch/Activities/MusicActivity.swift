@@ -21,6 +21,7 @@ final class MusicActivity: NotchActivityContent {
                 isWanted && (isPlaying || !isPlayerIdle) ? NotchRequest.music(isPlaying: isPlaying) : nil
             }
             .removeDuplicates()
+            .receive(on: DispatchQueue.main)
             .sink { request in
                 MainActor.assumeIsolated {
                     if let request {

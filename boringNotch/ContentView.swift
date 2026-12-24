@@ -40,6 +40,7 @@ struct ContentView: View {
     @Default(.enableGestures) private var allowsGestures
     @Default(.closeGestureEnabled) private var allowsCloseGesture
     @Default(.boringShelf) private var usesShelf
+    @Default(.hideTitleBar) private var hidesTitleBar
 
     // Shared interactive spring for movement/resizing to avoid conflicting animations
     private var animationSpring: Animation? {
@@ -101,7 +102,7 @@ struct ContentView: View {
                         vm.effectiveClosedNotchHeight == 0 ? 10 : 0
                     )
                 
-                let hasStrip = vm.chinHeight > 0
+                let hasStrip = hidesTitleBar && vm.chinHeight > 0
                 mainLayout
                     .frame(height: vm.notchState == .open ? vm.notchSize.height : nil)
                     .onGeometryChange(for: CGFloat.self, of: { hasStrip ? $0.size.width : 0 }) { visibleNotchWidth = $0 }

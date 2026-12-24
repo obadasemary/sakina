@@ -18,6 +18,7 @@ final class FaceActivity: NotchActivityContent {
                 isWanted && !isPlaying && isPlayerIdle
             }
             .removeDuplicates()
+            .receive(on: DispatchQueue.main)
             .sink { isShowing in
                 MainActor.assumeIsolated {
                     if isShowing {

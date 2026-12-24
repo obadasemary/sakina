@@ -58,6 +58,9 @@ class BoringViewModel: NSObject, ObservableObject {
         self.screenUUID = screenUUID
         notchSize = getClosedNotchSize(screenUUID: screenUUID)
         closedNotchSize = notchSize
+        if let screenUUID {
+            hideOnClosed = Defaults[.hideNotchOption] != .never && detector.fullscreenStatus[screenUUID] ?? false
+        }
 
         Publishers.CombineLatest3($dropZoneTargeting, $dragDetectorTargeting, $generalDropTargeting)
             .map { shelf, drag, general in
@@ -204,11 +207,14 @@ class BoringViewModel: NSObject, ObservableObject {
         if SharingStateManager.shared.preventNotchClose, !force {
             return
         }
+        let wasOpen = notchState == .open
         self.notchSize = getClosedNotchSize(screenUUID: self.screenUUID)
         self.closedNotchSize = self.notchSize
         self.notchState = .closed
         self.isBatteryPopoverActive = false
-        self.coordinator.hideSneakPeek()
+        if wasOpen {
+            self.coordinator.hideSneakPeek()
+        }
         self.edgeAutoOpenActive = false
 
         // Set the current view to shelf if it contains files and the user enables openShelfByDefault

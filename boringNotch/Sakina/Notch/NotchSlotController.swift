@@ -78,6 +78,14 @@ final class NotchSlotController {
         apply(.surroundings)
     }
 
+    func changeScreens(_ change: () -> Void) {
+        let wasApplying = isApplying
+        isApplying = true
+        change()
+        isApplying = wasApplying
+        apply(.surroundings)
+    }
+
     func layout(on screen: NotchScreen) -> NotchSlotLayout {
         access(keyPath: \.slot)
         return slot.layout(on: screen)

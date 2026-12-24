@@ -277,8 +277,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         ) { [weak self] _ in
             Task { @MainActor in
                 guard let self = self else { return }
-                self.cleanupWindows(shouldInvert: true)
-                self.adjustWindowPosition(changeAlpha: true)
+                NotchSlotController.shared.changeScreens {
+                    self.cleanupWindows(shouldInvert: true)
+                    self.adjustWindowPosition(changeAlpha: true)
+                }
                 self.setupDragDetectors()
             }
         }
@@ -417,8 +419,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         if screensChanged {
             DispatchQueue.main.async { [weak self] in
-                self?.cleanupWindows()
-                self?.adjustWindowPosition()
+                NotchSlotController.shared.changeScreens {
+                    self?.cleanupWindows()
+                    self?.adjustWindowPosition()
+                }
                 self?.setupDragDetectors()
             }
         }
