@@ -11,7 +11,8 @@ Only the Account Holder of team `KM569NM77P` can do this.
 1. Create the certificate. In Xcode, open Settings > Accounts, choose the personal Apple Account and its team, then Manage Certificates > + > Developer ID Application. Apple limits how many can exist, so do not revoke one to make room.
 2. Export it. In Keychain Access, open login > My Certificates, right-click "Developer ID Application: … (KM569NM77P)", choose Export, and save `~/Desktop/sakina.p12` with a new password.
 3. Create an app-specific password named "Sakina release" at <https://account.apple.com> under Sign-In and Security.
-4. Add the five secrets. Run these in Terminal, not in a chat. The ones without `<` ask for the value.
+4. Check the Sparkle key. It must already be in the login keychain under the account `sakina`. `generate_keys --account sakina -p` prints its public half, which must match `SUPublicEDKey` in `boringNotch/Info.plist`. On another Mac, restore the saved key first with `generate_keys --account sakina -f <file>`. Never generate a new one, because installed copies trust only this key.
+5. Add the five secrets. Run these in Terminal, not in a chat. The ones without `<` ask for the value.
 
 ```bash
 base64 -i ~/Desktop/sakina.p12 | gh secret set BUILD_CERTIFICATE_BASE64 --repo obadasemary/sakina
@@ -23,7 +24,7 @@ SPARKLE_BIN=build/dd/SourcePackages/artifacts/sparkle/Sparkle/bin
 gh secret set SPARKLE_PRIVATE_KEY --repo obadasemary/sakina < ~/Desktop/sparkle.key
 ```
 
-5. Move `sakina.p12`, its password and `sparkle.key` to a password manager, then delete both files from the Desktop. If the Sparkle key is lost, installed copies may no longer accept updates.
+6. Move `sakina.p12`, its password and `sparkle.key` to a password manager, then delete both files from the Desktop. If the Sparkle key is lost, installed copies may no longer accept updates.
 
 ## Each release
 
@@ -40,7 +41,7 @@ Tags must be `vX.Y.Z`. Beta tags are refused, because the app has no beta channe
 
 The build number is chosen automatically. It starts at the number in `.github/build-number` and then goes one past the highest build in the feed. The versions in the Xcode project are for local builds only.
 
-If the build job fails, nothing has been published, so fix it and run it again. If the publish job fails, use "Re-run failed jobs", which continues with the same DMG. Do not re-run the build job after the release page exists, because the new DMG would not match the published one.
+If the build job fails, nothing has been published, so fix it and run it again. If the publish job fails, use "Re-run failed jobs", which continues with the same DMG and never removes a newer version from the feed. Do not re-run the build job after the release page exists, because the new DMG would not match the published one.
 
 ## Building a signed app on this Mac
 

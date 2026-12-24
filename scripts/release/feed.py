@@ -38,6 +38,16 @@ def next_build(feed: Path, floor: int, version: str) -> int:
     return max([floor, *(build_of(item) + 1 for item in published)])
 
 
+def choose(current: Path, new: Path, version: str) -> str:
+    published = items(current)
+    newest_published = max((build_of(item) for item in published), default=0)
+    if newest_published <= max((build_of(item) for item in items(new)), default=0):
+        return "new"
+    if any(item.findtext(f"{SPARKLE}shortVersionString") == version for item in published):
+        return "current"
+    raise ValueError(f"The feed already offers a version newer than {version}")
+
+
 def signature(feed: Path, version: str, build: int, url: str, length: int) -> str:
     newest = max(items(feed), key=build_of, default=None)
     if newest is None:
@@ -80,6 +90,11 @@ def main() -> int:
     build.add_argument("floor", type=int)
     build.add_argument("version")
 
+    choice = commands.add_parser("choose")
+    choice.add_argument("current", type=Path)
+    choice.add_argument("new", type=Path)
+    choice.add_argument("version")
+
     signed = commands.add_parser("signature")
     signed.add_argument("feed", type=Path)
     signed.add_argument("version")
@@ -93,6 +108,8 @@ def main() -> int:
             print(version_from_tag(args.tag))
         elif args.command == "next-build":
             print(next_build(args.feed, args.floor, args.version))
+        elif args.command == "choose":
+            print(choose(args.current, args.new, args.version))
         else:
             print(signature(args.feed, args.version, args.build, args.url, args.length))
     except (ValueError, ET.ParseError, OSError) as error:
