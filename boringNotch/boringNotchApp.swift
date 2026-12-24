@@ -111,6 +111,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 NotchSpaceManager.shared.notchSpace.windows.remove(window)
             }
             windows.removeAll()
+            viewModels.values.forEach(NotchSlotController.shared.detach)
             viewModels.removeAll()
         } else if let window = window {
             window.close()
@@ -119,6 +120,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 NotificationCenter.default.removeObserver(obs)
                 windowScreenDidChangeObserver = nil
             }
+            NotchSlotController.shared.detach(vm)
             self.window = nil
         }
     }
@@ -202,6 +204,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         window.orderFrontRegardless()
         NotchSpaceManager.shared.notchSpace.windows.insert(window)
+        NotchSlotController.shared.attach(viewModel)
 
         // Observe when the window's screen changes so we can update drag detectors
         windowScreenDidChangeObserver = NotificationCenter.default.addObserver(
@@ -428,7 +431,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                     window.close()
                     NotchSpaceManager.shared.notchSpace.windows.remove(window)
                     windows.removeValue(forKey: uuid)
-                    viewModels.removeValue(forKey: uuid)
+                    if let viewModel = viewModels.removeValue(forKey: uuid) {
+                        NotchSlotController.shared.detach(viewModel)
+                    }
                 }
             }
 
