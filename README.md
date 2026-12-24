@@ -32,16 +32,16 @@ The Prayer tab has four pages. Icons on its side switch between them, and the ta
 - **My day** has the regular sunnah prayers, Duha, Witr and any worship you add yourself. It also counts the Quran pages you read today and shows the page you are on.
 - **Adhkar** has the morning, evening and after-prayer adhkar, and your own. It shows one dhikr at a time with its source, and each click counts. The morning adhkar open from Fajr until Asr, and the evening adhkar from Asr.
 - **Tasbeeh** counts a phrase, with a target of 33, 100 or none, and keeps the total of the day.
-- A dhikr reminder can show a short phrase below the notch for 8 seconds, without sound. It is off until you turn it on. Choose how often it comes, from every 15 minutes to every 2 hours, and between which hours. It is skipped while an adhan alert is showing, while the notch is open, while an app is full screen, and while the Mac is asleep or locked.
+- A dhikr reminder can show a short phrase below the notch for 8 seconds, without sound. It is off until you turn it on. Choose how often it comes, from every 15 minutes to every 2 hours, and between which hours. It is skipped while an adhan alert or a system alert (battery, volume or brightness) is showing in the notch, while the notch is open, while an app is full screen, and while the Mac is asleep or locked.
 - In Settings, the Worship page has the reminder, your daily Quran pages and current page, the sunnah prayers, extra worship and your own adhkar.
 - A day runs from Fajr to Fajr, so Isha or Witr marked after midnight counts for the day before. If you have not set a location, the day changes at midnight.
 - Marks and counts are saved on your Mac and are not sent anywhere.
 
 ### Texts and sources
 
-- The adhkar come from Hisn al-Muslim, through [HisnElMuslim](https://github.com/asellam/HisnElMuslim) by Abdellah Sellam (MIT).
+- The adhkar come from Hisn al-Muslim by Sa'id ibn Ali ibn Wahf al-Qahtani, through [HisnElMuslim](https://github.com/asellam/HisnElMuslim) by Abdellah Sellam (MIT).
 - The morning and evening adhkar were compared with a second copy, [Morning-And-Evening-Adhkar-DB](https://github.com/Seen-Arabic/Morning-And-Evening-Adhkar-DB) by Seen Arabic (MIT). That copy does not have 8 of the 14 after-prayer adhkar, so those 8 were not compared.
-- The Quran passages in the adhkar are identical to the text of the [Tanzil Project](https://tanzil.net) (CC BY 3.0). The surah names and page numbers are from Tanzil too.
+- In the adhkar, Ayat al-Kursi and the last three surahs of the Quran are identical to the text of the [Tanzil Project](https://tanzil.net) (CC BY 3.0). The surah names and page numbers are from Tanzil too.
 - The adhkar are shown in the IBM Plex Sans Arabic font (OFL 1.1).
 - The adhkar are in Arabic in both languages of the app. There is no English translation yet, because the ones we found come from sites that do not state their terms of reuse. We will add one when we have permission.
 
