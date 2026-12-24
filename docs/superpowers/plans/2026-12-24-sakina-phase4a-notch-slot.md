@@ -12,9 +12,8 @@
 
 ## Before starting
 
-- The coordinator has given the turn, phase 7's lock screen fix (`fix/lock-screen-leak`) is merged, and this unpushed branch is rebased on `origin/main`.
-- `ScreenLock` exists in `boringNotch/Sakina/LockScreen/`, and the full notch no longer exists while the Mac is locked. If the merged names differ, correct this plan first.
-- Line numbers below are from `ceb1368`. Find the code by name after the rebase.
+- The coordinator has given the turn, phase 7's lock screen fix is merged (PR #5, `c1529e1`), and this unpushed branch is rebased on it. Names below are checked against that commit.
+- `ScreenLock` is in `boringNotch/Sakina/ScreenLock.swift`: `ScreenLock.shared.isLocked`, and `onChange { isLocked in }` for any number of observers. On a lock, `AppDelegate.screenLockChanged` closes every model with `close(force: true)`, then closes all windows, so no notch exists while the Mac is locked.
 
 ## Global Constraints
 
@@ -93,6 +92,7 @@ public struct NotchSlot: Sendable {
 Rules the spec leaves to this plan:
 - "Visible" means shown in any place on any screen. A request that moves from the wings to the header stays visible, so its time runs on.
 - With no screens, `skip` requests end and `wait` requests are kept.
+- `unlessNotchHidden` needs `isNotchHidden` false. `neverInFullScreen` needs both `isNotchHidden` and `isFullScreen` false, as the dhikr line does today.
 - Posting an id again gives a new `shown` event once it is visible, because it may carry a new alert. On `timely` it keeps its place in the queue.
 - A withdrawn request gives no event: its source already knows.
 - `until` ends a request only while it is not visible.
@@ -244,7 +244,7 @@ struct NotchSlotHeader: View { init(vm: BoringViewModel) }
 
 - [ ] **Step 1: Set up the harness and take the "before" pictures.** Copy `pr-harness` from the phase 2 ledger into this plan's ledger folder, point it at this worktree, drop its obsolete patches, and keep its guards (disk floor, one `xcodebuild`, marker string, time limit, windows at -9000). Capture from the window server, in Arabic and English, on a screen with a camera and one without: empty, music playing, music paused, inline song title, title line, face, power, volume in the row, volume inline, adhan, silent alert, late notice, dhikr, dhikr with music, and open with HUD, with adhan, with neither. Save the visible black width and height of each as text.
 - [ ] **Step 2: Build the controller.** `attach` follows the published values of `notchState`, `hideOnClosed` and `screenUUID`, and `FullscreenMediaDetector.shared.fullscreenScreens`, where `"Main"` counts for every screen. Every post, withdraw, screen change, wake (`NSWorkspace.didWakeNotification`) and clock change runs one pass: `update`, then deliver the events, then arm one `Task` for `delayUntilNextChange` on the suspending clock. `awakeTime` is `ProcessInfo.processInfo.systemUptime`. A post made inside `shown()` or `ended(_:)` is applied after the current events are delivered. The slot changes inside `withAnimation(.smooth)`.
-- [ ] **Step 3: Attach the models.** `createBoringNotchWindow` attaches its model; every place that closes a window detaches the model it belonged to. After the lock screen fix, locking therefore leaves no screen, and unlocking brings one back.
+- [ ] **Step 3: Attach the models.** `createBoringNotchWindow` attaches its model; every place that closes a window detaches the model it belonged to. Locking therefore leaves no screen, and unlocking brings one back.
 - [ ] **Step 4: Build the views.** Shared wings take `leading` from the winner, `trailing` from the timer, and the larger width. Content is passed by value into the view, so it does not go blank while it fades out. Wings change with `.transition(.opacity)`.
 - [ ] **Step 5: Check in the harness** with made-up activities, hosting the three views directly:
 ```
@@ -262,7 +262,7 @@ One commit, because the old exceptions refer to each other.
 
 **Files:**
 - Create: the files under `Activities/`, `boringNotch/Sakina/Prayer/AdhanActivity.swift`, `boringNotch/Sakina/Worship/DhikrActivity.swift`
-- Modify: `ContentView.swift`, `BoringViewCoordinator.swift`, `models/BoringViewModel.swift` (`close()`), `components/Notch/BoringHeader.swift`, `Sakina/Prayer/AdhanController.swift`, `AdhanSneakView.swift`, `Sakina/Worship/DhikrReminder.swift`, `DhikrReminderView.swift`, `boringNotchApp.swift` (registration)
+- Modify: `ContentView.swift`, `BoringViewCoordinator.swift`, `models/BoringViewModel.swift` (`close(force:)`), `components/Notch/BoringHeader.swift`, `Sakina/Prayer/AdhanController.swift`, `AdhanSneakView.swift`, `Sakina/Worship/DhikrReminder.swift`, `DhikrReminderView.swift`, `boringNotchApp.swift` (registration)
 
 **Interfaces:**
 - Consumes: Tasks 1 to 3.
@@ -272,10 +272,10 @@ One commit, because the old exceptions refer to each other.
   - `toggleSneakPeek` posts `.hud(inline: Defaults[.inlineHUD], showsInOpenNotch: Defaults[.showOpenNotchHUD], for: duration)` or, for `.music` in the standard style, `.songTitle(for: duration)`; status false withdraws. `sneakPeek` stays as the value the views read. `sneakPeek.show` turns false when the request ends, because the shortcut toggles on it.
   - `toggleExpandingView(.battery)` posts `.power()` when `showPowerStatusNotifications` is on. `expandingView` and its 3 seconds remain only for the inline song title.
   - Delete `setAdhanShowing`, `isAdhanShowing`, `SneakContentType.adhan`, and the sneak peek's own hide task.
-  - `BoringViewModel.close()` calls `hideSneakPeek()`, which withdraws the HUD and the title and nothing else.
+  - `BoringViewModel.close(force:)` calls `hideSneakPeek()`, which withdraws the HUD and the title and nothing else.
 - [ ] **Step 2: Music and face sources.** Music is posted while `musicLiveActivityEnabled && (isPlaying || !isPlayerIdle)`, and again only when `isPlaying` changes. The face is posted while `showNotHumanFace && !isPlaying && isPlayerIdle`. `MusicLiveActivity` becomes two sides: artwork and title, sound bars and artist. Both `matchedGeometryEffect` ids stay, so the artwork still flies into Home.
 - [ ] **Step 3: Prayer alerts.** `updateNotch()` posts `.prayerAlert(isAdhan:)` whenever `queue.current` changes, and withdraws at nil. `AdhanActivity.shown()` calls `alertShown`, and posts again if that turned a silent alert into a late notice; `ended(.expired)` dismisses the alert that was posted. Remove `expiresWithoutSound` and the call to `DhikrReminder.shared.hide()`. The sound code is not touched.
-- [ ] **Step 4: Dhikr.** `show()` picks a phrase and posts `.dhikr()`; `shown()` records it with `didShow`; `ended` clears it. Remove `hideTask`, the adhan check, and `DhikrReminderView.Row` with its room rules. Sleep and turning the reminder off withdraw it.
+- [ ] **Step 4: Dhikr.** `show()` picks a phrase and posts `.dhikr()`; `shown()` records it with `didShow`; `ended` clears it. Remove `hideTask`, the adhan check, both uses of `ScreenLock` (a locked Mac has no screen, so the slot skips the request), and `DhikrReminderView.Row` with its room rules. Sleep and turning the reminder off withdraw it.
 - [ ] **Step 5: Views.** `NotchLayout` keeps the hello animation, the open header and the open pages; the closed branch is `NotchSlotWings` and `NotchSlotRow`. `BoringHeader` shows `NotchSlotHeader` when `layout(for: vm).header` is set, else its buttons. `handleHover` asks `blocksHoverOpen` in both of its checks. Delete `computedChinWidth`: the strip below a short notch takes the measured width of the visible notch.
 - [ ] **Step 6: Search for leftovers.** This finds nothing:
 ```bash
