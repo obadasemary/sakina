@@ -7,14 +7,14 @@ struct AdhkarView: View {
     @State private var scrollableStep: DhikrStep.ID?
 
     private let services: WorshipServices
-    private let choice: AdhkarSetChoice
+    private let notchState: WorshipNotchState
     private let onScrollAreaHover: (Bool) -> Void
 
-    init(services: WorshipServices, choice: AdhkarSetChoice, onScrollAreaHover: @escaping (Bool) -> Void) {
+    init(services: WorshipServices, notchState: WorshipNotchState, onScrollAreaHover: @escaping (Bool) -> Void) {
         self.services = services
-        self.choice = choice
+        self.notchState = notchState
         self.onScrollAreaHover = onScrollAreaHover
-        _model = State(initialValue: AdhkarViewModel(services: services, choice: choice))
+        _model = State(initialValue: AdhkarViewModel(services: services, notchState: notchState))
     }
 
     var body: some View {
@@ -65,7 +65,7 @@ struct AdhkarView: View {
             }
         }
         .onScrollAreaHover(whileScrollable: step != nil && step?.id == scrollableStep, onScrollAreaHover)
-        .onChange(of: choice.openings) {
+        .onChange(of: notchState.openings) {
             isChoosingSet = false
             model.open()
         }
@@ -93,7 +93,7 @@ struct AdhkarView: View {
 
     @ViewBuilder
     private func navigation(_ session: AdhkarSession) -> some View {
-        Text(progress(session.index + 1, of: session.stepCount))
+        Text(services.timeText.progress(session.index + 1, of: session.stepCount))
             .font(.system(size: 11))
             .monospacedDigit()
             .foregroundStyle(Color.prayerSecondary)
@@ -123,7 +123,7 @@ struct AdhkarView: View {
             Color.clear
                 .accessibilityElement()
                 .accessibilityLabel(step.text)
-                .accessibilityValue(progress(count, of: step.count))
+                .accessibilityValue(services.timeText.progress(count, of: step.count))
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction(.default, model.count)
                 .overlay {
@@ -148,17 +148,12 @@ struct AdhkarView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Count")
-            .accessibilityValue(progress(count, of: step.count))
+            .accessibilityValue(services.timeText.progress(count, of: step.count))
         }
     }
 
     private func source(of step: DhikrStep) -> String? {
-        step.source.map { services.timeText.digits(in: CityCatalog.language.hasPrefix("ar") ? $0.ar : $0.en) }
-    }
-
-    private func progress(_ value: Int, of total: Int) -> String {
-        let text = services.timeText
-        return String(localized: "\(text.number(value)) of \(text.number(total))")
+        step.source.map { services.timeText.digits(in: $0.text(in: CityCatalog.language)) }
     }
 }
 

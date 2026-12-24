@@ -215,8 +215,7 @@ private struct MyDaySettingsSection: View {
     }
 
     private var surah: String {
-        let name = QuranPages.surah(onPage: currentPage).name
-        return CityCatalog.language.hasPrefix("ar") ? name.ar : name.en
+        QuranPages.surah(onPage: currentPage).name.text(in: CityCatalog.language)
     }
 }
 
@@ -253,7 +252,7 @@ private struct MyAdhkarSettingsSection: View {
                         RowButton(title: "Move down", icon: "chevron.down") { services.moveDhikr(dhikr.id, by: 1) }
                             .disabled(index == adhkar.count - 1)
                     }
-                    .accessibilityValue(place(index + 1, of: adhkar.count))
+                    .accessibilityValue(services.timeText.progress(index + 1, of: adhkar.count))
                     RowButton(title: "Edit", icon: "pencil") { edit(.dhikr(dhikr)) }
                     RowButton(title: "Remove", icon: "trash") { remove(dhikr) }
                 }
@@ -264,11 +263,6 @@ private struct MyAdhkarSettingsSection: View {
         } header: {
             Text("Adhkar")
         }
-    }
-
-    private func place(_ position: Int, of total: Int) -> String {
-        let text = services.timeText
-        return String(localized: "\(text.number(position)) of \(text.number(total))")
     }
 }
 

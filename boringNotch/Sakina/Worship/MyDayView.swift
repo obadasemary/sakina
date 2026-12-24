@@ -174,8 +174,7 @@ private struct QuranRow: View {
     }
 
     private var place: String {
-        let name = QuranPages.surah(onPage: progress.currentPage).name
-        let surah = CityCatalog.language.hasPrefix("ar") ? name.ar : name.en
+        let surah = QuranPages.surah(onPage: progress.currentPage).name.text(in: CityCatalog.language)
         return String(localized: "p. \(text.number(progress.currentPage)) · \(surah)")
     }
 

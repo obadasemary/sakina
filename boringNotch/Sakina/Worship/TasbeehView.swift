@@ -99,7 +99,7 @@ struct TasbeehView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(phrase)
+        .accessibilityLabel("Count \(phrase)")
         .accessibilityValue(spokenCount(tasbeeh))
     }
 
@@ -141,9 +141,10 @@ struct TasbeehView: View {
     }
 
     private func spokenCount(_ tasbeeh: Tasbeeh) -> String {
-        let count = services.timeText.number(tasbeeh.count)
-        guard tasbeeh.target.rawValue > 0 else { return count }
-        return String(localized: "\(count) of \(services.timeText.number(tasbeeh.target.rawValue))")
+        let target = tasbeeh.target.rawValue
+        return target > 0
+            ? services.timeText.progress(tasbeeh.count, of: target)
+            : services.timeText.number(tasbeeh.count)
     }
 
     private func title(of target: TasbeehTarget) -> String {

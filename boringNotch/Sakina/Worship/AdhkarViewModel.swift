@@ -1,30 +1,5 @@
 import Observation
 import SakinaKit
-import SwiftUI
-
-@MainActor
-@Observable
-final class AdhkarSetChoice {
-    struct Scope: ViewModifier {
-        let notchState: NotchState
-
-        @State private var choice = AdhkarSetChoice()
-
-        func body(content: Content) -> some View {
-            content
-                .environment(choice)
-                .onChange(of: notchState) {
-                    switch notchState {
-                    case .closed: choice.set = nil
-                    case .open: choice.openings += 1
-                    }
-                }
-        }
-    }
-
-    var set: AdhkarSetID?
-    private(set) var openings = 0
-}
 
 @MainActor
 @Observable
@@ -35,13 +10,13 @@ final class AdhkarViewModel {
     private var reading = AdhkarReading()
 
     @ObservationIgnored private let services: WorshipServices
-    @ObservationIgnored private let choice: AdhkarSetChoice
+    @ObservationIgnored private let notchState: WorshipNotchState
     @ObservationIgnored private var pause: Task<Void, Never>?
 
-    init(services: WorshipServices, choice: AdhkarSetChoice) {
+    init(services: WorshipServices, notchState: WorshipNotchState) {
         self.services = services
-        self.choice = choice
-        set = Self.openingSet(services: services, choice: choice)
+        self.notchState = notchState
+        set = Self.openingSet(services: services, notchState: notchState)
     }
 
     var session: AdhkarSession {
@@ -57,11 +32,11 @@ final class AdhkarViewModel {
     }
 
     func open() {
-        show(Self.openingSet(services: services, choice: choice))
+        show(Self.openingSet(services: services, notchState: notchState))
     }
 
     func choose(_ set: AdhkarSetID) {
-        choice.set = set
+        notchState.chosenAdhkarSet = set
         show(set)
     }
 
@@ -92,8 +67,8 @@ final class AdhkarViewModel {
         reading.startAgain(at: place, in: services.store)
     }
 
-    private static func openingSet(services: WorshipServices, choice: AdhkarSetChoice) -> AdhkarSetID {
-        choice.set ?? services.clock.openingSet(at: services.currentDate())
+    private static func openingSet(services: WorshipServices, notchState: WorshipNotchState) -> AdhkarSetID {
+        notchState.chosenAdhkarSet ?? services.clock.openingSet(at: services.currentDate())
     }
 
     private func show(_ newSet: AdhkarSetID) {
