@@ -19,7 +19,7 @@ The times were compared with official timetables for selected cities in Egypt, S
 - Kuwait has not been checked against an official timetable.
 - Egypt was checked for Cairo and Aswan only, Qatar for Doha only, Jordan for Amman only, and Algeria for Algiers and Adrar only.
 - In Al Ain, sunrise can be shown 2 minutes late. Sakina calculates for the place where you are, while an official table can cover a whole region, so times away from the main cities can differ by several minutes. In Qatar the difference from the Doha table reaches 5 minutes in the far west.
-- In Dubai and Al Ain, Maghrib can be shown 1 minute early.
+- In Dubai, Maghrib was 1 minute early on 4 of the 13 days compared.
 - In Saudi Arabia, 6 of the 6,570 days checked (18 cities, all of 2027) have a prayer shown 2 minutes early.
 - Countries without a method of their own use Muslim World League, which has not been checked against their official times.
 - Above about 48°N, summer Fajr and Isha are estimates.
@@ -48,6 +48,8 @@ The Prayer tab has four pages. Icons on its side switch between them, and the ta
 ## Languages
 
 Arabic is in progress. The prayer and worship screens are in English and Arabic, but many screens inherited from Boring Notch are not translated yet.
+
+If Sakina is in Arabic but your Mac is not, the Settings window stays left to right. The notch itself is right to left.
 
 ## Roadmap
 
