@@ -36,25 +36,77 @@ Each leaves a working app. While only one page exists the side icons are hidden.
 
 ## Exact copy
 
+The mockup's Arabic is colloquial, and the released app is formal, so its buttons and labels change as follows. `/` separates strings that are stored apart. Counts use plural variations in the catalog. Adhan and dhikr reminder reuse their existing strings.
+
 | English | Arabic |
 |---|---|
-| Tools / Clipboard / System / Shortcuts | الأدوات / الحافظة / الجهاز / الاختصارات |
+| Tools | الأدوات |
+| Clipboard | الحافظة |
+| System | الجهاز |
+| Shortcuts | الاختصارات |
+| Clipboard history | سجل الحافظة |
 | Kept in this Mac's memory only, gone when Sakina quits | تُحفظ في ذاكرة هذا الماك فقط، وتُمحى عند إغلاق سكينة |
 | Skips passwords that their apps mark as private | تتجاوز كلمات المرور التي تعلّمها تطبيقاتها بأنها خاصة |
 | Removes tracking from links, with no internet use | تزيل التتبع من الروابط دون استخدام الإنترنت |
+| Turn on | تشغيل |
+| Turn on history | تشغيل السجل |
 | macOS will ask before Sakina reads what you copy. Choose Always Allow. | سيسألك macOS قبل أن تقرأ سكينة ما تنسخه. اختر السماح دائمًا. |
 | macOS is blocking Sakina from reading what you copy. | يمنع macOS سكينة من قراءة ما تنسخه. |
+| Open System Settings | فتح إعدادات النظام |
 | Click to show what you copied | اضغط لعرض ما نسخته |
-| Link cleaned / Copy original link / Undo | تم تنظيف الرابط / نسخ الرابط الأصلي / تراجع |
-| Mac stays awake / Keep awake ended | الماك مستيقظ / انتهى منع النوم |
+| %@ items, in memory only | %@ عناصر، في الذاكرة فقط |
+| Nothing copied yet | لم تنسخ شيئًا بعد |
+| Paused. New copies aren't recorded. | متوقف مؤقتًا. لا يُسجَّل ما تنسخه الآن. |
+| Pause / Resume | إيقاف مؤقت / استئناف |
+| Clear all | مسح الكل |
+| Copied | تم النسخ |
+| Image %@ × %@ | صورة %@ × %@ |
+| cleaned | منظّف |
+| Copy original link | نسخ الرابط الأصلي |
+| Remove | حذف |
+| Undo | تراجع |
+| Link cleaned | تم تنظيف الرابط |
+| %@ trackers | %@ متتبعات |
+| CPU / Memory / Network / Battery | المعالج / الذاكرة / الشبكة / البطارية |
+| %@ of %@ | %@ من %@ |
+| Pressure: normal / high / critical | الضغط: عادي / مرتفع / حرج |
+| %@ cycles | %@ دورة |
+| Plugged in / On battery | موصول بالشاحن / على البطارية |
+| Keep awake | منع النوم |
+| Mac stays awake | الماك مستيقظ |
+| %@ left | متبقٍ %@ |
+| 30 min / 1 h / 2 h / Until I stop it | ٣٠ دقيقة / ساعة / ساعتان / حتى أوقفه |
 | The screen stays on too, which uses more battery. | تبقى الشاشة مضاءة أيضًا، وهذا يستهلك البطارية. |
-| Couldn't run / No longer exists | تعذّر التشغيل / لم يعد موجودًا |
-| No app can recognise every password. | لا يستطيع أي تطبيق التعرف على كل كلمات المرور. |
+| Battery is under 20% | البطارية أقل من ٢٠٪ |
+| Keep awake ended | انتهى منع النوم |
+| Add | إضافة |
+| Add shortcut | إضافة اختصار |
+| Shortcut / App / Link | اختصار / تطبيق / رابط |
+| Couldn't run | تعذّر التشغيل |
+| No longer exists | لم يعد موجودًا |
+| Clean links | تنظيف الروابط |
+| Replaces the copied link with one without utm, fbclid and similar. | تستبدل الرابط المنسوخ بنسخة دون utm وfbclid وما يشبههما. |
+| Remember for | مدة الحفظ |
+| 1 hour / 1 day / Until Sakina quits | ساعة / يوم / حتى إغلاق سكينة |
+| Never record from | لا تسجّل من |
+| Skip what looks secret | تجاوز ما يبدو سريًا |
+| Card numbers and secret keys. No app can recognise every password. | أرقام البطاقات والمفاتيح السرية. لا يستطيع أي تطبيق التعرف على كل كلمات المرور. |
+| Clear history now | مسح السجل الآن |
+| Alerts | التنبيهات |
+| Each prayer has its own setting. | لكل صلاة إعدادها. |
+| Charger | الشاحن |
+| Connected or disconnected, and Low Power Mode. | عند التوصيل أو الفصل، ونمط الطاقة المنخفضة. |
+| Low battery | البطارية منخفضة |
+| At 20% and 10%. | عند ٢٠٪ و١٠٪. |
+| Fully charged | اكتمل الشحن |
+| When a file from the shelf finishes sending. | عند انتهاء إرسال ملف من الرف. |
+| Sent | تم الإرسال |
+| Cleaned links | الروابط المنظّفة |
 
 ## Review Focus
 
 1. **A signed link**, such as a private download with `X-Amz-Signature`. Removing any parameter breaks it, so it is left alone. Pinned in Task 2.
-2. **Copy in a password app, then switch away within the same second.** Still not recorded. Pinned in Tasks 3 and 5.
+2. **Copy in a password app, then switch away within the same second.** Still not recorded. Pinned in Task 3.
 3. **Copying a file in Finder.** The clipboard also carries its name as text. Nothing is recorded. Pinned in Task 3.
 4. **The Mac sleeps past the end of keep awake.** On wake it is off, and the end is announced once. Pinned in Task 9.
 5. **A shortcut that runs for minutes.** A second click does not start it again, and the notch stays usable. Pinned in Task 10.
@@ -64,7 +116,7 @@ Each leaves a working app. While only one page exists the side icons are hidden.
 | File | Responsibility |
 |---|---|
 | `Packages/SakinaKit/Sources/SakinaKit/Clipboard/LinkCleaner.swift` | Which parameters go, and nothing else |
-| `…/Clipboard/ClipboardFilter.swift`, `SecretDetector.swift`, `HTMLText.swift` | What may be read and recorded |
+| `…/Clipboard/ClipboardFilter.swift`, `FrontApps.swift`, `SecretDetector.swift`, `HTMLText.swift` | What may be read and recorded |
 | `…/Clipboard/ClipboardHistory.swift` | Limits, order, expiry |
 | `…/Clipboard/ClipboardRecorder.swift` | One check, from change to outcome, and copying back |
 | `…/System/SystemSample.swift`, `SystemReader.swift` | Monitor arithmetic, kernel readings |
@@ -76,7 +128,7 @@ Each leaves a working app. While only one page exists the side icons are hidden.
 
 ### Task 1: Settle the open questions, with the user
 
-The user is asked for ten minutes first, because this uses their clipboard and one test shortcut. Nothing they copied themselves is read: they are told that the clipboard will be overwritten.
+The user is asked for fifteen minutes first, because this uses their clipboard and one test shortcut. Nothing they copied themselves is read: they are told that the clipboard will be overwritten.
 
 **Files:**
 - Modify: the spec (a new section, "Checked before building"), and this plan where a finding changes it
@@ -86,9 +138,11 @@ The user is asked for ten minutes first, because this uses their clipboard and o
 
 - [ ] **Step 1: Shortcut run.** The user makes a shortcut named "Sakina Test" with one Text action. A throwaway app, sandboxed and signed with the hardened runtime (`codesign -o runtime`), opened with `open`, runs `/usr/bin/shortcuts run <identifier>` and `/usr/bin/shortcuts list --show-identifiers`, and opens an app and a web link with `NSWorkspace`. Expected: exit code 0, and no dialog. If `run` fails, Task 10 uses the XPC helper; if that fails too, `shortcuts://run-shortcut?name=`.
 - [ ] **Step 2: Browser types.** On a local test page the user copies, in Safari, Chrome and Firefox: the address bar, a link's address, and an image. A script records type names, and content only when it equals the test page's own link. Expected: a table in the spec. Correct `allowedLinkTypes` and the text-or-image rule in Task 3 if it disagrees.
-- [ ] **Step 3: Per-site rules.** For five public links each of YouTube, Spotify, Instagram and X, open the link with and without the parameters. Expected: the same page. A rule that fails is removed from Task 2.
-- [ ] **Step 4: Tab width.** Render the header off screen with five tabs, in both languages, for the narrowest notched screen. Record the largest width that fits. Expected: 34 pt or more. If less, stop and ask the coordinator, because phase 6 adds a tab too.
-- [ ] **Step 5: Remove** the throwaway app and its container. Commit "Record what was checked before phase 5".
+- [ ] **Step 3: Password apps.** With a dummy entry the user makes, copy its password from Passwords, from the Passwords menu bar item, from Safari's AutoFill settings, from Bitwarden, and from a browser's password extension. Record type names and the app in front, never content. Expected: a table in the spec saying which are caught by a marker, which only by the app in front, and which by neither. If Passwords is caught by neither, stop and tell the user before any clipboard code. `com.apple.Passwords`, `com.apple.keychainaccess` and `com.bitwarden.desktop` were read from the installed apps. The two 1Password identifiers are from memory, because it is not installed here: confirm them from its own documentation or leave them out, since its marker already covers it.
+- [ ] **Step 4: The paste permission.** `defaults write <throwaway id> EnablePasteboardPrivacyDeveloperPreview -bool yes` made a test app report `.default` on macOS 26.7.3, so the "ask" state can be tried here. With the user answering the dialogs, find whether reading type names or `org.nspasteboard.source` asks, and what a read returns after "Don't Allow". If type names ask, the first-time page must say so before "Turn on". Never set this key for Sakina itself or globally.
+- [ ] **Step 5: Per-site rules.** For five public links each of YouTube, Spotify, Instagram and X, open the link with and without the parameters. Expected: the same page. A rule that fails is removed from Task 2.
+- [ ] **Step 6: Tab width.** Render the header off screen with five tabs, in both languages, for the narrowest notched screen. Record the largest width that fits. Expected: 34 pt or more. If less, stop and ask the coordinator, because phase 6 adds a tab too.
+- [ ] **Step 7: Remove** the throwaway app and its container and defaults. Commit "Record what was checked before phase 5".
 
 ### Task 2: Link cleaning
 
@@ -105,6 +159,7 @@ public struct CleanedLink: Equatable, Sendable {
     public let removedCount: Int
 }
 public enum LinkCleaner {
+    public static let trackingNames: [String]
     public static func isLink(_ text: String) -> Bool          // the whole trimmed text is one http(s) link
     public static func clean(_ text: String) -> CleanedLink?   // nil: not a link, or nothing to remove
 }
@@ -145,8 +200,8 @@ func removesEveryListedName(name: String)
 ### Task 3: What may be recorded
 
 **Files:**
-- Create: `…/Clipboard/ClipboardFilter.swift`, `SecretDetector.swift`, `HTMLText.swift`
-- Test: `ClipboardFilterTests.swift`, `SecretDetectorTests.swift`
+- Create: `…/Clipboard/ClipboardFilter.swift`, `FrontApps.swift`, `SecretDetector.swift`, `HTMLText.swift`
+- Test: `FrontAppsTests.swift`, `ClipboardFilterTests.swift`, `SecretDetectorTests.swift`
 
 **Interfaces:**
 - Produces:
@@ -164,15 +219,20 @@ public enum ClipboardContent: Equatable, Sendable {
     case link(String, title: String?)
     case image(Data, typeName: String)                     // public.png or public.tiff
 }
-@MainActor public struct ClipboardFilter {
+public struct ClipboardFilter: Equatable, Sendable {
     public var neverRecord: Set<String>                    // bundle identifiers
     public var skipsSecrets: Bool
     public static let defaultNeverRecord: Set<String>      // com.apple.Passwords, com.apple.keychainaccess,
                                                            // com.1password.1password, com.agilebits.onepassword7, com.bitwarden.desktop
-    public func content(of clipboard: any ClipboardAccess, appsInFront: Set<String>) -> ClipboardContent?
-    public func canReplaceLink(on clipboard: any ClipboardAccess) -> Bool
+    @MainActor public func content(of clipboard: any ClipboardAccess, appsInFront: Set<String>) -> ClipboardContent?
+    @MainActor public func canReplaceLink(on clipboard: any ClipboardAccess) -> Bool
 }
 public enum SecretDetector { public static func looksSecret(_ text: String) -> Bool }
+public struct FrontApps: Equatable, Sendable {            // which apps were in front between two checks
+    public init(current: String?)
+    public mutating func activated(_ bundleIdentifier: String?)
+    public mutating func takeSinceLastCheck() -> Set<String>      // the current app stays for the next one
+}
 enum HTMLText { static func visibleText(in html: String) -> String? }   // nil when it holds an image
 ```
 
@@ -185,6 +245,8 @@ enum HTMLText { static func visibleText(in html: String) -> String? }   // nil w
     "com.apple.is-remote-clipboard", "public.file-url"])
 func aMarkedCopyIsNeverRead(marker: String)                // content == nil, clipboard.reads.isEmpty
 @Test func aCopyWhileAPasswordAppWasInFrontIsNeverRead()   // reads.isEmpty
+@Test func anAppLeftWithinTheSameSecondStillCounts()       // Passwords, then Safari: both are in the set
+@Test func theAppInFrontCountsInEveryCheck()
 @Test func aCopyWhoseSourceIsAPasswordAppIsNotRecorded()   // reads == ["org.nspasteboard.source"]
 @Test func plainTextIsRecordedWithoutItsFormatting()       // rtf + text gives .text
 @Test func aWholeLinkIsALinkAndKeepsItsTitle()
@@ -303,7 +365,7 @@ extension Defaults.Keys {
 ```
 
 - [ ] **Step 1: Build the timer.** `DispatchSource`, every 1 s with 300 ms leeway. It exists only while a switch is on, access is not `.blocked`, and the Mac is not paused, asleep or locked. Every start calls `skipCurrentCopy()`.
-- [ ] **Step 2: Track the apps in front.** `didActivateApplicationNotification` adds to a set, and each check takes the set and leaves the current app in it.
+- [ ] **Step 2: Track the apps in front.** `didActivateApplicationNotification` feeds `FrontApps.activated`, and each check passes `takeSinceLastCheck()`.
 - [ ] **Step 3: Expire without the check.** One task sleeps until `nextExpiry`, and wake runs it again. Turning history off calls `clearAll()`. Pausing keeps the items.
 - [ ] **Step 4: Read the paste permission.** On macOS 15.4 and later `accessBehavior` `.alwaysDeny` is `.blocked`, `.ask` and `.default` are `.willAsk`, and `.alwaysAllow` is `.allowed`. Before 15.4 it is `.allowed`. It is read on start, on unlock and when the page opens.
 - [ ] **Step 5: Post the notice** when `check` returns a cleaned link and `alertLinkCleaned` is on: id `linkCleaned`, `.notice`, wings, 3 s, `skip`, `unlessNotchHidden`, no hover block. It shows "Link cleaned" and the number of trackers, never the link.
@@ -314,7 +376,7 @@ extension Defaults.Keys {
 
 **Files:**
 - Create: `boringNotch/Sakina/Tools/ToolsTabView.swift`, `ToolsPage.swift`, `ToolsNotchState.swift`, `ClipboardPageView.swift`, `boringNotch/Sakina/SideRail.swift`
-- Modify: `boringNotch/enums/generic.swift` (`NotchViews.tools`), `boringNotch/components/Tabs/TabSelectionView.swift`, `boringNotch/ContentView.swift` (one case), `WorshipTabView.swift` and phase 4's tab (use `SideRail`), `Localizable.xcstrings`
+- Modify: `boringNotch/enums/generic.swift` (`NotchViews.tools`), `boringNotch/components/Tabs/TabSelectionView.swift`, `TabButton.swift` (the width), `boringNotch/ContentView.swift` (one case), `WorshipTabView.swift` and phase 4's tab (use `SideRail`), `Localizable.xcstrings`
 
 **Interfaces:**
 - Produces:
@@ -341,8 +403,9 @@ struct SideRail<Page: Hashable>: View                      // the existing 32 ×
 - [ ] **Step 2: Build Alerts** with three rows: adhan opens Prayer, dhikr reminder opens Worship, "Cleaned links" is a switch. There is no switch for the adhan here.
 - [ ] **Step 3: Build and render** ar and en. Expected: matches sections 6 and 7 for the rows that exist.
 - [ ] **Step 4: Check the whole part.** Package tests and a Release build. `git diff origin/main -- '*.swift' | grep -nE '^\+.*(URLSession|print\(|NSLog|Logger)'` shows nothing under `Clipboard/` or `Tools/`. The entitlements file has no change.
-- [ ] **Step 5: Describe it in the README:** what is recorded, what is not, and that no app can recognise every password. Commit, and open PR 5a against `main`.
-- [ ] **Step 6: The user's trial:** turn it on, copy from Passwords and from a browser's password extension, paste a cleaned link, hover, clear, quit and reopen (history empty).
+- [ ] **Step 5: Measure the cost.** Run the harness for 60 s with both switches off, then on, notch closed, with `top -l 60 -stats pid,cpu,idlew`. Expected: about one more wake-up a second and no visible CPU. Put both numbers in the PR.
+- [ ] **Step 6: Describe it in the README:** what is recorded, what is not, and that no app can recognise every password. Commit, and open PR 5a against `main`.
+- [ ] **Step 7: The user's trial:** turn it on, copy from Passwords and from a browser's password extension, paste a cleaned link, hover, clear, quit and reopen (history empty).
 
 ### Task 8: System monitor
 
@@ -520,7 +583,7 @@ public struct PowerAlertSwitches: Equatable, Sendable {
 
 **Files:**
 - Create: `boringNotch/Sakina/Tools/AirDropSent.swift`
-- Modify: `boringNotch/models/SharingStateManager.swift` (`SharingLifecycleDelegate`), `ToolsDefaults.swift` (`alertAirDropSent`: Bool, true), `AlertsSettingsView.swift`
+- Modify: `boringNotch/models/SharingStateManager.swift` (`SharingLifecycleDelegate`), `QuickShareService.swift` and `ShelfItemViewModel.swift` (where the delegates are made), `ToolsDefaults.swift` (`alertAirDropSent`: Bool, true), `AlertsSettingsView.swift`
 
 **Interfaces:**
 - Produces:
@@ -542,6 +605,6 @@ public struct PowerAlertSwitches: Equatable, Sendable {
 
 - [ ] **Step 1:** Package tests and a Release build. The diff check from Task 7. No change to entitlements.
 - [ ] **Step 2: Alerts together** in the harness: a cleaned link during an adhan is dropped, low battery during an adhan shows and the adhan returns, "Keep awake ended" waits behind a task alert, the cup returns after music stops, and nothing from this phase except power alerts shows while locked.
-- [ ] **Step 3: Cost.** With everything on and the notch closed, sample the harness for 60 s with `top -l 60 -stats pid,cpu,idlew`. Record CPU and idle wake-ups in the PR. Expected: about one wake-up a second more than with everything off.
+- [ ] **Step 3: Cost.** Repeat Task 7's measurement with keep awake on as well. Expected: no more wake-ups than in 5a.
 - [ ] **Step 4: Render** every page and both Settings pages in ar and en, and compare with the mockup.
 - [ ] **Step 5:** Update the README and roadmap. Open PR 5b against `main`. The user's trial covers shortcuts, keep awake and the AirDrop alert.

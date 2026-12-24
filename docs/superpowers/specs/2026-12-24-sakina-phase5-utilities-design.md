@@ -288,7 +288,8 @@ the Shortcuts app forward.
 - The clipboard page stays covered until a click when the notch opens on it.
 - Affiliate codes, such as Amazon's `tag`, stay: they pay someone and removing
   them is not tracking protection.
-- Keep awake stops under 20% on battery.
+- Keep awake stops under 20% on battery, and does not start there.
+- "Fully charged" means 100%, so it never shows on a Mac with a charge limit.
 - Low battery at 20% and 10% is on by default, although macOS has its own.
 
 ## Left to the builder
