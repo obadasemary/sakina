@@ -36,7 +36,7 @@ struct AdhkarView: View {
                 } else if isFinished {
                     PageMessage(
                         icon: "checkmark.circle.fill",
-                        title: model.set == .afterPrayer ? "Done for this prayer" : "Done for today",
+                        title: model.startsAgainAtNextPrayer ? "Done for this prayer" : "Done for today",
                         button: "Start again",
                         action: model.startAgain
                     )
@@ -127,7 +127,7 @@ struct AdhkarView: View {
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction(.default, model.count)
                 .overlay {
-                    DhikrText(step: step, count: model.count) { scrolls in
+                    DhikrText(step: step, source: source(of: step), count: model.count) { scrolls in
                         if scrolls {
                             scrollableStep = step.id
                         } else if scrollableStep == step.id {
@@ -152,6 +152,10 @@ struct AdhkarView: View {
         }
     }
 
+    private func source(of step: DhikrStep) -> String? {
+        step.source.map { services.timeText.digits(in: CityCatalog.language.hasPrefix("ar") ? $0.ar : $0.en) }
+    }
+
     private func progress(_ value: Int, of total: Int) -> String {
         let text = services.timeText
         return String(localized: "\(text.number(value)) of \(text.number(total))")
@@ -160,29 +164,38 @@ struct AdhkarView: View {
 
 private struct DhikrText: View, Equatable {
     let step: DhikrStep
+    let source: String?
     let count: () -> Void
     let onOverflowChange: (Bool) -> Void
 
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.step == rhs.step
+        lhs.step == rhs.step && lhs.source == rhs.source
     }
 
     var body: some View {
         ViewThatFits(in: .vertical) {
             ForEach([8, 4, 0], id: \.self) { lineSpacing in
-                aboveSource {
-                    text(lineSpacing: lineSpacing)
-                    Spacer(minLength: 0)
-                        .frame(maxHeight: 3)
-                }
+                whole(size: size, lineSpacing: lineSpacing)
             }
+            whole(size: size - 1, lineSpacing: 0)
             aboveSource {
                 ScrollArea(scrollsByDragging: true, onOverflowChange: onOverflowChange) {
-                    text(lineSpacing: 4)
-                        .padding(.vertical, 2)
+                    text(size: size, lineSpacing: 3)
                 }
                 .id(step.id)
             }
+        }
+    }
+
+    private var size: CGFloat {
+        step.isLong ? 15 : 19
+    }
+
+    private func whole(size: CGFloat, lineSpacing: CGFloat) -> some View {
+        aboveSource {
+            text(size: size, lineSpacing: lineSpacing)
+            Spacer(minLength: 0)
+                .frame(maxHeight: 3)
         }
     }
 
@@ -190,8 +203,8 @@ private struct DhikrText: View, Equatable {
         VStack(spacing: 0) {
             text()
                 .accessibilityHidden(true)
-            if let source = step.source {
-                Text(CityCatalog.language.hasPrefix("ar") ? source.ar : source.en)
+            if let source {
+                Text(source)
                     .font(.system(size: 10.5))
                     .foregroundStyle(Color.prayerSecondary)
                     .multilineTextAlignment(.center)
@@ -201,10 +214,10 @@ private struct DhikrText: View, Equatable {
         }
     }
 
-    private func text(lineSpacing: CGFloat) -> some View {
+    private func text(size: CGFloat, lineSpacing: CGFloat) -> some View {
         Button(action: count) {
             Text(step.text)
-                .font(.system(size: step.isLong ? 15 : 19))
+                .font(.dhikr(size: size))
                 .lineSpacing(lineSpacing)
                 .foregroundStyle(.white)
                 .multilineTextAlignment(.center)

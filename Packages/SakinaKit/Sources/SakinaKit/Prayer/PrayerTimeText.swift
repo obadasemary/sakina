@@ -39,6 +39,13 @@ public struct PrayerTimeText: Sendable {
         value.formatted(.number.grouping(.never).locale(locale))
     }
 
+    public func digits(in text: String) -> String {
+        text.map { character in
+            character.isASCII ? character.wholeNumberValue.map(number) ?? String(character) : String(character)
+        }
+        .joined()
+    }
+
     private static func usesArabic(_ region: Locale.Region?) -> Bool {
         guard let region else { return false }
         return Locale.availableIdentifiers.contains("ar_\(region.identifier)")

@@ -17,6 +17,7 @@ struct CountRing: View {
                 .trim(from: 0, to: min(max(fraction, 0), 1))
                 .stroke(Color.prayerGold, lineWidth: Self.lineWidth)
                 .rotationEffect(.degrees(-90))
+                .environment(\.layoutDirection, .leftToRight)
             VStack(spacing: 0) {
                 Text(value)
                     .font(.system(size: 22, weight: .semibold))

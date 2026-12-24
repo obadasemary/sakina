@@ -57,4 +57,21 @@ struct PrayerTimeTextTests {
         #expect(text.number(604) == page)
         #expect(text.number(1200) == large)
     }
+
+    @Test(arguments: [
+        ("ar", "ar_EG", "أحمد ٣/ ٤٠٦ و ٤٠٧"),
+        ("ar", "en_US", "أحمد ٣/ ٤٠٦ و ٤٠٧"),
+        ("ar", "ar_AE", "أحمد 3/ 406 و 407"),
+        ("en", "ar_EG", "أحمد 3/ 406 و 407"),
+    ])
+    func writesTheDigitsOfAText(language: String, region: String, expected: String) {
+        #expect(text(language, region).digits(in: "أحمد 3/ 406 و 407") == expected)
+    }
+
+    @Test func leavesTheRestOfATextAlone() {
+        let arabic = text("ar", "ar_EG")
+        #expect(arabic.digits(in: "الطبراني") == "الطبراني")
+        #expect(arabic.digits(in: "") == "")
+        #expect(arabic.digits(in: "007") == "٠٠٧")
+    }
 }

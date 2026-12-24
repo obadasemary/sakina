@@ -52,6 +52,10 @@ final class AdhkarViewModel {
         reading.isFinished(at: place, in: services.store)
     }
 
+    var startsAgainAtNextPrayer: Bool {
+        place.prayer != nil
+    }
+
     func open() {
         show(Self.openingSet(services: services, choice: choice))
     }
