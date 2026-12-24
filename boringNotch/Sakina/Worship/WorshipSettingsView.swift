@@ -243,7 +243,7 @@ private struct MyAdhkarSettingsSection: View {
                         .help(dhikr.text)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .environment(\.layoutDirection, .rightToLeft)
-                    Text(String(localized: "\(dhikr.count) times", locale: services.timeText.locale))
+                    Text(times(dhikr.count))
                         .foregroundStyle(.secondary)
                         .frame(minWidth: 70, alignment: .trailing)
                     Group {
@@ -263,6 +263,11 @@ private struct MyAdhkarSettingsSection: View {
         } header: {
             Text("Adhkar")
         }
+    }
+
+    private func times(_ count: Int) -> String {
+        let text = services.timeText
+        return String(localized: "\(text.number(count)) times (\(count))", locale: text.locale)
     }
 }
 
