@@ -56,13 +56,27 @@ A fault in one cannot touch the other, and phase 2's records need no change.
 (2) New tables in the worship file: one file, but a real risk to existing marks
 for no gain, since history only reads them.
 
+## Our calls (please correct)
+
+- Every task has a date, a start and a length. No repeating tasks: habits cover those.
+- Habits are daily, and either done or not.
+- The entry window takes the keyboard, because typing is the point of opening it.
+- Pomodoro and stopwatch pause while the Mac sleeps; a timer follows the clock.
+- Sound is on when time is up and off for a task start.
+- Task names stay off the lock screen. Timers do too, until phase 7 adds them.
+- Tasks, focus and habits live in their own file. The worship schema stays at
+  version 1, so the real migrations tested here are the planner's.
+- No app-side test target.
+- The arbiter keeps a list of requests and computes the winner (approach 1 in its
+  spec).
+
 ## Parts
 
 Each part is its own PR and leaves a working app.
 
 | Part | Contents | NotchAR |
 |---|---|---|
-| 4a | Notch slot arbiter, Reduce Motion. No other visible change | none |
+| 4a | Notch slot arbiter, Reduce Motion. Looks the same apart from the small differences listed in its spec | none |
 | 4b | Today tab, tasks, start alert, `Planner.store`, shared observe helper | 4, 5 |
 | 4c | Focus, timer in the closed notch, daily goal | 10 |
 | 4d | Habits, week, streaks, 30 days | 9, 20 |
@@ -82,7 +96,7 @@ code**, because the radio needs it; the coordinator decides.
 
 ## The pages
 
-**Overview.** Date, Hijri date and clock. The current task with its remaining time,
+**Overview.** Date, Hijri date and clock (phase 6 may put its clock card there). The current task with its remaining time,
 or the next one today. The next prayer with a countdown. Habits as colored circles
 that can be clicked. Focus against the goal. What is playing now. Clicking a card
 opens its page; the prayer card opens the Prayer tab. Between midnight and Fajr it

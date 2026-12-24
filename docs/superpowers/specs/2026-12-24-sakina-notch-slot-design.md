@@ -62,17 +62,21 @@ Highest first.
 
 | Level | Used by | Place |
 |---|---|---|
-| `system` | Battery now; AirDrop, headphones, cleaned links later | wings |
+| `system` | Battery now; AirDrop, low battery, headphones later | wings |
 | `hud` | Volume, brightness, keyboard light, mic | row, or wings with the inline HUD setting |
 | `adhan` | Adhan, silent alert, late notice | wings |
 | `timely` | Task start, focus or break finished | wings + row |
+| `notice` | Small news: link cleaned, keep awake ended (phase 5) | wings |
 | `nowPlaying` | Music, Quran radio, the song title line | wings; title line in the row |
 | `timer` | Running Pomodoro, timer, stopwatch | wings |
+| `status` | Something is on: keep awake (phase 5) | wings |
 | `companion` | Upstream's face now, the companion in phase 6 | wings |
 | `reminder` | Dhikr reminder | row |
 
-`hud` is not in the parent spec's ladder. It keeps the position it has today:
-over the adhan for a second and a half, without touching the sound.
+Four levels are not in the parent spec's ladder. `hud` keeps the position it has
+today: over the adhan for a second and a half, without touching the sound.
+`reminder` is phase 2's dhikr. `notice` and `status` were asked for by phase 5, so
+that a cleaned link never covers the adhan or a task.
 
 Within one level:
 - `timely` serves requests in the order they came, so no alert is lost;
@@ -102,7 +106,6 @@ public struct NotchRequest: Equatable, Sendable {
     public var whenBlocked: WhenBlocked
     public var visibility: Visibility
     public var blocksHoverOpen: Bool
-    public var showsOnLockScreen: Bool
 
     public enum Lifetime { case untilWithdrawn, seconds(TimeInterval) }
     public enum WhenBlocked { case wait(until: Date?), skip }
@@ -123,9 +126,19 @@ public struct NotchRequest: Equatable, Sendable {
 - **`blocksHoverOpen`** is for content with something to click or drag. The adhan,
   the HUD and the song title keep blocking hover as today, and task alerts join
   them. A click still opens the notch.
-- **`showsOnLockScreen`** is true for what upstream already shows there (music,
-  battery, HUD, adhan) and false for tasks and timers, because a task name on a
-  locked screen is private. 4a already tracks the locked state.
+
+## The lock screen
+
+Asked for by phase 7. A request cannot say that it belongs on the lock screen. The
+screen carries the list of activities allowed there, and while it is locked only
+those compete. Anything not on the list, including an activity someone forgot to
+think about, is treated as blocked, so a task name cannot leak and a task alert
+cannot leave the locked notch empty while music plays.
+
+4a tracks the locked state and fills the list with what upstream shows there today
+(music, battery, HUD, adhan). Phase 7 then supplies the list from its own switches.
+Its window reads only the winner's `id` and draws its own picture; it never uses the
+views below.
 
 ## Interface
 
@@ -145,6 +158,7 @@ public struct NotchMoment: Sendable {
 public struct NotchScreen: Hashable, Sendable {
     public let id: String
     public var isOpen, isNotchHidden, isFullScreen, isLocked: Bool
+    public var allowedWhenLocked: Set<NotchActivityID>
 }
 public struct NotchSlotLayout: Equatable, Sendable {
     public let wings, sharedTimer, row, header: NotchActivityID?
@@ -161,6 +175,7 @@ public enum NotchEvent: Equatable, Sendable {
     func register(_ content: any NotchActivityContent)   // once, at launch
     func post(_ request: NotchRequest)
     func withdraw(_ id: NotchActivityID)
+    func layout(on screen: NotchScreen) -> NotchSlotLayout
 }
 @MainActor protocol NotchActivityContent {
     var id: NotchActivityID { get }
@@ -198,9 +213,9 @@ keeps one timer for the next change, and none when nothing is due.
 | 2, existing | Dhikr: `reminder`, row, 8 s, `skip`, `neverInFullScreen` |
 | 3 | Radio: `nowPlaying`, wings, until withdrawn, `wait`. A verse line may use the row at the same level |
 | 4 | Task start: `timely`, 30 s, waits until the task ends. Focus finished: `timely`, 30 s, waits 10 minutes. Running timer: `timer`, until withdrawn |
-| 5 | AirDrop, cleaned link: `system`, wings, 3 s, `skip` |
+| 5 | AirDrop sent: `system`, 3 s, `skip`. Low battery: `system`, 3 s, waits 1 minute. Link cleaned: `notice`, 3 s, `skip`. Keep awake ended: `notice`, 3 s, waits 1 minute. Keep awake is on: `status`, until withdrawn, `wait`. All use the wings |
 | 6 | Companion: `companion`, wings, until withdrawn. Island styles wrap the arbiter's view |
-| 7 | Headphones and charging: `system`, 3 s, `skip`. Opts activities in with `showsOnLockScreen` |
+| 7 | Headphones and charging: `system`, 3 s, `skip`. Supplies `allowedWhenLocked` |
 
 A phase that needs something this table cannot express asks for a change here
 instead of adding a branch to `ContentView`.
@@ -227,6 +242,7 @@ and moving titles stand still. Later phases read the same helper.
     visible width. Today it is wider or narrower for power, inline HUD and title.
 - Tests cover: adhan over a task alert and back, a task that ended while waiting,
   two players, a skipped dhikr, two screens in different states, a volume
-  bar that is posted again, and sleep during an alert.
+  bar that is posted again, sleep during an alert, and a locked screen where an
+  activity off the list outranks one on it.
 - `ContentView` has no branch for a specific activity.
 - With nothing posted, the arbiter has no timer.
