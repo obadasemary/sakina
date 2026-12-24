@@ -31,7 +31,7 @@ struct WorshipTabView: View {
         case .adhkar:
             AdhkarView(services: services, choice: adhkarSetChoice, onScrollAreaHover: onScrollAreaHover)
         case .tasbeeh:
-            Color.clear
+            TasbeehView(services: services, openings: adhkarSetChoice.openings)
         }
     }
 }

@@ -89,6 +89,29 @@ final class WorshipServices {
         changeQuranPages { $0.undo() }
     }
 
+    func countTasbeeh() {
+        changeTasbeeh { $0.tap() }
+    }
+
+    func resetTasbeeh() {
+        changeTasbeeh { $0.reset() }
+    }
+
+    func chooseTasbeeh(_ edit: (inout TasbeehChoice) -> Void) {
+        refresh()
+        let old = TasbeehChoice(savedPhrase: Defaults[.tasbeehPhrase], target: Defaults[.tasbeehTarget])
+        var new = old
+        edit(&new)
+        guard store.chooseTasbeeh(new, over: old, on: today) else { return }
+        Defaults[.tasbeehPhrase] = new.phrase
+        Defaults[.tasbeehTarget] = new.target
+    }
+
+    private func changeTasbeeh(_ change: (inout Tasbeeh) -> Void) {
+        refresh()
+        store.changeTasbeeh(on: today, target: Defaults[.tasbeehTarget], change)
+    }
+
     private func changeQuranPages(_ change: (inout QuranProgress) -> Void) {
         refresh()
         let day = today
