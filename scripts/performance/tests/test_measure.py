@@ -5,10 +5,11 @@ import os
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from measure import LIMITS, Result, Sample, failures, find_app, helpers, read, summarize  # noqa: E402
+from measure import LIMITS, Result, Sample, failures, find_app, helpers, measure, read, summarize  # noqa: E402
 
 BUNDLE = "/Users/me/My Apps/Sakina.app"
 RUNNING = {
@@ -50,9 +51,26 @@ class MeasureTests(unittest.TestCase):
         self.assertAlmostEqual(result.memory, 98)
         self.assertAlmostEqual(result.wakeups, 2)
 
-    def test_a_restarted_helper_counts_from_zero(self) -> None:
-        result = summarize([{2: sample(50, start=1)}, {2: sample(2, start=9)}], seconds=10)
+    def test_refuses_two_copies_of_the_same_bundle(self) -> None:
+        with self.assertRaisesRegex(ValueError, "more than once"):
+            helpers({**RUNNING, 9: RUNNING[1]}, 1, BUNDLE)
+
+    def test_a_new_helper_counts_from_zero(self) -> None:
+        result = summarize([{1: sample(5)}, {1: sample(5), 2: sample(2)}], seconds=10)
         self.assertAlmostEqual(result.cpu, 20)
+
+    def test_refuses_a_result_when_a_helper_quit_or_restarted(self) -> None:
+        first = {1: sample(5), 2: sample(50, start=1)}
+        for second in ({1: sample(5)}, {1: sample(5), 2: sample(51, start=9)}):
+            with self.assertRaisesRegex(ValueError, "quit during"):
+                summarize([first, second], seconds=10)
+
+    def test_a_very_short_measurement_still_compares_two_samples(self) -> None:
+        with patch("measure.processes", return_value={}), patch(
+            "measure.read", side_effect=[sample(1), sample(2)]
+        ) as reads:
+            self.assertGreater(measure(1, BUNDLE, 1e-9, 5).cpu, 0)
+        self.assertEqual(reads.call_count, 2)
 
     def test_reports_every_limit_that_is_passed(self) -> None:
         good = Result(seconds=60, cpu=0.5, memory=120, wakeups=1)

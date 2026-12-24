@@ -95,6 +95,13 @@ def find_app(running: dict[int, str], pid: int | None) -> tuple[int, str]:
 
 
 def helpers(running: dict[int, str], pid: int, bundle: str) -> dict[int, str]:
+    twins = [
+        number
+        for number, command in running.items()
+        if number != pid and (match := APP.match(command)) and match["bundle"] == bundle
+    ]
+    if twins:
+        raise ValueError(f"{bundle} is running more than once, so its helpers cannot be told apart")
     prefixes = (f"{bundle}/", f"/usr/bin/perl {bundle}/")
     return {
         number: command
@@ -114,11 +121,13 @@ class Result:
 def used(samples: list[dict[int, Sample]]) -> tuple[float, int]:
     cpu, wakeups = 0.0, 0
     for before, after in zip(samples, samples[1:]):
+        for pid, then in before.items():
+            if pid not in after or after[pid].start != then.start:
+                raise ValueError(f"Helper {pid} quit during the measurement, measure again")
         for pid, now in after.items():
             then = before.get(pid)
-            known = then is not None and then.start == now.start
-            cpu += now.cpu_seconds - (then.cpu_seconds if known else 0)
-            wakeups += now.wakeups - (then.wakeups if known else 0)
+            cpu += now.cpu_seconds - (then.cpu_seconds if then else 0)
+            wakeups += now.wakeups - (then.wakeups if then else 0)
     return cpu, wakeups
 
 
@@ -153,10 +162,13 @@ def measure(pid: int, bundle: str, seconds: float, interval: float) -> Result:
 
     start = time.monotonic()
     samples = [sample()]
-    while (left := seconds - (time.monotonic() - start)) > 0:
-        time.sleep(min(interval, left))
+    while True:
+        left = seconds - (time.monotonic() - start)
+        time.sleep(max(0, min(interval, left)))
         samples.append(sample())
-    return summarize(samples, time.monotonic() - start)
+        elapsed = time.monotonic() - start
+        if elapsed >= seconds:
+            return summarize(samples, elapsed)
 
 
 def positive(text: str) -> float:
@@ -188,7 +200,7 @@ def main() -> int:
 
     limit = LIMITS[args.state]
     print(f"CPU, one core:    {result.cpu:.2f}% on average (limit {limit.cpu:g}%)")
-    print(f"Memory:           {result.memory:.0f} MB at most (limit {limit.memory:g} MB)")
+    print(f"Memory:           {result.memory:.2f} MB at most (limit {limit.memory:g} MB)")
     print(f"Wake-ups:         {result.wakeups:.1f} per second")
     found = failures(result, limit, args.start_memory)
     print("\n".join(f"FAIL: {failure}" for failure in found) or "PASS")
