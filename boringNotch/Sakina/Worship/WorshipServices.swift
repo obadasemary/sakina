@@ -8,7 +8,16 @@ import SakinaKit
 final class WorshipServices {
     static let shared: WorshipServices = {
         let file = URL.applicationSupportDirectory.appending(path: "Sakina/Worship.store")
+        #if DEBUG
+        let clock = LaunchClock(
+            arguments: ProcessInfo.processInfo.arguments,
+            launchedAt: NSRunningApplication.current.launchDate ?? .now,
+            timeZone: PrayerConfiguration.current?.timeZone ?? .current
+        )
+        let services = WorshipServices(store: WorshipStore(url: file), now: { clock?.date(at: .now) ?? .now })
+        #else
         let services = WorshipServices(store: WorshipStore(url: file))
+        #endif
         services.start()
         return services
     }()
