@@ -93,6 +93,7 @@ struct ContentView: View {
         ZStack(alignment: .top) {
             VStack(spacing: 0) {
                 let mainLayout = NotchLayout()
+                    .modifier(DhikrReminderView.Row())
                     .frame(alignment: .top)
                     .padding(
                         .horizontal,
