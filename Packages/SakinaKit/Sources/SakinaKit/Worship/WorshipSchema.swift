@@ -75,8 +75,7 @@ struct ListEntry<Item> {
     var hiddenFrom: String?
 
     func isVisible(on day: WorshipDay) -> Bool {
-        guard addedOn <= day.id else { return false }
-        return hiddenFrom.map { day.id < $0 } ?? true
+        hiddenFrom.map { day.id < $0 } ?? true
     }
 
     mutating func hide(from day: WorshipDay) {

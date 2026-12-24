@@ -103,7 +103,7 @@ final class WorshipStoreTests {
         #expect(store.extras(on: yesterday).map(\.name) == ["Charity", "Fasting"])
         #expect(store.summary(of: yesterday).extras == [charity.id])
         #expect(store.extras(on: today).map(\.name) == ["Fasting"])
-        #expect(store.extras(on: WorshipDay(id: "2027-01-13")).isEmpty)
+        #expect(store.extras(on: WorshipDay(id: "2027-01-13")).map(\.name) == ["Charity", "Fasting"])
 
         store.removeExtra(charity.id, from: tomorrow)
         #expect(store.extras(on: today).map(\.name) == ["Fasting"])
@@ -117,6 +117,35 @@ final class WorshipStoreTests {
         store.removeCustomDhikr(dhikr.id, from: today)
         #expect(store.customAdhkar(on: yesterday) == [dhikr])
         #expect(store.customAdhkar(on: today).isEmpty)
+    }
+
+    @Test func whatIsAddedAfterMidnightStaysWhenACityMovesTheDayBack() throws {
+        let zone = try #require(TimeZone(identifier: "Africa/Cairo"))
+        let halfPastMidnight = try date(2027, 1, 15, 0, 30, in: zone)
+        let before = WorshipClock(scheduler: nil, timeZone: zone).day(at: halfPastMidnight)
+        let after = clock(latitude: 30.0444, longitude: 31.2357, zone: zone, preset: .egypt).day(at: halfPastMidnight)
+        #expect(before == today)
+        #expect(after == yesterday)
+
+        let store = WorshipStore(url: url)
+        store.saveCustomDhikr(CustomDhikr(text: "A", count: 1), on: yesterday)
+        store.addExtra(name: "Charity", on: before)
+        let added = CustomDhikr(text: "B", count: 3)
+        store.saveCustomDhikr(added, on: before)
+        #expect(store.extras(on: after).map(\.name) == ["Charity"])
+        #expect(letters(on: after, in: store) == "AB")
+
+        store.moveCustomDhikr(added.id, by: -1, on: after)
+        #expect(letters(on: after, in: store) == "BA")
+        let reopened = WorshipStore(url: url)
+        #expect(reopened.extras(on: after).map(\.name) == ["Charity"])
+        #expect(letters(on: after, in: reopened) == "BA")
+        let saved = try context(for: WorshipSchemaV1.self).fetch(FetchDescriptor<WorshipSchemaV1.CustomDhikrRecord>())
+        #expect(saved.first { $0.text == "B" }?.addedOn == before.id)
+
+        store.removeCustomDhikr(added.id, from: tomorrow)
+        #expect(letters(on: after, in: store) == "BA")
+        #expect(letters(on: tomorrow, in: store) == "A")
     }
 
     @Test func afterPrayerCountsStartAgainAtTheNextPrayer() {
