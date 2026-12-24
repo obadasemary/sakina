@@ -337,6 +337,44 @@ struct NotchSlotTests {
         #expect(!slot(adhan, power).layout(on: main).blocksHoverOpen)
     }
 
+    @Test func theVolumeBarTakesTheRowUnderTheAdhan() {
+        var slot = slot(adhan)
+        #expect(slot.update(screens: [main], at: at(0)) == [.shown("adhan")])
+        slot.post(hud, at: at(10))
+        #expect(slot.update(screens: [main], at: at(10)) == [.shown("hud")])
+        #expect(slot.layout(on: main).wings == "adhan")
+        #expect(slot.layout(on: main).row == "hud")
+        #expect(slot.update(screens: [main], at: at(11.5)) == [.ended("hud", .expired)])
+        #expect(slot.layout(on: main).wings == "adhan")
+        #expect(slot.layout(on: main).row == nil)
+    }
+
+    @Test func theAdhanReturnsAfterTheInlineBar() {
+        let inlineBar = NotchRequest(
+            id: "hud", priority: .hud, places: [.wings], lifetime: .seconds(1.5), whenBlocked: .skip,
+            blocksHoverOpen: true
+        )
+        var slot = slot(adhan)
+        #expect(slot.update(screens: [main], at: at(0)) == [.shown("adhan")])
+        slot.post(inlineBar, at: at(10))
+        #expect(slot.update(screens: [main], at: at(10)) == [.shown("hud")])
+        #expect(slot.layout(on: main).wings == "hud")
+        #expect(slot.update(screens: [main], at: at(11.5)) == [.ended("hud", .expired), .shown("adhan")])
+        #expect(slot.layout(on: main).wings == "adhan")
+    }
+
+    @Test func openingTheNotchCoversAnAlertWithoutAHeader() {
+        var slot = slot(task())
+        #expect(slot.update(screens: [main], at: at(0)) == [.shown("task")])
+        #expect(slot.update(screens: [openMain], at: at(10)).isEmpty)
+        #expect(slot.layout(on: openMain).header == nil)
+        #expect(slot.delayUntilNextChange(at: at(10)) == nil)
+        #expect(slot.update(screens: [main], at: at(100)) == [.shown("task")])
+        #expect(slot.delayUntilNextChange(at: at(100)) == 30)
+        #expect(slot.update(screens: [main], at: at(129)).isEmpty)
+        #expect(slot.update(screens: [main], at: at(130)) == [.ended("task", .expired)])
+    }
+
     @Test func nothingDueMeansNoDelay() {
         #expect(NotchSlot().delayUntilNextChange(at: at(0)) == nil)
         var slot = slot(music, adhan)
