@@ -24547,6 +24547,22 @@
         }
       }
     },
+    "Sunnah with rakaat" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "‏%1$@ (%2$@)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
     "Quran" : {
       "localizations" : {
         "ar" : {
@@ -24646,7 +24662,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ص %1$@ · %2$@"
+            "value" : "ص %1$@، %2$@"
           }
         },
         "en" : {

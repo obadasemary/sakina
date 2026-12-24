@@ -43,9 +43,8 @@ final class WorshipServices {
     }
 
     var timeText: PrayerTimeText {
-        PrayerTimeText(
-            language: CityCatalog.language, region: .current, timeZone: configuration?.timeZone ?? .current
-        )
+        configuration?.timeText
+            ?? PrayerTimeText(language: CityCatalog.language, region: .current, timeZone: .current)
     }
 
     func start() {
@@ -95,6 +94,7 @@ final class WorshipServices {
         change(&after)
         guard after != before else { return }
         store.setQuranPages(after.pagesToday, on: day)
+        guard store.summary(of: day).quranPages == after.pagesToday else { return }
         Defaults[.quranCurrentPage] = after.currentPage
     }
 

@@ -68,7 +68,10 @@ struct MyDayView: View {
 
     private func title(of prayer: SunnahPrayer) -> String {
         guard let rakaat = prayer.rakaat else { return prayer.title }
-        return String(localized: "\(prayer.title) · \(services.timeText.number(rakaat))")
+        return String(
+            localized: "Sunnah with rakaat",
+            defaultValue: "\(prayer.title) · \(services.timeText.number(rakaat))"
+        )
     }
 }
 
@@ -81,10 +84,12 @@ private struct ChipArea<Chips: View>: View {
 
     @State private var isHovered = false
     @State private var scrolls = false
+    @State private var hasMoreBelow = false
+    @State private var reportsHover = false
 
     var body: some View {
         ScrollView {
-            FlowLayout(spacing: Self.spacing, maxItemWidth: 180) {
+            FlowLayout(spacing: Self.spacing) {
                 chips
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -93,17 +98,32 @@ private struct ChipArea<Chips: View>: View {
             } action: {
                 scrolls = $0
             }
+            .onGeometryChange(for: Bool.self) { proxy in
+                proxy.frame(in: .scrollView).maxY > Self.maxHeight + 1
+            } action: {
+                hasMoreBelow = $0
+            }
         }
         .scrollBounceBehavior(.basedOnSize)
         .scrollIndicatorsFlash(onAppear: true)
         .frame(maxHeight: Self.maxHeight)
         .fixedSize(horizontal: false, vertical: true)
+        .overlay(alignment: .bottom) {
+            LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
+                .frame(height: 12)
+                .opacity(hasMoreBelow ? 1 : 0)
+                .animation(.smooth(duration: 0.2), value: hasMoreBelow)
+                .allowsHitTesting(false)
+        }
         .onHover { isHovered = $0 }
         .onChange(of: isHovered && scrolls) { _, isHoveringScroll in
+            reportsHover = isHoveringScroll
             onScrollAreaHover(isHoveringScroll)
         }
         .onDisappear {
-            onScrollAreaHover(false)
+            if reportsHover {
+                onScrollAreaHover(false)
+            }
         }
     }
 }

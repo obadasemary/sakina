@@ -2,7 +2,6 @@ import SwiftUI
 
 struct FlowLayout: Layout {
     let spacing: CGFloat
-    let maxItemWidth: CGFloat
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let frames = frames(of: subviews, in: proposal.width ?? .infinity)
@@ -26,7 +25,7 @@ struct FlowLayout: Layout {
         var origin = CGPoint.zero
         var rowBottom: CGFloat = 0
         for subview in subviews {
-            let size = subview.sizeThatFits(ProposedViewSize(width: min(maxItemWidth, width), height: nil))
+            let size = subview.sizeThatFits(ProposedViewSize(width: width, height: nil))
             if origin.x > 0, origin.x + size.width > width {
                 origin = CGPoint(x: 0, y: rowBottom + spacing)
             }
