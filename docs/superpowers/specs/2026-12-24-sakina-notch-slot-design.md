@@ -1,8 +1,7 @@
 # The notch slot arbiter
 
-Date: 2026-12-24. Status: **draft, waiting for the user's approval.** The
-user has already chosen the task alert's form and the shared wings. Phases 3, 5, 6
-and 7 can cite the interface below.
+Date: 2026-12-24. Status: approved by the user on 2026-12-24.
+Phases 3, 5, 6 and 7 can cite the interface below.
 Parent design: `2026-12-22-sakina-design.md`. Mockup, section 1:
 `../mockups/2026-12-24-phase4-day.html`. Ships as part 4a of
 `2026-12-24-sakina-phase4-day-design.md`.
@@ -135,10 +134,11 @@ those compete. Anything not on the list, including an activity someone forgot to
 think about, is treated as blocked, so a task name cannot leak and a task alert
 cannot leave the locked notch empty while music plays.
 
-4a tracks the locked state and fills the list with what upstream shows there today
-(music, battery, HUD, adhan). Phase 7 then supplies the list from its own switches.
-Its window reads only the winner's `id` and draws its own picture; it never uses the
-views below.
+Since phase 7's lock screen fix, the full notch does not exist while the Mac is
+locked. In 4a a locked Mac therefore has no screen at all: requests that can wait are
+kept until it is unlocked, and the others end. Phase 7 adds its own window as a locked
+screen, with the list from its switches. That window reads only the winner's `id` and
+draws its own picture; it never uses the views below.
 
 ## Interface
 
@@ -158,7 +158,7 @@ public struct NotchMoment: Sendable {
 public struct NotchScreen: Hashable, Sendable {
     public let id: String
     public var isOpen, isNotchHidden, isFullScreen, isLocked: Bool
-    public var allowedWhenLocked: Set<NotchActivityID>
+    public var allowedWhileLocked: Set<NotchActivityID>
 }
 public struct NotchSlotLayout: Equatable, Sendable {
     public let wings, sharedTimer, row, header: NotchActivityID?
@@ -179,7 +179,7 @@ public enum NotchEvent: Equatable, Sendable {
 }
 @MainActor protocol NotchActivityContent {
     var id: NotchActivityID { get }
-    func wings(in context: NotchContext) -> NotchWings?  // side width, gap, two views
+    func wings(in context: NotchContext) -> NotchWings?  // two equal sides and a gap
     func row(in context: NotchContext) -> AnyView?
     func header(in context: NotchContext) -> AnyView?
     func shown()                                         // play a sound, start a notice
@@ -215,7 +215,7 @@ keeps one timer for the next change, and none when nothing is due.
 | 4 | Task start: `timely`, 30 s, waits until the task ends. Focus finished: `timely`, 30 s, waits 10 minutes. Running timer: `timer`, until withdrawn |
 | 5 | AirDrop sent: `system`, 3 s, `skip`. Low battery: `system`, 3 s, waits 1 minute. Link cleaned: `notice`, 3 s, `skip`. Keep awake ended: `notice`, 3 s, waits 1 minute. Keep awake is on: `status`, until withdrawn, `wait`. All use the wings |
 | 6 | Companion: `companion`, wings, until withdrawn. Island styles wrap the arbiter's view |
-| 7 | Headphones and charging: `system`, 3 s, `skip`. Supplies `allowedWhenLocked` |
+| 7 | Headphones and charging: `system`, 3 s, `skip`. Supplies `allowedWhileLocked` |
 
 A phase that needs something this table cannot express asks for a change here
 instead of adding a branch to `ContentView`.
@@ -238,6 +238,8 @@ and moving titles stand still. Later phases read the same helper.
     will stay.
   - The song title line is hidden under a power notice.
   - The power notice gets equal sides, so it is centered on the camera.
+  - Hover is blocked only by what is visible. Today a title hidden in full screen, or
+    an adhan covered by a power notice for three seconds, blocks it too.
   - The invisible strip that catches the pointer below a short notch follows the
     visible width. Today it is wider or narrower for power, inline HUD and title.
 - Tests cover: adhan over a task alert and back, a task that ended while waiting,

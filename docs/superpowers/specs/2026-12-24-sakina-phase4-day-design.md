@@ -1,6 +1,6 @@
 # Sakina phase 4: the notch slot and the day
 
-Date: 2026-12-24. Status: **draft, waiting for the user's approval.**
+Date: 2026-12-24. Status: approved by the user on 2026-12-24.
 Parent design: `2026-12-22-sakina-design.md`. Mockup:
 `../mockups/2026-12-24-phase4-day.html`. The closed notch has its own spec, which
 other phases cite: `2026-12-24-sakina-notch-slot-design.md`.
@@ -83,8 +83,8 @@ Each part is its own PR and leaves a working app.
 | 4e | Overview and history | 6, 19 |
 
 4b, 4c and 4d need 4a; 4e needs all of them. Until 4e, the tab opens on Tasks, and
-the side icons show only pages that exist. **We suggest merging 4a before phase 3's
-code**, because the radio needs it; the coordinator decides.
+the side icons show only pages that exist. 4a is merged before phase 3's
+code, because the radio needs it.
 
 ## Which day
 
