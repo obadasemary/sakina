@@ -13,7 +13,6 @@ final class DhikrReminder {
 
     private static let displayTime: Duration = .seconds(8)
     private static let adhanHeadStart: TimeInterval = 1
-    private static let lateTolerance: TimeInterval = 5
 
     @ObservationIgnored private var schedule = ReminderSchedule()
     @ObservationIgnored private var slot: Date?
@@ -58,10 +57,19 @@ final class DhikrReminder {
         observe(NSWorkspace.willSleepNotification, in: workspace) { $0.willSleep() }
         observe(NSWorkspace.didWakeNotification, in: workspace) { $0.didWake() }
         observe(.NSSystemClockDidChange, in: .default) { $0.arm() }
-        observe(.NSSystemTimeZoneDidChange, in: .default) { $0.arm() }
+        observe(.NSSystemTimeZoneDidChange, in: .default) {
+            TimeZone.ReferenceType.resetSystemTimeZone()
+            $0.arm()
+        }
         let session = DistributedNotificationCenter.default()
         observe(Notification.Name("com.apple.screenIsLocked"), in: session) { $0.screenLocked() }
         observe(Notification.Name("com.apple.screenIsUnlocked"), in: session) { $0.isLocked = false }
+        isLocked = Self.isScreenLocked
+    }
+
+    private static var isScreenLocked: Bool {
+        let session = CGSessionCopyCurrentDictionary() as? [String: Any]
+        return session?["CGSSessionScreenIsLocked"] as? Bool ?? false
     }
 
     private func observe(
@@ -120,7 +128,7 @@ final class DhikrReminder {
     }
 
     private func slotReached() {
-        if let slot, (0...Self.lateTolerance).contains(Date.now.timeIntervalSince(slot)) {
+        if let slot, (0...PrayerAlertPlanner.wakeTolerance).contains(Date.now.timeIntervalSince(slot)) {
             show()
         }
         arm()

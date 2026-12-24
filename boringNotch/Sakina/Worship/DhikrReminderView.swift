@@ -1,3 +1,4 @@
+import Defaults
 import SakinaKit
 import SwiftUI
 
@@ -47,7 +48,13 @@ extension DhikrReminderView {
         }
 
         private var hasRoom: Bool {
-            vm.notchState == .closed && !vm.hideOnClosed && !coordinator.sneakPeek.show && !isFullscreen
+            vm.notchState == .closed && !vm.hideOnClosed && !coordinator.sneakPeek.show
+                && !showsBatteryNotice && !isFullscreen
+        }
+
+        private var showsBatteryNotice: Bool {
+            coordinator.expandingView.show && coordinator.expandingView.type == .battery
+                && Defaults[.showPowerStatusNotifications]
         }
 
         private var isFullscreen: Bool {
