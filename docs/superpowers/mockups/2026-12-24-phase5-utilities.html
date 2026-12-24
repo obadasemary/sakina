@@ -76,7 +76,7 @@ pause:s('<path d="M8 5v14M16 5v14"/>'),trash:s('<path d="M5 7h14M9 7V4h6v3M7 7l1
 app:s('<rect x="4" y="4" width="16" height="16" rx="4"/>'),plus:s('<path d="M12 5v14M5 12h14"/>')};
 const T={
 ar:{dir:'rtl',
-h:['1 · النسخ: أول مرة','2 · النسخ: السجل','3 · الجهاز','4 · الاختصارات ومنع النوم','5 · النوتش وهي مقفولة','6 · الإعدادات ← النسخ','7 · الإعدادات ← التنبيهات'],
+h:['1 · النسخ: أول مرة','2 · النسخ: السجل','3 · الجهاز','4 · الاختصارات ومنع النوم','5 · النوتش وهي مقفولة','6 · الإعدادات ← الأدوات','7 · الإعدادات ← التنبيهات'],
 c:['مقفول لحد ما تشغّله بنفسك، ومكتوب قدامك بيعمل إيه.','ضغطة على أي عنصر تنسخه تاني. اللينك المتنضف عليه علامة، وتقدر ترجّع أصله. ولو الصفحة مش مفتوحة مفيش حاجة منها باينة.','بيقيس بس والصفحة دي مفتوحة. مقفولة = صفر استهلاك.','منع النوم بمدة بتخلص لوحدها، وتحته لحد 8 اختصارات من اختيارك.','تنبيه اللينك ثواني من غير صوت، وعلامة صغيرة طول ما منع النوم شغال.','','كل تنبيه بمفتاحه في مكان واحد.'],
 t1:'سجل النسخ',b1:['بيتحفظ في ذاكرة الماك بس، وبيتمسح لما تقفل سكينة','بيتخطى كلمات السر اللي برامجها بتعلّم عليها','بينضف اللينكات من التتبع، من غير إنترنت'],on:'شغّله',
 sm:'٦ عناصر · في الذاكرة بس',pause:'وقّف',clear:'امسح الكل',
@@ -86,10 +86,10 @@ aw:'الماك صاحي',al:'فاضل ٤٢ دقيقة',seg:['٣٠ د','ساعة'
 sc:[['bolt','ابدأ الشغل'],['bolt','صغّر الصورة'],['app','Xcode'],['app','Notes'],['link','GitHub'],['link','جدول الصلاة'],['bolt','وضع القراءة']],add:'أضف',
 k1:'اللينك اتنضف',k2:'٣ متتبعات',s1:'لينك اتنسخ وفيه تتبع',s2:'منع النوم شغال',
 st:[['سجل النسخ','',1],['تنضيف اللينكات','بيبدّل اللينك المنسوخ بنسخة من غير utm وfbclid وأمثالهم.',1],['يفتكر لمدة','','يوم'],['برامج متتسجلش','Passwords وKeychain Access و1Password وBitwarden، وأي برنامج تضيفه.','٤ برامج'],['تخطّي اللي شكله سر','أرقام الكروت والمفاتيح السرية. مفيش برنامج يقدر يعرف كل كلمة سر.',1]],
-wipe:'امسح السجل دلوقتي',
-al2:[['الأذان','لكل صلاة إعدادها في صفحة الصلاة.',1],['الشاحن','وصل أو اتفصل.',1],['البطارية قليلة','عند ٢٠٪ و١٠٪.',1],['البطارية اكتملت','',0],['AirDrop','لما ملف تبعته من الرف يوصل.',1],['اللينكات المتنضفة','',1],['منع النوم خلص','',1]]},
+wipe:'امسح السجل دلوقتي',g1:'النسخ',g2:'الاختصارات',tl:[['ابدأ الشغل','Shortcuts'],['Xcode','برنامج'],['GitHub','لينك']],ad:'أضف اختصار ＋',
+al2:[['الأذان','لكل صلاة إعدادها في صفحة الصلاة.',1],['تذكير الذكر','مواعيده في صفحة العبادة.',1],['الشاحن','وصل أو اتفصل.',1],['البطارية قليلة','عند ٢٠٪ و١٠٪.',1],['البطارية اكتملت','',0],['AirDrop','لما ملف من الرف يخلص إرسال.',1],['اللينكات المتنضفة','',1],['منع النوم خلص','',1]]},
 en:{dir:'ltr',
-h:['1 · Clipboard: first time','2 · Clipboard: history','3 · System','4 · Shortcuts and keep awake','5 · Closed notch','6 · Settings → Clipboard','7 · Settings → Alerts'],
+h:['1 · Clipboard: first time','2 · Clipboard: history','3 · System','4 · Shortcuts and keep awake','5 · Closed notch','6 · Settings → Tools','7 · Settings → Alerts'],
 c:['Off until you turn it on, and it says exactly what it does.','Click an item to copy it again. A cleaned link is marked, and its original can be restored. Nothing from it shows unless this page is open.','Measures only while this page is open. Closed means no cost.','Keep awake with a time that ends by itself, then up to 8 shortcuts you choose.','A silent link alert for a few seconds, and a small mark while the Mac is kept awake.','','One switch per alert, in one place.'],
 t1:'Clipboard history',b1:['Kept in this Mac’s memory only, gone when Sakina quits','Skips passwords that their apps mark as private','Removes tracking from links, with no internet use'],on:'Turn on',
 sm:'6 items · in memory only',pause:'Pause',clear:'Clear all',
@@ -99,8 +99,8 @@ aw:'Mac stays awake',al:'42 min left',seg:['30 min','1 h','2 h','Until I stop it
 sc:[['bolt','Start work'],['bolt','Shrink image'],['app','Xcode'],['app','Notes'],['link','GitHub'],['link','Prayer table'],['bolt','Reading mode']],add:'Add',
 k1:'Link cleaned',k2:'3 trackers',s1:'A copied link had tracking',s2:'Keep awake is on',
 st:[['Clipboard history','',1],['Clean links','Replaces the copied link with one without utm, fbclid and similar.',1],['Remember for','','1 day'],['Never record from','Passwords, Keychain Access, 1Password, Bitwarden, and any app you add.','4 apps'],['Skip what looks secret','Card numbers and secret keys. No app can recognise every password.',1]],
-wipe:'Clear history now',
-al2:[['Adhan','Each prayer has its own setting on the Prayer page.',1],['Charger','Connected or disconnected.',1],['Low battery','At 20% and 10%.',1],['Fully charged','',0],['AirDrop','When a file you send from the shelf is delivered.',1],['Cleaned links','',1],['Keep awake ended','',1]]}};
+wipe:'Clear history now',g1:'Clipboard',g2:'Shortcuts',tl:[['Start work','Shortcuts'],['Xcode','App'],['GitHub','Link']],ad:'Add shortcut ＋',
+al2:[['Adhan','Each prayer has its own setting on the Prayer page.',1],['Dhikr reminder','Its times are on the Worship page.',1],['Charger','Connected or disconnected.',1],['Low battery','At 20% and 10%.',1],['Fully charged','',0],['AirDrop','When a file from the shelf finishes sending.',1],['Cleaned links','',1],['Keep awake ended','',1]]}};
 const root=document.getElementById('root'),bs={ar:document.getElementById('ar'),en:document.getElementById('en')};
 const notch=(t,on,b)=>`<div class="notch" dir="${t.dir}"><div class="head"><div class="tabs"><span class="tab">${I.home}</span><span class="tab">${I.shelf}</span><span class="tab">${I.moon}</span><span class="tab on">${I.grid}</span></div></div><div class="main"><div class="rail">${['clip','gauge','bolt'].map((k,i)=>`<span class="${i==on?'on':''}">${I[k]}</span>`).join('')}</div><div class="page">${b}</div></div></div>`;
 const spark=p=>`<svg class="spark" viewBox="0 0 120 24" preserveAspectRatio="none"><polyline points="${p.map((y,i)=>`${i*120/(p.length-1)},${24-y}`).join(' ')}"/></svg>`;
@@ -113,7 +113,7 @@ const sc=`<div class="awake">${I.cup}<b>${t.aw}<small>${t.al}</small></b><div cl
 root.innerHTML=`<div dir="${t.dir}">${h(0)}${notch(t,0,intro)}${h(1)}${notch(t,0,list)}${h(2)}${notch(t,1,sys)}${h(3)}${notch(t,2,sc)}${h(4)}
 <div class="sub">${t.s1}</div><div class="closed" style="width:430px;max-width:100%"><span class="s"><span class="ok">${I.link}</span>${t.k1}</span><span class="cam"></span><span class="s" style="color:var(--d)">${t.k2}</span></div>
 <div class="sub">${t.s2}</div><div class="closed" style="width:250px"><span class="s" style="color:var(--a)">${I.cup}</span></div>
-${h(5)}${rows(t.st)}<div class="f"><span style="color:var(--destructive)">${t.wipe}</span></div></div>${h(6)}${rows(t.al2)}</div></div>`;
+${h(5)}<div class="sh">${t.g1}</div>${rows(t.st)}<div class="f"><span style="color:var(--destructive)">${t.wipe}</span></div></div><div class="sh">${t.g2}</div>${rows(t.tl.map(x=>[x[0],'',x[1]])).replaceAll(' ▾','')}<div class="f"><span style="color:var(--info)">${t.ad}</span></div></div>${h(6)}${rows(t.al2)}</div></div>`;
 document.documentElement.lang=l;for(const k in bs)bs[k].setAttribute('aria-pressed',k==l)}
 bs.ar.onclick=()=>draw('ar');bs.en.onclick=()=>draw('en');draw(location.hash=='#en'?'en':'ar');
 </script></body></html>
