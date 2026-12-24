@@ -413,6 +413,47 @@ final class WorshipStoreTests {
         #expect(store.isSaving(on: today))
     }
 
+    @Test(arguments: ["ZADHKARCOUNTS", "ZTASBEEH"])
+    func countsThatCannotBeReadAreNotOverwritten(column: String) throws {
+        do {
+            let store = WorshipStore(url: url)
+            store.toggle(.fajr, on: today)
+            store.setCounts(["a": 1], in: .morning, after: nil, on: today)
+            store.setTasbeeh(tasbeeh(taps: 5), on: today)
+        }
+        try run("UPDATE ZDAYRECORD SET \(column) = x'00FF'")
+        let store = WorshipStore(url: url)
+        store.setCounts(["b": 2], in: .evening, after: nil, on: today)
+        let countsSaved = store.isSaving(on: today)
+        store.setTasbeeh(tasbeeh(taps: 6), on: today)
+        let tasbeehSaved = store.isSaving(on: today)
+        #expect(countsSaved == (column != "ZADHKARCOUNTS"))
+        #expect(tasbeehSaved == (column != "ZTASBEEH"))
+        #expect(try text("SELECT hex(\(column)) FROM ZDAYRECORD") == "00FF")
+
+        store.toggle(.dhuhr, on: today)
+        #expect(store.isSaving(on: today))
+        #expect(WorshipStore(url: url).summary(of: today).prayers == [.fajr, .dhuhr])
+        #expect(try text("SELECT hex(\(column)) FROM ZDAYRECORD") == "00FF")
+    }
+
+    @Test func aPhraseIsNotChosenOnADayThatCannotBeRead() throws {
+        let old = TasbeehChoice(savedPhrase: AdhkarLibrary.tasbeehPhrases[0], target: .thirtyThree)
+        let new = TasbeehChoice(savedPhrase: AdhkarLibrary.tasbeehPhrases[1], target: .thirtyThree)
+        do {
+            let store = WorshipStore(url: url)
+            store.setTasbeeh(tasbeeh(taps: 20), on: today)
+        }
+        let store = WorshipStore(url: url)
+        try run("ALTER TABLE ZDAYRECORD RENAME TO ZHIDDEN")
+        #expect(!store.chooseTasbeeh(new, over: old, on: today))
+        try run("ALTER TABLE ZHIDDEN RENAME TO ZDAYRECORD")
+        #expect(store.tasbeeh(on: today, target: .thirtyThree).count == 20)
+        #expect(store.chooseTasbeeh(new, over: old, on: today))
+        #expect(store.tasbeeh(on: today, target: .thirtyThree).count == 0)
+        #expect(store.tasbeeh(on: today, target: .thirtyThree).total == 20)
+    }
+
     @Test func readingADayThatCannotBeReadChangesNothingObserved() throws {
         let store = WorshipStore(url: url)
         try run("ALTER TABLE ZDAYRECORD RENAME TO ZHIDDEN")
@@ -631,6 +672,26 @@ final class WorshipStoreTests {
         return ModelContext(try ModelContainer(
             for: schema, configurations: ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
         ))
+    }
+
+    private func tasbeeh(taps: Int) -> Tasbeeh {
+        var tasbeeh = Tasbeeh(target: .thirtyThree)
+        for _ in 0..<taps { tasbeeh.tap() }
+        return tasbeeh
+    }
+
+    private func text(_ query: String) throws -> String {
+        var database: OpaquePointer?
+        var statement: OpaquePointer?
+        defer {
+            sqlite3_finalize(statement)
+            sqlite3_close(database)
+        }
+        try #require(sqlite3_open(url.path, &database) == SQLITE_OK)
+        sqlite3_busy_timeout(database, 10_000)
+        try #require(sqlite3_prepare_v2(database, query, -1, &statement, nil) == SQLITE_OK)
+        try #require(sqlite3_step(statement) == SQLITE_ROW)
+        return String(cString: try #require(sqlite3_column_text(statement, 0)))
     }
 
     private func run(_ sql: String) throws {

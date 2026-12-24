@@ -76,17 +76,22 @@ public final class WorshipStore {
 
     public func isSaving(on day: WorshipDay) -> Bool {
         _ = revision
-        return isSaving && (try? marks(of: day)) != nil
+        return isSaving && canRead(day)
+    }
+
+    func canRead(_ day: WorshipDay) -> Bool {
+        (try? marks(of: day)) != nil
     }
 
     public func summary(of day: WorshipDay) -> DaySummary {
         let marks = shownMarks(of: day)
+        let tasbeeh: Tasbeeh? = try? Self.decoded(marks.tasbeeh)
         return DaySummary(
             prayers: Set(marks.prayers.compactMap(SakinaPrayer.init)),
             sunnah: Set(marks.sunnah.compactMap(SunnahPrayer.init)),
             extras: Set(marks.extras.compactMap(UUID.init)),
             quranPages: marks.quranPages,
-            tasbeeh: Self.decoded(marks.tasbeeh) ?? Tasbeeh(target: .thirtyThree)
+            tasbeeh: tasbeeh ?? Tasbeeh(target: .thirtyThree)
         )
     }
 
@@ -107,18 +112,21 @@ public final class WorshipStore {
     }
 
     public func setTasbeeh(_ tasbeeh: Tasbeeh, on day: WorshipDay) {
-        change(day) { $0.tasbeeh = try JSONEncoder().encode(tasbeeh) }
+        change(day) { marks in
+            let _: Tasbeeh? = try Self.decoded(marks.tasbeeh)
+            marks.tasbeeh = try JSONEncoder().encode(tasbeeh)
+        }
     }
 
     public func counts(in set: AdhkarSetID, after prayer: SakinaPrayer?, on day: WorshipDay) -> [String: Int] {
-        Self.allCounts(in: shownMarks(of: day))[Self.countsKey(set, after: prayer)] ?? [:]
+        (try? Self.allCounts(in: shownMarks(of: day)))?[Self.countsKey(set, after: prayer)] ?? [:]
     }
 
     public func setCounts(
         _ counts: [String: Int], in set: AdhkarSetID, after prayer: SakinaPrayer?, on day: WorshipDay
     ) {
         change(day) { marks in
-            var all = Self.allCounts(in: marks)
+            var all = try Self.allCounts(in: marks)
             all[Self.countsKey(set, after: prayer)] = counts
             marks.adhkarCounts = try JSONEncoder().encode(all)
         }
@@ -304,12 +312,12 @@ public final class WorshipStore {
         return "\(set.rawValue).\(prayer.rawValue)"
     }
 
-    private static func allCounts(in marks: DayMarks) -> [String: [String: Int]] {
-        decoded(marks.adhkarCounts) ?? [:]
+    private static func allCounts(in marks: DayMarks) throws -> [String: [String: Int]] {
+        try decoded(marks.adhkarCounts) ?? [:]
     }
 
-    private static func decoded<Value: Decodable>(_ data: Data?) -> Value? {
-        data.flatMap { try? JSONDecoder().decode(Value.self, from: $0) }
+    private static func decoded<Value: Decodable>(_ data: Data?) throws -> Value? {
+        try data.map { try JSONDecoder().decode(Value.self, from: $0) }
     }
 }
 

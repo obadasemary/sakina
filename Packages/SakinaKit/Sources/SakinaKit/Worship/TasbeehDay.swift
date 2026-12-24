@@ -27,7 +27,7 @@ extension WorshipStore {
     }
 
     public func chooseTasbeeh(_ new: TasbeehChoice, over old: TasbeehChoice, on day: WorshipDay) -> Bool {
-        guard new != old else { return false }
+        guard new != old, canRead(day) else { return false }
         changeTasbeeh(on: day, target: new.target) { $0.reset() }
         return true
     }
