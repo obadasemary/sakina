@@ -60,6 +60,11 @@ final class WorshipServices {
         update()
     }
 
+    func refresh() {
+        configuration = currentConfiguration()
+        now = currentDate()
+    }
+
     func toggle(_ prayer: SakinaPrayer, on day: WorshipDay) {
         refresh()
         guard clock.isOpen(prayer, on: day, at: now) else { return }
@@ -115,11 +120,6 @@ final class WorshipServices {
                 self?.update()
             }
         }
-    }
-
-    private func refresh() {
-        configuration = currentConfiguration()
-        now = currentDate()
     }
 
     private func update() {

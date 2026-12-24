@@ -217,6 +217,7 @@ struct ContentView: View {
         .preferredColorScheme(.dark)
         .environment(\.layoutDirection, CityCatalog.layoutDirection)
         .environmentObject(vm)
+        .modifier(AdhkarSetChoice.Scope(notchState: vm.notchState))
         .onChange(of: vm.anyDropZoneTargeting) { _, isTargeted in
             anyDropDebounceTask?.cancel()
 

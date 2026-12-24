@@ -35,17 +35,10 @@ struct PrayerTabView: View {
     }
 
     private func message(_ title: LocalizedStringKey) -> some View {
-        VStack(spacing: 10) {
-            Image(systemName: "moon.stars.fill")
-                .font(.title2)
-                .foregroundStyle(Color.prayerGold)
-            Text(title)
-                .font(.headline)
-                .foregroundStyle(.white)
-            Button("Open Prayer Settings") {
-                SettingsNavigation.shared.showPrayerSettings()
-            }
-        }
+        PageMessage(
+            icon: "moon.stars.fill", title: title, button: "Open Prayer Settings",
+            action: SettingsNavigation.shared.showPrayerSettings
+        )
     }
 
     private func header(_ day: PrayerViewModel.Day) -> some View {

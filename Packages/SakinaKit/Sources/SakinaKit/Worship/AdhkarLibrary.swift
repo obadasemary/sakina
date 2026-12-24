@@ -30,6 +30,16 @@ public struct DhikrStep: Codable, Equatable, Identifiable, Sendable {
         self.source = source
         self.onlyAfter = onlyAfter
     }
+
+    public var isLong: Bool {
+        let letters = text.unicodeScalars.count {
+            switch $0.properties.generalCategory {
+            case .uppercaseLetter, .lowercaseLetter, .titlecaseLetter, .otherLetter: true
+            default: false
+            }
+        }
+        return letters > 180
+    }
 }
 
 public enum AdhkarLibrary {

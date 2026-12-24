@@ -90,6 +90,20 @@ struct AdhkarLibraryTests {
         }
     }
 
+    @Test func onlyTheLongestTextsCountAsLong() {
+        let long = allSteps.filter(\.isLong).map(\.id)
+        #expect(long == [
+            "morning-2-kursi", "morning-4-mulk", "morning-11-afiyah",
+            "evening-2-kursi", "evening-4-mulk", "evening-11-afiyah",
+            "afterPrayer-6-kursi",
+        ])
+    }
+
+    @Test(arguments: [("ب", 180, false), ("ب", 181, true), ("بَ ", 180, false), ("a", 181, true), ("،", 400, false)])
+    func aTextIsLongAbove180Letters(unit: String, repeats: Int, isLong: Bool) {
+        #expect(DhikrStep(id: "x", text: String(repeating: unit, count: repeats), count: 1).isLong == isLong)
+    }
+
     @Test func noTextKeepsEditorialBrackets() {
         for step in allSteps {
             #expect(!step.text.contains { "(){}[]*\r".contains($0) }, "\(step.id)")

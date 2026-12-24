@@ -3,7 +3,7 @@ public struct AdhkarSession: Equatable, Sendable {
     public private(set) var index: Int
     public private(set) var counts: [String: Int]
 
-    public init(steps: [DhikrStep], counts: [String: Int]) {
+    public init(steps: [DhikrStep], counts: [String: Int], showing step: DhikrStep.ID? = nil) {
         var kept: [String: Int] = [:]
         for step in steps {
             guard let count = counts[step.id] else { continue }
@@ -11,8 +11,16 @@ public struct AdhkarSession: Equatable, Sendable {
         }
         self.steps = steps
         self.counts = kept
-        index = steps.firstIndex { kept[$0.id, default: 0] < $0.count } ?? max(steps.count - 1, 0)
+        index = steps.firstIndex { $0.id == step }
+            ?? steps.firstIndex { kept[$0.id, default: 0] < $0.count }
+            ?? max(steps.count - 1, 0)
     }
+
+    public var stepCount: Int { steps.count }
+
+    public var isFirst: Bool { index == 0 }
+
+    public var isLast: Bool { index >= steps.count - 1 }
 
     public var current: DhikrStep? {
         steps.indices.contains(index) ? steps[index] : nil
@@ -33,11 +41,16 @@ public struct AdhkarSession: Equatable, Sendable {
     }
 
     public mutating func forward() {
-        if index < steps.count - 1 { index += 1 }
+        if !isLast { index += 1 }
     }
 
     public mutating func back() {
-        if index > 0 { index -= 1 }
+        if !isFirst { index -= 1 }
+    }
+
+    public mutating func moveOn() {
+        let unfinished = steps.indices.filter { !isFull(steps[$0]) }
+        index = unfinished.first { $0 > index } ?? unfinished.first ?? index
     }
 
     private func isFull(_ step: DhikrStep) -> Bool {

@@ -3,6 +3,7 @@ import SwiftUI
 
 struct WorshipTabView: View {
     @Default(.worshipPage) private var page
+    @Environment(AdhkarSetChoice.self) private var adhkarSetChoice
     private let services: WorshipServices
     private let onScrollAreaHover: (Bool) -> Void
 
@@ -27,7 +28,9 @@ struct WorshipTabView: View {
             PrayerTabView(services: services)
         case .day:
             MyDayView(services: services, onScrollAreaHover: onScrollAreaHover)
-        case .adhkar, .tasbeeh:
+        case .adhkar:
+            AdhkarView(services: services, choice: adhkarSetChoice, onScrollAreaHover: onScrollAreaHover)
+        case .tasbeeh:
             Color.clear
         }
     }

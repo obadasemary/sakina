@@ -81,4 +81,37 @@ struct AdhkarSessionTests {
         #expect(session.index == 0)
         #expect(session.counts.isEmpty)
     }
+
+    @Test func keepsTheStepBeingRead() {
+        let counts = ["a": 1]
+        #expect(AdhkarSession(steps: steps, counts: counts, showing: "c").index == 2)
+        #expect(AdhkarSession(steps: steps, counts: counts, showing: "a").index == 0)
+        #expect(AdhkarSession(steps: steps, counts: counts, showing: "gone").index == 1)
+        #expect(AdhkarSession(steps: steps, counts: counts, showing: nil).index == 1)
+    }
+
+    @Test(arguments: [
+        ("a", ["a": 1], 1),
+        ("a", ["a": 1, "b": 3], 2),
+        ("c", ["b": 3, "c": 2], 0),
+        ("c", ["a": 1, "c": 2], 1),
+        ("b", ["a": 1, "b": 3, "c": 2], 1),
+    ])
+    func movesOnToTheNextUnfinishedStep(from step: String, counts: [String: Int], to index: Int) {
+        var session = AdhkarSession(steps: steps, counts: counts, showing: step)
+        session.moveOn()
+        #expect(session.index == index)
+    }
+
+    @Test func knowsItsPlaceInTheSet() {
+        var session = AdhkarSession(steps: steps, counts: [:])
+        #expect(session.stepCount == 3)
+        #expect(session.isFirst && !session.isLast)
+        session.forward()
+        #expect(!session.isFirst && !session.isLast)
+        session.forward()
+        #expect(!session.isFirst && session.isLast)
+        let empty = AdhkarSession(steps: [], counts: [:])
+        #expect(empty.stepCount == 0 && empty.isFirst && empty.isLast)
+    }
 }
