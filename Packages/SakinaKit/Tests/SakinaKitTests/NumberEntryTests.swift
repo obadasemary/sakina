@@ -114,6 +114,26 @@ struct NumberEntryTests {
         #expect(entry.text == (typed == "254" ? "254" : "300"))
     }
 
+    @Test func aDraftPutBackAsItWasLeavesTheNumberFromElsewhere() {
+        var entry = entry(253)
+        entry.text = "3"
+        entry.show(254)
+        entry.text = "253"
+        expectCommit(&entry, changes: false)
+        #expect(entry.value == 254)
+        #expect(entry.text == "254")
+    }
+
+    @Test func aStepAfterADraftPutBackStartsFromTheNumberFromElsewhere() {
+        var entry = entry(253)
+        entry.text = "3"
+        entry.show(254)
+        entry.text = "253"
+        entry.step(by: 1)
+        #expect(entry.value == 255)
+        #expect(entry.text == "255")
+    }
+
     @Test func typedNonsenseReturnsToTheNumberFromElsewhere() {
         var entry = entry(253)
         entry.text = "abc"

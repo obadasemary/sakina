@@ -21,7 +21,7 @@ public struct NumberEntry: Sendable {
     @discardableResult
     public mutating func commit() -> Bool {
         let old = value
-        replace(with: typedNumber ?? value)
+        replace(with: isUntouched ? value : typedNumber ?? value)
         return value != old
     }
 
@@ -31,11 +31,15 @@ public struct NumberEntry: Sendable {
     }
 
     public mutating func show(_ newValue: Int) {
-        if text == shownText {
+        if isUntouched {
             replace(with: newValue)
         } else {
             value = range.nearest(to: newValue)
         }
+    }
+
+    private var isUntouched: Bool {
+        text == shownText
     }
 
     private mutating func replace(with newValue: Int) {
