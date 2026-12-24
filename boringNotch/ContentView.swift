@@ -356,7 +356,7 @@ struct ContentView: View {
                     case .shelf:
                         ShelfView()
                     case .prayer:
-                        WorshipTabView()
+                        WorshipTabView(onScrollAreaHover: { vm.isHoveringCalendar = $0 })
                     }
                 }
                 .transition(

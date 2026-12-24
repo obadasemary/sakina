@@ -44,4 +44,17 @@ struct PrayerTimeTextTests {
         #expect(text("en", "en_US").countdown(-5) == "00:00:00")
         #expect(text("ar", "ar_EG").countdown(6130) == "٠١:٤٢:١٠")
     }
+
+    @Test(arguments: [
+        ("en", "en_US", "604", "1200"),
+        ("en", "ar_EG", "604", "1200"),
+        ("ar", "ar_EG", "٦٠٤", "١٢٠٠"),
+        ("ar", "en_US", "٦٠٤", "١٢٠٠"),
+        ("ar", "ar_AE", "604", "1200"),
+    ])
+    func writesPlainNumbers(language: String, region: String, page: String, large: String) {
+        let text = text(language, region)
+        #expect(text.number(604) == page)
+        #expect(text.number(1200) == large)
+    }
 }

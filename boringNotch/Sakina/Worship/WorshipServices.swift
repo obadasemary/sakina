@@ -42,6 +42,12 @@ final class WorshipServices {
         clock.day(at: now)
     }
 
+    var timeText: PrayerTimeText {
+        PrayerTimeText(
+            language: CityCatalog.language, region: .current, timeZone: configuration?.timeZone ?? .current
+        )
+    }
+
     func start() {
         guard changeTask == nil else { return }
         updateAfter(NSWorkspace.didWakeNotification, in: NSWorkspace.shared.notificationCenter)
@@ -59,6 +65,37 @@ final class WorshipServices {
         refresh()
         guard clock.isOpen(prayer, on: day, at: now) else { return }
         store.toggle(prayer, on: day)
+    }
+
+    func toggle(_ sunnah: SunnahPrayer) {
+        refresh()
+        store.toggle(sunnah, on: today)
+    }
+
+    func toggle(extra id: UUID) {
+        refresh()
+        store.toggle(extra: id, on: today)
+    }
+
+    func addQuranPage() {
+        changeQuranPages { $0.add() }
+    }
+
+    func undoQuranPage() {
+        changeQuranPages { $0.undo() }
+    }
+
+    private func changeQuranPages(_ change: (inout QuranProgress) -> Void) {
+        refresh()
+        let day = today
+        let before = QuranProgress(
+            pagesToday: store.summary(of: day).quranPages, currentPage: Defaults[.quranCurrentPage]
+        )
+        var after = before
+        change(&after)
+        guard after != before else { return }
+        store.setQuranPages(after.pagesToday, on: day)
+        Defaults[.quranCurrentPage] = after.currentPage
     }
 
     private func updateAfter(_ name: Notification.Name, in center: NotificationCenter) {

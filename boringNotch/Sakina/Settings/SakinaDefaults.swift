@@ -15,6 +15,9 @@ extension Defaults.Keys {
     static let adhanVolume = Key<Double>("adhanVolume", default: 1)
     static let fajrRecording = Key<AdhanRecording>("fajrRecording", default: .ahmedBukhari)
     static let worshipPage = Key<WorshipPage>("worshipPage", default: .times)
+    static let showsSunnah = Key<Bool>("showsSunnah", default: true)
+    static let quranDailyPages = Key<Int>("quranDailyPages", default: 4)
+    static let quranCurrentPage = Key<Int>("quranCurrentPage", default: 1)
 
     static func prayerAlertMode(for prayer: SakinaPrayer) -> Key<PrayerAlertMode> {
         Key("prayerAlertMode-\(prayer.rawValue)", default: .adhan)

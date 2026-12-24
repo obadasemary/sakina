@@ -4,9 +4,11 @@ import SwiftUI
 struct WorshipTabView: View {
     @Default(.worshipPage) private var page
     private let services: WorshipServices
+    private let onScrollAreaHover: (Bool) -> Void
 
-    init(services: WorshipServices? = nil) {
+    init(services: WorshipServices? = nil, onScrollAreaHover: @escaping (Bool) -> Void) {
         self.services = services ?? .shared
+        self.onScrollAreaHover = onScrollAreaHover
     }
 
     var body: some View {
@@ -23,7 +25,9 @@ struct WorshipTabView: View {
         switch page {
         case .times:
             PrayerTabView(services: services)
-        case .day, .adhkar, .tasbeeh:
+        case .day:
+            MyDayView(services: services, onScrollAreaHover: onScrollAreaHover)
+        case .adhkar, .tasbeeh:
             Color.clear
         }
     }
