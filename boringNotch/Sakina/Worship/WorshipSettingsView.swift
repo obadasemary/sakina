@@ -15,7 +15,7 @@ struct WorshipSettingsView: View {
 
     var body: some View {
         Form {
-            if !services.store.isSaving {
+            if !services.store.isSaving(on: services.today) {
                 Section {
                     Text("Marks aren't being saved right now.")
                 }

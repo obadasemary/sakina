@@ -25,6 +25,10 @@ struct AdhkarView: View {
             HStack(spacing: 6) {
                 setButton
                 Spacer()
+                if !services.store.isSaving(on: services.today) {
+                    NotSavingText()
+                    Spacer()
+                }
                 if step != nil {
                     navigation(session)
                 }

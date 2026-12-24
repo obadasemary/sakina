@@ -309,6 +309,7 @@ final class WorshipStoreTests {
         try Data("a file".utf8).write(to: folder)
         let store = WorshipStore(url: url)
         #expect(!store.isSaving)
+        #expect(!store.isSaving(on: today))
         store.toggle(.fajr, on: today)
         #expect(store.summary(of: today).prayers == [.fajr])
         #expect(try Data(contentsOf: folder) == Data("a file".utf8))
@@ -362,11 +363,65 @@ final class WorshipStoreTests {
         let store = WorshipStore(url: url)
         try run("ALTER TABLE ZDAYRECORD RENAME TO ZHIDDEN")
         store.toggle(.dhuhr, on: today)
-        #expect(!store.isSaving)
+        #expect(!store.isSaving(on: today))
         try run("ALTER TABLE ZHIDDEN RENAME TO ZDAYRECORD")
         store.toggle(.asr, on: today)
-        #expect(store.isSaving)
+        #expect(store.isSaving(on: today))
         #expect(WorshipStore(url: url).summary(of: today).prayers == [.fajr, .asr])
+    }
+
+    @Test func aDayThatCannotBeReadIsReportedUntilItCan() throws {
+        do {
+            let store = WorshipStore(url: url)
+            store.toggle(.fajr, on: today)
+        }
+        let store = WorshipStore(url: url)
+        try run("ALTER TABLE ZDAYRECORD RENAME TO ZHIDDEN")
+        #expect(!store.isSaving(on: today))
+        #expect(store.summary(of: today) == DaySummary())
+
+        store.addExtra(name: "Charity", on: today)
+        #expect(WorshipStore(url: url).extras(on: today).map(\.name) == ["Charity"])
+        #expect(!store.isSaving(on: today))
+
+        store.toggle(.dhuhr, on: today)
+        store.setQuranPages(4, on: today)
+        #expect(!store.isSaving(on: today))
+        store.addExtra(name: "Fasting", on: today)
+        #expect(!store.isSaving(on: today))
+        store.toggle(.dhuhr, on: today)
+
+        try run("ALTER TABLE ZHIDDEN RENAME TO ZDAYRECORD")
+        #expect(store.isSaving(on: today))
+        #expect(store.summary(of: today) == DaySummary(prayers: [.fajr]))
+        store.addExtra(name: "Visiting", on: today)
+        let saved = try context(for: WorshipSchemaV1.self).fetch(FetchDescriptor<WorshipSchemaV1.DayRecord>())
+        #expect(saved.map(\.day) == [today.id])
+        #expect(saved.map(\.prayers) == [["fajr"]])
+        #expect(saved.map(\.quranPages) == [0])
+    }
+
+    @Test func aDayWhoseMarksDoNotReachTheFileIsReported() throws {
+        let store = WorshipStore(url: url)
+        #expect(store.isSaving(on: today))
+        try run("ALTER TABLE ATRANSACTION RENAME TO AHIDDEN")
+        #expect(store.isSaving(on: today))
+        store.toggle(.fajr, on: today)
+        #expect(!store.isSaving(on: today))
+        try run("ALTER TABLE AHIDDEN RENAME TO ATRANSACTION")
+        store.toggle(.dhuhr, on: today)
+        #expect(store.isSaving(on: today))
+    }
+
+    @Test func readingADayThatCannotBeReadChangesNothingObserved() throws {
+        let store = WorshipStore(url: url)
+        try run("ALTER TABLE ZDAYRECORD RENAME TO ZHIDDEN")
+        #expect(!notifies { store.isSaving(on: today) } when: {
+            _ = store.isSaving(on: today)
+            _ = store.summary(of: today)
+            _ = store.counts(in: .morning, after: nil, on: today)
+        })
+        #expect(notifies { store.isSaving(on: today) } when: { store.toggle(.fajr, on: today) })
     }
 
     @Test func aDayAlreadyShownKeepsWorkingWhenTheFileGoesBad() throws {

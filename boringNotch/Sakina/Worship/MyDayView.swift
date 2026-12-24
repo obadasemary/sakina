@@ -18,7 +18,7 @@ struct MyDayView: View {
         let sunnah = showsSunnah ? SunnahPrayer.allCases : []
         let extras = services.store.extras(on: day)
         VStack(spacing: 8) {
-            header(summary)
+            header(summary, isSaving: services.store.isSaving(on: day))
             if !sunnah.isEmpty || !extras.isEmpty {
                 ChipArea(onScrollAreaHover: onScrollAreaHover) {
                     ForEach(sunnah, id: \.self) { prayer in
@@ -45,23 +45,21 @@ struct MyDayView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private func header(_ summary: DaySummary) -> some View {
+    private func header(_ summary: DaySummary, isSaving: Bool) -> some View {
         HStack(alignment: .firstTextBaseline) {
             Text(showsSunnah ? "Sunnah and extra worship" : "My day")
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.white)
             Spacer()
-            Group {
-                if services.store.isSaving {
-                    let marked = Self.fardPrayers.filter(summary.prayers.contains).count
-                    let text = services.timeText
-                    Text("Fard prayers \(text.number(marked)) of \(text.number(Self.fardPrayers.count))")
-                } else {
-                    Text("Marks aren't being saved right now.")
-                }
+            if isSaving {
+                let marked = Self.fardPrayers.filter(summary.prayers.contains).count
+                let text = services.timeText
+                Text("Fard prayers \(text.number(marked)) of \(text.number(Self.fardPrayers.count))")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Color.prayerSecondary)
+            } else {
+                NotSavingText()
             }
-            .font(.system(size: 11))
-            .foregroundStyle(Color.prayerSecondary)
         }
         .lineLimit(1)
     }

@@ -47,9 +47,13 @@ struct PrayerTabView: View {
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(.white)
             Spacer()
-            Text("\(day.city) · \(day.method)")
-                .font(.system(size: 11))
-                .foregroundStyle(Color.prayerSecondary)
+            if services.store.isSaving(on: day.worshipDay) {
+                Text("\(day.city) · \(day.method)")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Color.prayerSecondary)
+            } else {
+                NotSavingText()
+            }
         }
         .lineLimit(1)
     }

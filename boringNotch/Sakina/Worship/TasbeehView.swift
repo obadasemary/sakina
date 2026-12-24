@@ -17,6 +17,10 @@ struct TasbeehView: View {
             HStack {
                 targetButton(choice.target)
                 Spacer()
+                if !services.store.isSaving(on: services.today) {
+                    NotSavingText()
+                    Spacer()
+                }
                 resetButton(tasbeeh)
             }
             .frame(height: 20)

@@ -74,6 +74,11 @@ public final class WorshipStore {
         isSaving = isOnDisk
     }
 
+    public func isSaving(on day: WorshipDay) -> Bool {
+        _ = revision
+        return isSaving && (try? marks(of: day)) != nil
+    }
+
     public func summary(of day: WorshipDay) -> DaySummary {
         let marks = shownMarks(of: day)
         return DaySummary(
@@ -189,8 +194,11 @@ public final class WorshipStore {
     }
 
     private func change(_ day: WorshipDay, _ edit: (inout DayMarks) throws -> Void) {
+        guard var marks = try? marks(of: day) else {
+            revision += 1
+            return
+        }
         save {
-            var marks = try marks(of: day)
             try edit(&marks)
             days[day.id] = marks
             unsavedDays.insert(day.id)
