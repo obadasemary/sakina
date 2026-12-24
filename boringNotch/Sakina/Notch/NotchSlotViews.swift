@@ -93,14 +93,9 @@ struct NotchSlotHeader: View {
     var body: some View {
         if let id = NotchSlotController.shared.layout(for: vm).header,
            let header = NotchSlotController.shared.content(id)?.header(in: context) {
-            if reduceMotion {
-                header
-                    .id(id)
-                    .transition(NotchMotion.transition(.opacity, isReduced: true))
-            } else {
-                header
-                    .id(id)
-            }
+            header
+                .id(id)
+                .transition(NotchMotion.transition(.opacity, isReduced: reduceMotion))
         }
     }
 

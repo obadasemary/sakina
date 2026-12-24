@@ -218,7 +218,7 @@ class BoringViewCoordinator: ObservableObject {
             }
         }
         Task { @MainActor in
-            self.show(.init(show: status, type: type, value: value, icon: icon), animation: NotchMotion.animation(.smooth))
+            self.show(.init(show: status, type: type, value: value, icon: icon), isAnimated: true)
         }
 
         if type == .mic {
@@ -235,7 +235,7 @@ class BoringViewCoordinator: ObservableObject {
         set {
             var peek = sneakPeek
             peek.value = newValue
-            show(peek, animation: nil)
+            show(peek, isAnimated: false)
         }
     }
 
@@ -245,14 +245,18 @@ class BoringViewCoordinator: ObservableObject {
         NotchSlotController.shared.withdraw(.songTitle)
     }
 
-    private func show(_ peek: sneakPeek, animation: Animation?) {
+    private func show(_ peek: sneakPeek, isAnimated: Bool) {
         let slot = NotchSlotController.shared
         let isTitle = peek.type == .music
         let isWanted = peek.show && (!isTitle || Defaults[.sneakPeekStyles] == .standard)
         if isWanted {
             slot.withdraw(isTitle ? .hud : .songTitle)
         }
-        withAnimation(animation) {
+        if isAnimated {
+            withAnimation(NotchMotion.animation(.smooth)) {
+                sneakPeek = peek
+            }
+        } else {
             sneakPeek = peek
         }
         if !isWanted {
