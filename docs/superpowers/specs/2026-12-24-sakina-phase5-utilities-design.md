@@ -104,7 +104,10 @@ without a question, and also empties the system clipboard if it still holds
 something from the history.
 
 **Privacy on screen.** Items show on this page only, never in the closed notch,
-and the page shows nothing while the Mac is locked.
+and the page shows nothing while the Mac is locked. The notch opens on hover, so
+it never opens straight onto this page: if this was the last one, the items stay
+covered until a click on the page. That way a hover during a call or a screen
+recording shows nothing.
 
 **Checking.** macOS sends no notification for a copy, so Sakina compares one
 number (`changeCount`) once a second, with 0.3 s of tolerance. The timer exists
@@ -113,8 +116,8 @@ Two copies within the same second record only the second.
 
 **macOS paste permission.** macOS 15.4 and later has a per-app setting for
 reading the clipboard (`NSPasteboard.accessBehavior`). On macOS 26.7.3 a fresh
-sandboxed app reported "always allow", so nobody is asked today. Sakina still
-handles the other answers: on "ask", the first-time page says that macOS will
+sandboxed app reported "always allow", so this Mac does not ask today. Sakina
+still handles the other answers: on "ask", the first-time page says that macOS will
 ask and why; on "always deny", the page says recording is blocked and names the
 place in System Settings, and Sakina stops checking until that changes.
 
@@ -127,7 +130,9 @@ place in System Settings, and Sakina stops checking until that changes.
   title. The clean copy holds the link, its plain text and the title; the other
   extras are dropped. Anything else on the clipboard, such as an image or real
   rich text, means Sakina leaves the copy alone. The plan starts by listing what
-  Safari, Chrome and Firefox really add, from links made for the test.
+  Safari, Chrome and Firefox really add, from links and images made for the test.
+  The same list decides how "Copy Image" is told apart from text, since browsers
+  may add a link or HTML to an image.
 - The rules are a short list we write ourselves, bundled and tested. No
   download, no opening of the link, no following of redirects. ClearURLs (LGPL)
   and Brave's list (MPL) stay out, so no license is added.
@@ -135,7 +140,9 @@ place in System Settings, and Sakina stops checking until that changes.
   `msclkid`, `yclid`, `ttclid`, `twclid`, `igshid`, `mc_cid`, `mc_eid`,
   `_hsenc`, `_hsmi`, `mkt_tok`.
 - **One site only,** because the names mean something elsewhere: `si` and
-  `feature` on YouTube, `si` on Spotify, `s` and `t` on X, `igsh` on Instagram.
+  `feature` on YouTube, `si` on Spotify, `igsh` on Instagram, and `s` and `t` on X post links only.
+  This part is provisional: a rule ships only after real links open the same page
+  without it.
 - Everything else stays byte for byte: order, encoding, fragment, and
   parameters such as YouTube's `t`.
 - Right before replacing, Sakina checks that the clipboard has not changed
@@ -176,9 +183,11 @@ the user removes it.
 
 ## Alerts
 
-Settings → Alerts lists every alert with its own switch: adhan (which opens the
-Prayer settings, where each prayer has its own), dhikr reminder, charger, low
-battery at 20% and 10%, fully charged, AirDrop, cleaned links, keep awake ended.
+Settings → Alerts lists every alert. These have a switch: charger, low battery at
+20% and 10%, fully charged, AirDrop, cleaned links, keep awake ended. Two rows
+only open their own page: adhan opens Prayer, where each prayer has its setting,
+and the dhikr reminder opens Worship. There is no single switch that can silence
+every adhan by mistake.
 
 - Upstream has one switch for all power alerts. It becomes three, and an
   existing "off" turns all three off. Low Power Mode changes follow the charger
@@ -190,7 +199,7 @@ battery at 20% and 10%, fully charged, AirDrop, cleaned links, keep awake ended.
   more. Upstream stops listening after 2 seconds (`SharingStateManager`), so the
   alert needs its own listener that waits for the real end. If the plan's test
   shows that the report is unreliable, the alert is dropped, not faked.
-- Defaults: all on except fully charged. The dhikr reminder keeps its own.
+- Defaults: all on except fully charged.
 - Later phases add their rows here.
 
 ## What this phase needs from the phase 4 arbiter
@@ -209,7 +218,12 @@ phase is built after it and has no fallback without it. All use the wings.
 
 Two changes are asked of phase 4: a `notice` level between `timely` and
 `nowPlaying`, so that a cleaned link never covers the adhan (the draft has it in
-`system`), and a `status` level between `timer` and `companion`.
+`system`), and a `status` level between `timer` and `companion`. Both were sent
+to the phase 4 session on 2026-12-24 and are not answered yet.
+
+**A known limit:** the cup is hidden while music, radio or a timer holds the
+wings. The guards against a forgotten Mac are the time limit, the battery limit
+and the alert at the end, not the cup.
 
 All are silent, none pauses music, and none shows clipboard content.
 
@@ -219,7 +233,7 @@ The parent design says the app has no sandbox. In fact it is sandboxed, as
 upstream is (`boringNotch.entitlements`), with an unsandboxed XPC helper. The
 table was checked with a small sandboxed test app on macOS 26.7.3.
 
-| Feature | In upstream | Entitlement or permission | Works in the sandbox | Cost |
+| Feature | In our copy of upstream | Entitlement or permission | Works in the sandbox | Cost |
 |---|---|---|---|---|
 | Clipboard | leftover names only | none now; paste permission if macOS turns it on | yes | one wake-up a second while on |
 | Link cleaning | no | none | yes | shares that check |
@@ -244,6 +258,11 @@ the Shortcuts app forward.
   shelf sharing.
 - The unused `clipboardHistoryPanel` shortcut and `Clipboard+Content.swift` are
   left alone, to keep upstream merges easy.
+- Tools is the fifth tab, after Home, Shelf, Prayer and phase 4's Today. By our
+  estimate there is about 194 pt beside the camera, and today's tabs take about
+  48 pt each, so five need about 240 and do not fit. The mockup draws them
+  34 pt wide, 170 in all, which does. The plan measures this in the real view
+  first. A sixth tab would need another answer, shared with phase 6.
 - Settings has two new pages: Tools (clipboard and shortcut tiles) and Alerts.
 - Settings and shortcut tiles live in Defaults. History has no `Codable`
   conformance, so it cannot be saved by accident.
@@ -264,6 +283,7 @@ the Shortcuts app forward.
 - The limits: 20 items, one day, 10 MB an image and 50 MB in all.
 - Copies from an iPhone are skipped, and formatting is not kept.
 - Checking once a second, not faster.
+- The clipboard page stays covered until a click when the notch opens on it.
 - Affiliate codes, such as Amazon's `tag`, stay: they pay someone and removing
   them is not tracking protection.
 - Keep awake stops under 20% on battery.
