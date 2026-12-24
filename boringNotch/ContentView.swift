@@ -356,7 +356,7 @@ struct ContentView: View {
                     case .shelf:
                         ShelfView()
                     case .prayer:
-                        PrayerTabView()
+                        WorshipTabView()
                     }
                 }
                 .transition(

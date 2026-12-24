@@ -44,6 +44,10 @@ public struct WorshipClock: Sendable {
         Set(passedPrayers(at: now).keys)
     }
 
+    public func isOpen(_ prayer: SakinaPrayer, on day: WorshipDay, at now: Date) -> Bool {
+        day == self.day(at: now) && openPrayers(at: now).contains(prayer)
+    }
+
     public func latestPrayer(at now: Date) -> SakinaPrayer? {
         passedPrayers(at: now).max { $0.value < $1.value }?.key
     }

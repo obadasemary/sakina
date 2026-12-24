@@ -62,6 +62,16 @@ struct WorshipClockTests {
         #expect(try clock.openPrayers(at: time(.asr, 15)) == [.fajr, .dhuhr, .asr])
     }
 
+    @Test func aPrayerIsOpenOnlyOnTheDayItBelongsTo() throws {
+        let fajr = try time(.fajr, 15)
+        let ending = clock.day(at: fajr.addingTimeInterval(-1))
+        #expect(clock.isOpen(.isha, on: ending, at: fajr.addingTimeInterval(-1)))
+        #expect(!clock.isOpen(.isha, on: ending, at: fajr))
+        #expect(!clock.isOpen(.fajr, on: ending, at: fajr))
+        #expect(clock.isOpen(.fajr, on: clock.day(at: fajr), at: fajr))
+        #expect(!clock.isOpen(.isha, on: clock.day(at: fajr), at: fajr))
+    }
+
     @Test func sunriseIsNeverOpen() throws {
         let sunrise = try time(.sunrise, 15)
         #expect(clock.openPrayers(at: sunrise) == [.fajr])
