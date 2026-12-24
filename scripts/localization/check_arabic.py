@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SAME_IN_ARABIC = Path(__file__).with_name("same_in_arabic.txt")
-PLACEHOLDER = re.compile(r"%(?:\d+\$)?[-+ 0#]*\d*(?:\.\d+)?(?:hh|h|ll|l|q|z|t|j)?[@a-zA-Z]|%%")
+PLACEHOLDER = re.compile(r"%#@\w+@|%arg|%(?:\d+\$)?[-+ 0#]*\d*(?:\.\d+)?(?:hh|h|ll|l|q|z|t|j)?[@a-zA-Z]|%%")
 
 
 def units(node: object) -> Iterator[dict]:
@@ -36,7 +36,7 @@ def problem(key: str, entry: dict, same_in_arabic: set[str]) -> str | None:
     arabic = list(units(localizations.get("ar", {})))
     if not arabic or any(not unit.get("value", "").strip() for unit in arabic):
         return "missing"
-    if any(unit["value"] in english for unit in arabic):
+    if any(unit["value"] in english and has_words(unit["value"]) for unit in arabic):
         return "still English"
     if any(unit.get("state") != "translated" for unit in arabic):
         return "not reviewed"

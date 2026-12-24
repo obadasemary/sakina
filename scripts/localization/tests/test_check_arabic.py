@@ -50,11 +50,22 @@ class ArabicTests(unittest.TestCase):
         value = {"localizations": {"en": english, "ar": {"variations": {"plural": forms}}}}
         self.assertEqual(problem("days", value, set()), "still English")
 
+    def test_a_shared_template_is_judged_by_its_plural_forms(self) -> None:
+        def times(one: str, other: str) -> dict:
+            forms = {"one": unit(one), "other": unit(other)}
+            return {**unit("%#@times@"), "substitutions": {"times": {"variations": {"plural": forms}}}}
+
+        english = times("once", "%arg times")
+        translated = {"localizations": {"en": english, "ar": times("مرة واحدة", "%arg مرة")}}
+        partial = {"localizations": {"en": english, "ar": times("مرة واحدة", "%arg times")}}
+        self.assertIsNone(problem("times", translated, set()))
+        self.assertEqual(problem("times", partial, set()), "still English")
+
     def test_skips_what_needs_no_translation(self) -> None:
         self.assertIsNone(problem("Old", entry(None, extractionState="stale"), set()))
         self.assertIsNone(problem("Brand", entry(None, shouldTranslate=False), set()))
         self.assertIsNone(problem("GitHub", entry(unit("GitHub")), {"GitHub"}))
-        for symbols in ("", "%@", "(%lld%%)", " – %1$lld", "%.0f"):
+        for symbols in ("", "%@", "(%lld%%)", " – %1$lld", "%.0f", "%#@days@", "%arg"):
             with self.subTest(symbols=symbols):
                 self.assertIsNone(problem(symbols, entry(unit(symbols)), set()))
         self.assertEqual(problem("%.1fs", entry(unit("%.1fs")), set()), "still English")

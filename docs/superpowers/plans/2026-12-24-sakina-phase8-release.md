@@ -30,7 +30,7 @@ The signed release workflow and in-app updates are done (`docs/release.md`). Fou
 
 ## B. Arabic and English pass
 
-**Where it stands:** `Localizable.xcstrings` has 371 strings, 357 of them in use. The check below lists 207 that still need Arabic: 205 are still English and 2 have Arabic that nobody has reviewed.
+**Where it stands:** `Localizable.xcstrings` has 371 strings, 357 of them in use. The check below lists 206 that still need Arabic: 204 are still English and 2 have Arabic that nobody has reviewed.
 
 **Tasks**
 1. Done: `scripts/localization/check_arabic.py` lists strings whose Arabic is missing, unreviewed or the same as the English. CI shows the list on each run and does not fail. Symbols are skipped, and names that stay the same go in `same_in_arabic.txt`. Once the list is empty, add `--strict` so a new gap fails the build.
