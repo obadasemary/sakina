@@ -4,23 +4,28 @@ import Testing
 
 struct ExistingActivitiesTests {
     @Test func theArbiterChoosesWhatTheChainChose() {
-        var compared = 0
-        var skipped = 0
+        var changed = 0
+        var changedWhileOpen = 0
         var unexpected: [LegacyState] = []
         for state in LegacyState.all {
-            let intended = intendedDifferences(state)
-            if intended.isEmpty {
-                compared += 1
-            } else {
-                skipped += 1
+            let old = legacy(state)
+            let expected = withIntendedDifferences(old, in: state)
+            if expected != old {
+                if state.isOpen {
+                    changedWhileOpen += 1
+                } else {
+                    changed += 1
+                }
             }
-            if differences(legacy(state), arbiter(state), isOpen: state.isOpen) != intended {
+            let isRight = arbiter(state) == expected
+                && (!state.music || arbiter(state, isPlaying: false) == expected)
+            if !isRight {
                 unexpected.append(state)
             }
         }
         #expect(LegacyState.all.count == 6_144)
-        #expect(skipped == 824)
-        #expect(compared == 5_320)
+        #expect(changed == 824)
+        #expect(changedWhileOpen == 768, "an open notch differs only in hover, which it does not use")
         #expect(unexpected.isEmpty, "\(unexpected.count) states differ unexpectedly, first: \(unexpected.prefix(5))")
     }
 
@@ -98,11 +103,11 @@ struct ExistingActivitiesTests {
         return NotchSlotLayout(wings: wings, sharedTimer: nil, row: row, header: header, blocksHoverOpen: hud || title || s.adhan)
     }
 
-    private func requests(for s: LegacyState) -> [NotchRequest] {
+    private func requests(for s: LegacyState, isPlaying: Bool) -> [NotchRequest] {
         var requests: [NotchRequest] = []
         if s.power && s.powerNoticesOn { requests.append(.power()) }
         if s.adhan { requests.append(.prayerAlert(isAdhan: true)) }
-        if s.music { requests.append(.music(isPlaying: true)) }
+        if s.music { requests.append(.music(isPlaying: isPlaying)) }
         if s.face && !s.music { requests.append(.face()) }
         if s.dhikr { requests.append(.dhikr()) }
         switch s.sneak {
@@ -113,50 +118,29 @@ struct ExistingActivitiesTests {
         return requests
     }
 
-    private func arbiter(_ s: LegacyState) -> NotchSlotLayout {
+    private func arbiter(_ s: LegacyState, isPlaying: Bool = true) -> NotchSlotLayout {
         var slot = NotchSlot()
         let now = NotchMoment(date: Date(timeIntervalSince1970: 0), awakeTime: 0)
-        requests(for: s).forEach { slot.post($0, at: now) }
+        requests(for: s, isPlaying: isPlaying).forEach { slot.post($0, at: now) }
         return slot.layout(
             on: NotchScreen(id: "main", isOpen: s.isOpen, isNotchHidden: s.isHidden, isFullScreen: s.isFullScreen)
         )
     }
 
-    private func differences(_ old: NotchSlotLayout, _ new: NotchSlotLayout, isOpen: Bool) -> Set<Field> {
-        var fields: Set<Field> = []
-        if isOpen {
-            if old.header != new.header { fields.insert(.header) }
-            return fields
-        }
-        if old.wings != new.wings { fields.insert(.wings) }
-        if old.row != new.row { fields.insert(.row) }
-        if old.blocksHoverOpen != new.blocksHoverOpen { fields.insert(.hover) }
-        return fields
+    private func withIntendedDifferences(_ old: NotchSlotLayout, in s: LegacyState) -> NotchSlotLayout {
+        let hasNotice = s.power && s.powerNoticesOn
+        let hidOnlyByPower = s.power && !s.powerNoticesOn && !s.isOpen && !s.isHidden && old.wings == nil
+        let wings = hidOnlyByPower ? (s.music ? .music : s.face ? .face : nil) : old.wings
+        let row = hasNotice && old.row == .songTitle ? nil : old.row
+        let blocking: Set<NotchActivityID> = [.hud, .songTitle, .adhan]
+        return NotchSlotLayout(
+            wings: wings,
+            sharedTimer: nil,
+            row: row,
+            header: old.header,
+            blocksHoverOpen: [wings, row, old.header].contains { $0.map(blocking.contains) ?? false }
+        )
     }
-
-    private func intendedDifferences(_ s: LegacyState) -> Set<Field> {
-        guard !s.isOpen else { return [] }
-        let notice = s.power && s.powerNoticesOn
-        let inlineBar = s.sneak == .hud && s.inline
-        let rowBar = s.sneak == .hud && !s.inline
-        let title = s.sneak == .title && !s.adhan
-
-        let activityStays = s.power && !s.powerNoticesOn && !s.isHidden && (s.music || s.face)
-            && !s.adhan && !inlineBar
-        let titleUnderNotice = notice && title && !s.isHidden
-        let hiddenTitle = title && s.isHidden
-        let coveredByNotice = notice && !rowBar && (s.adhan || title || inlineBar)
-
-        var fields: Set<Field> = []
-        if activityStays { fields.insert(.wings) }
-        if titleUnderNotice { fields.insert(.row) }
-        if hiddenTitle || coveredByNotice { fields.insert(.hover) }
-        return fields
-    }
-}
-
-private enum Field {
-    case wings, row, header, hover
 }
 
 private struct LegacyState {
