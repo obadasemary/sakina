@@ -87,9 +87,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     @MainActor
     func screenLockChanged(isLocked: Bool) {
-        vm.close()
+        for viewModel in [vm] + viewModels.values {
+            viewModel.close(force: true)
+            viewModel.isCameraExpanded = false
+        }
         if isLocked {
-            viewModels.values.forEach { $0.close() }
+            SharingStateManager.shared.endPickers()
+            WebcamManager.shared.stopSession()
             cleanupWindows()
             cleanupDragDetectors()
         } else {
