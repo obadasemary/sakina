@@ -24099,6 +24099,22 @@
         }
       }
     },
+    "Adhan for other prayers" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أذان باقي الصلوات"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adhan for other prayers"
+          }
+        }
+      }
+    },
     "prayerAlertMode.adhan" : {
       "localizations" : {
         "ar" : {
@@ -24223,22 +24239,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fajr adhan"
-          }
-        }
-      }
-    },
-    "Test sound" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "تجربة الصوت"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Test sound"
           }
         }
       }
