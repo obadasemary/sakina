@@ -105,9 +105,10 @@ add, edit, remove, reorder).
 - **Combined entries:** the book prints some steps as one entry, such as the
   three surahs, or 33 + 33 + 33 after prayer. We split those into steps with
   their own counts, and mark each split on the review page.
-- **Quran passages inside the adhkar:** replaced with Tanzil's Simple text, in
-  the spelling the system Arabic font draws correctly. Kept unchanged, with
-  attribution and a link.
+- **Quran passages inside the adhkar:** Ayat al-Kursi and the last three surahs
+  are Tanzil's Simple text, in the spelling the system Arabic font draws
+  correctly. Kept unchanged, with attribution and a link. "Hasbi Allah", the end
+  of 9:129, keeps the book's spelling.
 - **Review:** one page listing every text, count and source, for the user to
   approve. Nothing is released before that approval.
 
