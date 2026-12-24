@@ -10,6 +10,7 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-24-sakina-phase6-look-design.md`
 **Mockup (approved):** `docs/superpowers/mockups/2026-12-24-phase6-look.html`
+**Status:** approved by the user on 2026-12-24. Code waits for the coordinator, after 4a, 3, 4b to 4e and 5.
 
 ## Global Constraints
 
