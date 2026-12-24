@@ -8,6 +8,10 @@ public struct LocalizedPair: Codable, Equatable, Sendable {
         self.ar = ar
         self.en = en
     }
+
+    public func text(in language: String) -> String {
+        language.hasPrefix("ar") ? ar : en
+    }
 }
 
 public struct DhikrStep: Codable, Equatable, Identifiable, Sendable {
