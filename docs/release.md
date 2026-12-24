@@ -6,6 +6,8 @@ The feed is `appcast.xml` on the `gh-pages` branch, served at <https://obadasema
 
 ## One-time setup
 
+This was done on 2026-12-24. The certificate expires on 2028-01-23, so repeat steps 1, 2 and the first two secrets before then. Released versions keep working after it expires.
+
 Only the Account Holder of team `KM569NM77P` can do this.
 
 1. Create the certificate. In Xcode, open Settings > Accounts, choose the personal Apple Account and its team, then Manage Certificates > + > Developer ID Application. Apple limits how many can exist, so do not revoke one to make room.

@@ -40,12 +40,12 @@ def next_build(feed: Path, floor: int, version: str) -> int:
 
 def choose(current: Path, new: Path, version: str) -> str:
     published = items(current)
-    newest_published = max((build_of(item) for item in published), default=0)
-    if newest_published <= max((build_of(item) for item in items(new)), default=0):
-        return "new"
     if any(item.findtext(f"{SPARKLE}shortVersionString") == version for item in published):
         return "current"
-    raise ValueError(f"The feed already offers a version newer than {version}")
+    newest_published = max((build_of(item) for item in published), default=0)
+    if newest_published >= max((build_of(item) for item in items(new)), default=0):
+        raise ValueError(f"The feed already offers a build as new as version {version}")
+    return "new"
 
 
 def signature(feed: Path, version: str, build: int, url: str, length: int) -> str:

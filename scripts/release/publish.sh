@@ -22,6 +22,8 @@ if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
   if ! gh release view "$TAG" --repo "$REPO" --json assets --jq '.assets[].name' | grep -qx "Sakina.dmg"; then
     gh release upload "$TAG" "$OUTPUT/Sakina.dmg" --repo "$REPO"
   fi
+  gh release download "$TAG" --repo "$REPO" --pattern "Sakina.dmg" --dir "$WORK/draft"
+  cmp "$OUTPUT/Sakina.dmg" "$WORK/draft/Sakina.dmg"
   gh release edit "$TAG" --repo "$REPO" --draft=false
 else
   gh release create "$TAG" "$OUTPUT/Sakina.dmg" --repo "$REPO" --verify-tag \

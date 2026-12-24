@@ -17,6 +17,7 @@ case "$1 $2" in
     if [[ "$*" == *assets* && -f "$STATE/asset" ]]; then echo Sakina.dmg; fi ;;
   "release create") touch "$STATE/release"; cp "$4" "$STATE/asset" ;;
   "release upload") cp "$4" "$STATE/asset" ;;
+  "release download") mkdir -p "${@: -1}" && cp "$STATE/asset" "${@: -1}/Sakina.dmg" ;;
   "api --method") if [[ -f "$STATE/pages-down" ]]; then exit 1; fi
     git -C "$STATE/remote.git" show gh-pages:appcast.xml > "$STATE/live.xml" ;;
 esac
@@ -114,10 +115,11 @@ class PublishTests(unittest.TestCase):
         self.assertEqual((self.state / "asset").read_text(), "dmg")
         self.assertIn("--draft=false", (self.state / "calls").read_text())
 
-    def test_a_different_download_stops_before_the_feed(self) -> None:
+    def test_a_draft_with_another_download_stays_private(self) -> None:
         (self.state / "release").touch()
         (self.state / "asset").write_text("another dmg")
         self.assertNotEqual(self.publish("0.1.0", feed(("0.1.0", 273))).returncode, 0)
+        self.assertNotIn("release edit", (self.state / "calls").read_text())
         self.assertEqual(self.live(), feed())
 
     def test_retry_of_an_old_release_keeps_the_newer_one(self) -> None:
@@ -127,12 +129,14 @@ class PublishTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.live(), both)
 
-    def test_an_old_release_missing_from_a_newer_feed_is_refused(self) -> None:
-        self.set_published_feed(feed(("0.2.0", 274)))
-        result = self.publish("0.1.0", feed(("0.1.0", 273)))
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("newer than 0.1.0", result.stderr)
-        self.assertEqual(self.live(), feed())
+    def test_an_old_release_missing_from_the_feed_is_refused(self) -> None:
+        for build in (273, 274):
+            with self.subTest(build=build):
+                self.set_published_feed(feed(("0.2.0", build)))
+                result = self.publish("0.1.0", feed(("0.1.0", 273)))
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("as new as version 0.1.0", result.stderr)
+                self.assertEqual(self.live(), feed())
 
 
 if __name__ == "__main__":
