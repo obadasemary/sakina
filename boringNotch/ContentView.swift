@@ -28,6 +28,7 @@ struct ContentView: View {
     @State private var anyDropDebounceTask: Task<Void, Never>?
 
     @State private var gestureProgress: CGFloat = .zero
+    @State private var isScrollingContent = false
 
     @State private var haptics: Bool = false
 
@@ -593,8 +594,10 @@ struct ContentView: View {
     }
 
     private func handleUpGesture(translation: CGFloat, phase: NSEvent.Phase) {
+        let scrollsContent = isScrollingContent || vm.isHoveringCalendar
+        isScrollingContent = scrollsContent && phase != .ended
         guard vm.notchState == .open else { return }
-        guard !vm.isHoveringCalendar else {
+        guard !scrollsContent else {
             if phase == .ended {
                 withAnimation(animationSpring) { gestureProgress = .zero }
             }
