@@ -1,3 +1,4 @@
+import AppKit
 import CoreText
 import Foundation
 @testable import SakinaKit
@@ -17,6 +18,8 @@ struct DhikrFontTests {
         #expect(CTFontCopyPostScriptName(font) as String == DhikrFont.name)
         #expect(CTFontGetSize(font) == 19)
         #expect(Font.dhikr(size: 19) == Font(font))
+        #expect(NSFont.dhikr(size: 19).fontName == DhikrFont.name)
+        #expect(NSFont.dhikr(size: 19).pointSize == 19)
     }
 
     @Test func itHasEveryCharacterOfTheTexts() throws {

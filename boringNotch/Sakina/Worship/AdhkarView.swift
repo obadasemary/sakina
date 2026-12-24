@@ -43,7 +43,7 @@ struct AdhkarView: View {
                 } else {
                     PageMessage(
                         icon: "book.fill", title: "Add your adhkar in Settings", button: "Open Settings",
-                        action: SettingsNavigation.shared.showPrayerSettings
+                        action: SettingsNavigation.shared.showWorshipSettings
                     )
                 }
             }

@@ -1,3 +1,4 @@
+import AppKit
 import CoreText
 import Foundation
 import SwiftUI
@@ -19,5 +20,11 @@ enum DhikrFont {
 extension Font {
     public static func dhikr(size: CGFloat) -> Font {
         DhikrFont.font(size: size).map { Font($0) } ?? .system(size: size)
+    }
+}
+
+extension NSFont {
+    public static func dhikr(size: CGFloat) -> NSFont {
+        DhikrFont.font(size: size) ?? .systemFont(ofSize: size)
     }
 }

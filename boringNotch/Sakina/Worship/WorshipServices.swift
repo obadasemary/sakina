@@ -81,6 +81,35 @@ final class WorshipServices {
         store.toggle(extra: id, on: today)
     }
 
+    func addExtra(named name: String) {
+        refresh()
+        store.addExtra(name: name, on: today)
+    }
+
+    func removeExtra(_ id: UUID) {
+        refresh()
+        store.removeExtra(id, from: today)
+    }
+
+    func saveDhikr(_ dhikr: CustomDhikr) {
+        refresh()
+        store.saveCustomDhikr(dhikr, on: today)
+    }
+
+    func removeDhikr(_ id: UUID) {
+        refresh()
+        store.removeCustomDhikr(id, from: today)
+    }
+
+    func moveDhikr(_ id: UUID, by places: Int) {
+        refresh()
+        let adhkar = store.customAdhkar(on: today)
+        guard let index = adhkar.firstIndex(where: { $0.id == id }),
+              adhkar.indices.contains(index + places)
+        else { return }
+        store.moveCustomAdhkar(fromOffsets: [index], toOffset: places > 0 ? index + places + 1 : index + places)
+    }
+
     func addQuranPage() {
         changeQuranPages { $0.add() }
     }

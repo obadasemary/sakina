@@ -30,6 +30,14 @@ public struct PrayerTimeText: Sendable {
         ))
     }
 
+    public func hour(_ hour: Int) -> String {
+        let style = Date.FormatStyle(locale: locale, timeZone: .gmt)
+        let date = Date(timeIntervalSinceReferenceDate: TimeInterval(hour * 60 * 60))
+        return date.formatted(
+            usesTwelveHours ? style.hour(.defaultDigits(amPM: .abbreviated)) : style.hour().minute()
+        )
+    }
+
     public func countdown(_ interval: TimeInterval) -> String {
         Duration.seconds(max(0, interval.rounded(.up)))
             .formatted(.time(pattern: .hourMinuteSecond(padHourToLength: 2)).locale(locale))

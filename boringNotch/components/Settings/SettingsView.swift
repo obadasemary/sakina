@@ -42,6 +42,9 @@ struct SettingsView: View {
                 NavigationLink(value: "Prayer") {
                     Label("Prayer", systemImage: "moon.stars")
                 }
+                NavigationLink(value: "Worship") {
+                    Label("Worship", systemImage: "checklist")
+                }
                 NavigationLink(value: "HUD") {
                     Label("HUDs", systemImage: "dial.medium.fill")
                 }
@@ -84,6 +87,8 @@ struct SettingsView: View {
                     CalendarSettings()
                 case "Prayer":
                     PrayerSettingsView()
+                case "Worship":
+                    WorshipSettingsView()
                 case "HUD":
                     HUD()
                 case "Battery":
