@@ -1,6 +1,6 @@
 # Sakina phase 7: lock screen
 
-Date: 2026-12-24. Status: proposed, waiting for the user's approval.
+Date: 2026-12-24. Status: approved by the user on 2026-12-24.
 Parent design: `2026-12-22-sakina-design.md`. Mockup: `../mockups/2026-12-24-phase7-lock-screen.html`.
 
 ## Intent and why
@@ -111,7 +111,7 @@ another process. If Sakina crashes, its window disappears with it.
 
 ## Approaches
 
-1. **A separate window made only for the lock screen (recommended).** On lock the
+1. **A separate window made only for the lock screen (the user's choice).** On lock the
    normal notch closes, as it already does when the setting is off. A new small
    window opens that knows only the items in the table below. On unlock it is
    destroyed and the normal notch is built again. It fixes problems 1 to 4. The
@@ -140,7 +140,7 @@ nothing to show there is no window.
 | Adhan | Prayer name and time | Moving level bars | While it sounds, or 30 s with no bars for a silent alert |
 
 "Song" is whatever macOS reports as playing. The cover shows only when it comes from a
-known music player. A browser or any other app gets the music note, so a video's
+known music player: an app whose own category is music. A browser or any other app gets the music note, so a video's
 picture never reaches a locked screen.
 
 A silent prayer alert shown here counts as seen. With the feature or its adhan switch
@@ -193,8 +193,10 @@ Code starts after phases 3 and 4 are merged, in the coordinator's order.
 also waiting for approval. We use it as written: its priority, its durations, and its
 sharing of the wings between a song and a timer (still pending there). Two points to
 confirm with phase 4:
-- When a screen `isLocked`, only requests with `showsOnLockScreen` compete. A task
-  alert that wins on the desktop must not leave an empty notch while music plays.
+- When a screen `isLocked`, only the activities phase 7 allows compete. Phase 7 gives
+  that list per screen, because it follows the user's switches; it would replace
+  `showsOnLockScreen` on each request. A task alert that wins on the desktop must not
+  leave an empty notch while music plays.
 - The lock window takes only the winner's `id` from the arbiter, never its `AnyView`
   content. Phase 7 builds the picture from its own closed type. An `id` it does not
   know shows nothing, even if that activity opted in by mistake.
@@ -215,7 +217,9 @@ arbiter, so the unlocked notch shows it too.
   and the likely routes are a Bluetooth permission prompt or undocumented values. We
   show that they are connected, from the audio system, with no permission.
 - **Adhan is an addition** to NotchAR's list: the sound already plays while locked,
-  with nothing on screen to explain it.
+  with nothing on screen to explain it. The user chose the name and time, with no Stop
+  button.
+- **The cover shows by default**, for music players only (the user's choice).
 - **Displays:** the same ones that show the notch when unlocked. A display without a
   notch gets the small black pill only while there is something to show.
 - **We drop the SkyLightWindow package** for a small file of our own with the checks
