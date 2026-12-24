@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ar"><head><meta charset="utf-8"><title>Sakina phase 6: the look</title><style>
+body{margin:0;font-family:var(--font-sans),-apple-system,"SF Pro Text","SF Arabic",sans-serif;color:var(--foreground)}
+#root{--cf:-apple-system,"SF Pro Text","SF Arabic",sans-serif}
+#root.round{--cf:ui-rounded,"SF Arabic Rounded","SF Pro Rounded",sans-serif}
+#root.plex{--cf:"IBM Plex Sans Arabic","IBM Plex Sans",sans-serif}
+.ctl{display:flex;gap:8px 18px;flex-wrap:wrap;align-items:center;margin:0 0 12px;font-size:12px}
+.ctl>div{display:flex;gap:5px;align-items:center}
+.ctl button{font:inherit;border:1px solid var(--border);background:transparent;color:var(--foreground);border-radius:99px;padding:4px 12px;cursor:pointer}
+.ctl button[aria-pressed=true]{background:var(--foreground);color:var(--background)}
+.ctl button.dot{flex:none;box-sizing:border-box;width:22px;height:22px;padding:0;background:var(--c)!important}
+.ctl button.dot[aria-pressed=true]{outline:2px solid var(--foreground);outline-offset:2px}
+.ctl input{width:210px;accent-color:#c99a3c}
+h2{font-size:16px;margin:30px 0 4px}h2:first-of-type{margin-top:8px}
+.cap{font-size:12.5px;color:var(--muted-foreground);margin:0 0 12px;max-width:660px;line-height:1.6}
+.scroll{overflow-x:auto}
+.desk{position:relative;width:700px;margin:0 0 6px;border-radius:12px;overflow:hidden;background:linear-gradient(180deg,#7fa3c4 0,#c9b9a8 55%,#d8a77c 100%)}
+.desk svg.hill{position:absolute;inset:0;width:100%;height:100%}
+.desk .tag{position:absolute;bottom:7px;inset-inline-start:14px;font-size:12px;font-weight:600;color:#1d2433}
+.isl{position:relative;width:640px;height:190px;margin:0 auto 34px;border-radius:0 0 26px 26px;overflow:hidden;color:var(--ink);background:var(--bg);box-shadow:0 8px 22px rgba(0,0,0,.35);box-sizing:border-box}
+.night{--bg:#000;--ink:#f5f5f7;--ink2:#a0a0a6;--card:#161618;--line:rgba(255,255,255,.16);--ctl:#2c2c2e}
+.morning{--bg:#f6f0e4;--ink:#1d2433;--ink2:#646a78;--card:#fffcf5;--line:rgba(29,36,51,.17);--ctl:#e6dcc8}
+.glass{--bg:rgba(24,31,44,.8);--ink:#fff;--ink2:#e2e6ed;--card:rgba(0,0,0,.22);--line:rgba(255,255,255,.26);--ctl:rgba(255,255,255,.2)}
+.isl.glass{backdrop-filter:blur(22px) saturate(1.5);-webkit-backdrop-filter:blur(22px) saturate(1.5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.24),0 8px 22px rgba(0,0,0,.25)}
+.sky{--ink:#fff;--ink2:#dcdfea;--card:rgba(0,0,0,.3);--line:rgba(255,255,255,.26);--ctl:rgba(255,255,255,.2)}
+.cut{position:absolute;top:0;left:50%;width:185px;height:32px;margin-left:-92.5px;background:#000;border-radius:0 0 12px 12px}
+.cut:after{content:"";position:absolute;width:7px;height:7px;border-radius:50%;background:#16202e;left:50%;top:12px}
+.hd{height:34px;padding:0 16px;display:flex;justify-content:space-between;align-items:center;color:var(--ink2)}
+.hd div{display:flex;gap:3px}
+.hd span{width:32px;height:24px;border-radius:99px;display:grid;place-items:center}
+.hd .on{background:var(--ctl);color:var(--ink)}
+.i{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bd{display:flex;gap:14px;padding:4px 18px 0;align-items:center}
+.mus{flex:1;display:flex;gap:14px;align-items:center;min-width:0}
+.art{width:92px;height:92px;border-radius:13px;flex:none;background:#1d2b45;display:grid;place-items:center}
+.mt{flex:1;min-width:0}.mt b{display:block;font-size:14px}.mt small{font-size:12px;color:var(--ink2)}
+.bar{height:4px;border-radius:9px;background:var(--line);margin:12px 0 10px;overflow:hidden}.bar i{display:block;height:100%;width:38%;background:var(--acc)}
+.pb{display:flex;gap:22px;justify-content:center;direction:ltr}.pb svg{width:17px;height:17px;fill:currentColor}
+.clk{width:215px;height:118px;border-radius:14px;background:var(--card);flex:none;overflow:hidden}
+.clk svg{display:block;width:215px;height:118px;font-family:var(--cf)}
+.hz{position:absolute;bottom:4px;left:26px;right:26px;height:12px;width:588px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:16px 14px;padding:18px;border-radius:22px;background:var(--bg);color:var(--ink)}
+.grid.glassbg{background:linear-gradient(rgba(24,31,44,.8),rgba(24,31,44,.8)),linear-gradient(160deg,#7fa3c4,#d8a77c)}
+.cell{width:215px;margin:0 auto}.cell p{margin:7px 2px 0;font-size:12.5px;font-weight:600}.cell p small{display:block;font-weight:400;font-size:11.5px;color:var(--ink2);line-height:1.45}
+.menu{position:relative;width:700px;height:92px;border-radius:12px;overflow:hidden;background:linear-gradient(180deg,#7fa3c4,#c9b9a8);margin-bottom:10px}
+.closed{position:absolute;top:0;left:50%;transform:translateX(-50%);background:#000;color:#f5f5f7;border-radius:0 0 14px 14px;min-width:245px;padding:0 8px;box-sizing:border-box;text-align:center}
+.closed .r{height:32px;display:flex;justify-content:space-between;align-items:center;gap:185px}
+.closed .r>*{width:22px;height:24px}
+.closed p{margin:0;padding:2px 12px 11px;font-size:15px;direction:rtl;font-family:"IBM Plex Sans Arabic","SF Arabic",sans-serif}
+.menu .tag{position:absolute;bottom:8px;inset-inline-start:14px;font-size:12px;font-weight:600;color:#1d2433;max-width:210px}
+.row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.co{background:#0b0d14;color:#f5f5f7;border-radius:16px;padding:14px 8px 12px;text-align:center;font-size:12.5px;font-weight:600;border:0;font-family:inherit;cursor:pointer}
+.co[aria-pressed=true]{outline:2px solid #e8c36a}
+.co small{display:block;font-weight:400;font-size:11.5px;color:#a0a0a6;line-height:1.45;margin-top:2px}
+.co svg{width:74px;height:80px}
+@keyframes sway{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+@keyframes breathe{0%,100%{opacity:.62}50%{opacity:1}}
+@keyframes flick{0%,100%{transform:scale(1,1)}40%{transform:scale(.93,1.08)}70%{transform:scale(1.05,.95)}}
+.sway{animation:sway 3.6s ease-in-out infinite;transform-origin:50% 3%}
+.br{animation:breathe 4s ease-in-out infinite}
+.fl{animation:flick 1.7s ease-in-out infinite;transform-origin:50% 100%;transform-box:fill-box}
+.dim{opacity:.42}.dim *{animation:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+.yt{width:520px;margin:0 auto;background:#000;color:#f5f5f7;border-radius:0 0 26px 26px;position:relative;padding-bottom:12px}
+.yt .pl{width:480px;height:270px;margin:4px auto 0;background:#1a1a1c;display:grid;place-items:center;text-align:center;color:#c8c8cc;font-size:13px;line-height:1.7}
+.yt .tl{display:flex;gap:8px;align-items:center;width:480px;margin:9px auto 0;font-size:12.5px}
+.yt .tl b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{background:#2c2c2e;color:#f5f5f7;border-radius:99px;padding:4px 11px;font-size:12px;white-space:nowrap}.pill.g{background:#e8c36a;color:#1b1503;font-weight:600}
+.grip{position:absolute;bottom:4px;width:16px;height:16px;border:2px solid #77777d;border-top:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.st{background:#000;color:#f5f5f7;border-radius:0 0 22px 22px;padding:20px 18px 18px;font-size:12.5px;line-height:1.65;text-align:center}
+.st h3{margin:0 0 6px;font-size:14px}.st p{margin:0 0 12px;color:#b4b4ba}.st u{color:#e8c36a}
+.vids{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;font-size:11.5px;text-align:start}
+.vids i{display:block;height:70px;background:#2c2c2e;margin-bottom:4px}
+.set{border:1px solid var(--border);border-radius:var(--radius,10px);padding:4px 14px;max-width:480px;font-size:12.5px;background:var(--card);color:var(--card-foreground)}
+.f{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border)}.f:last-child{border:0}
+.pop{border:1px solid var(--border);border-radius:6px;padding:2px 9px}
+.sw{width:28px;height:16px;border-radius:99px;background:var(--success,#34c759);position:relative}.sw:after{content:"";position:absolute;top:2px;inset-inline-end:2px;width:12px;height:12px;border-radius:50%;background:#fff}
+@media(max-width:560px){.row,.two{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}}
+</style></head><body><div class="ctl" id="ctl"></div><div id="root"></div>
+<script>
+const P=[['الفجر','Fajr',316],['الشروق','Sunrise',408],['الظهر','Dhuhr',715],['العصر','Asr',886],['المغرب','Maghrib',1021],['العشاء','Isha',1104]];
+const SKY=[[0,'#070b1c','#141b3d','#aeb4f0'],[316,'#0d1638','#3a3a6e','#a9b6f5'],[408,'#1f2f5c','#8a5560','#f2b48c'],[540,'#143a63','#2e6a8e','#f0ce85'],[715,'#0f4470','#2a6f97','#8fd0f0'],[886,'#26426a','#8a6237','#f2c169'],[1021,'#2a2452','#9a4a3f','#f59a78'],[1104,'#0d1130','#2a2458','#bbaef5'],[1440,'#070b1c','#141b3d','#aeb4f0']];
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const mix=(a,b,t)=>'#'+hex(a).map((v,i)=>Math.round(v+(hex(b)[i]-v)*t).toString(16).padStart(2,'0')).join('');
+const S={l:'ar',m:911,st:'night',col:'sky',f:'plain',co:'lantern'};
+if(location.hash){location.hash.slice(1).split('&').forEach(p=>{const[k,v]=p.split('=');S[k]=k=='m'?+v:v})}
+const sky=m=>{let i=SKY.findIndex(k=>k[0]>m)-1;const a=SKY[i],b=SKY[i+1],t=(m-a[0])/(b[0]-a[0]);return[1,2,3].map(j=>mix(a[j],b[j],t))};
+const COL={sky:null,gold:'#e8c36a',sea:'#7fd0c4',rose:'#f0a0a8',sand:'#d9c4a0'};
+const acc=st=>{const a=COL[S.col]||sky(S.m)[2];return st=='morning'?mix(a,'#3a1f2e',.6):a};
+const ar=()=>S.l=='ar';
+const L=(a,e)=>ar()?a:e;
+const D=s=>ar()?String(s).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]):String(s);
+const h12=m=>Math.floor(m/60)%12||12,mm=m=>String(Math.floor(m%60)).padStart(2,'0');
+const T=m=>D(h12(m)+':'+mm(m));const ap=m=>m<720?L('ص','AM'):L('م','PM');
+const nxt=()=>{const l=P.filter((p,i)=>i!=1);const n=l.find(p=>p[2]>S.m)||l[0];const i=l.indexOf(n);const pv=l[(i+4)%5];const left=(n[2]-S.m+1440)%1440;const span=(n[2]-pv[2]+1440)%1440;return{n:L(n[0],n[1]),left,f:1-left/span,t:n[2]}};
+const left=m=>{const h=Math.floor(m/60),n=m%60;if(!ar())return[h?h+(h>1?' hours':' hour'):'',n||!h?n+' min':''].filter(Boolean);
+const H=h==0?'':h==1?'ساعة':h==2?'ساعتين':h<11?D(h)+' ساعات':D(h)+' ساعة';const N=n==0&&h?'':n==1?'دقيقة':n==2?'دقيقتين':n>2&&n<11?D(n)+' دقايق':D(n)+' دقيقة';return[H,(H&&N?'و':'')+N].filter(Boolean)};
+const tx=(x,y,s,z,al,o={})=>{const r=ar(),a=al=='c'?'middle':(al=='r')==r?'start':'end';return`<text x="${x}" y="${y}" font-size="${z}" text-anchor="${a}" font-weight="${o.w||400}" fill="${o.c||'var(--ink)'}" ${o.o?`opacity="${o.o}"`:''} style="direction:${r?'rtl':'ltr'};font-variant-numeric:tabular-nums;${o.s||''}">${s}</text>`};
+const pol=(cx,cy,r,d)=>[cx+r*Math.sin(d*Math.PI/180),cy-r*Math.cos(d*Math.PI/180)];
+const ln=(a,b,c,w)=>`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+const arc=(cx,cy,r,a,b,c,w)=>{const p=pol(cx,cy,r,a),q=pol(cx,cy,r,b);return`<path d="M${p}A${r} ${r} 0 ${b-a>180?1:0} 1 ${q}" fill="none" stroke="${c}" stroke-width="${w}"/>`};
+const fx=()=>ar()?157:58,ex=()=>ar()?98:117,ea=()=>ar()?'r':'l';
+const HJ=()=>L('١٥ رجب ١٤٤٨','15 Rajab 1448'),WD=()=>L('الخميس','Thursday'),GD=()=>L('٢٤ ديسمبر','24 December');
+const side=(a,b,c,z=26)=>tx(ex(),a[1]||50,a[0],z,ea(),{w:600})+tx(ex(),b[1]||70,b[0],12,ea(),{c:'var(--ink2)'})+(c?tx(ex(),c[1]||88,c[0],12,ea(),{c:'var(--acc)'}):'');
+const moon=(cx,cy,r,day,id)=>{const f=(day-1)/29.53,k=Math.cos(2*Math.PI*f),wax=f<.5;const rx=Math.abs(k)*r;const s1=wax?1:0,s2=wax?(k>0?0:1):(k>0?1:0);return`<circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--ink)" opacity=".12"/><path d="M${cx} ${cy-r}A${r} ${r} 0 0 ${s1} ${cx} ${cy+r}A${rx} ${r} 0 0 ${s2} ${cx} ${cy-r}" fill="var(--acc)"/>`};
+const oct=(cx,cy,r)=>{const sq=o=>'M'+[0,1,2,3].map(i=>pol(cx,cy,r,o+i*90)).join('L')+'Z';return sq(0)+sq(45)};
+const K={ar:{0:'...../...../..#../.###./..#../...../.....',1:'..#../..#../..#../..#../..#../..#../..#..',2:'#...#/#...#/#####/#..../#..../#..../#....',3:'#.#.#/#.#.#/#####/#..../#..../#..../#....',4:'#####/#..../####./#..../#..../#..../#####',5:'.###./##.##/#...#/#...#/#...#/#...#/#####',6:'#####/....#/....#/....#/....#/....#/....#',7:'#...#/#...#/#...#/#...#/##.##/.###./..#..',8:'..#../.###./##.##/#...#/#...#/#...#/#...#',9:'#####/#...#/#...#/#####/....#/....#/....#'},
+en:{0:'#####/#...#/#...#/#...#/#...#/#...#/#####',1:'.##../..#../..#../..#../..#../..#../#####',2:'#####/....#/....#/#####/#..../#..../#####',3:'#####/....#/....#/.####/....#/....#/#####',4:'#...#/#...#/#...#/#####/....#/....#/....#',5:'#####/#..../#..../#####/....#/....#/#####',6:'#####/#..../#..../#####/#...#/#...#/#####',7:'#####/....#/....#/....#/....#/....#/....#',8:'#####/#...#/#...#/#####/#...#/#...#/#####',9:'#####/#...#/#...#/#####/....#/....#/#####'}};
+const C={
+digits(){const x=ar()?201:14;return tx(x,66,T(S.m)+`<tspan font-size="15" fill="var(--ink2)" font-weight="500"> ${ap(S.m)}</tspan>`,58,ea(),{w:300,s:'letter-spacing:-1px;'})+tx(x,94,HJ(),14,ea(),{c:'var(--acc)',w:600})+tx(ar()?14:201,94,WD(),12,ar()?'l':'r',{c:'var(--ink2)'})},
+horizon(){const s=408,e=1021,day=S.m>=s&&S.m<=e;const f=day?(S.m-s)/(e-s):((S.m-e+1440)%1440)/(1440-e+s);const X=t=>ar()?195-175*t:20+175*t,Y=t=>70-50*Math.sin(Math.PI*t);let p='M';for(let i=0;i<=30;i++)p+=(i?'L':'')+X(i/30)+' '+Y(i/30);
+return`<path d="${p}Z" fill="var(--acc)" opacity=".13"/><path d="${p}" fill="none" stroke="var(--line)" stroke-width="1.5"/>${ln([8,70],[207,70],'var(--line)',1.5)}${day?P.filter(q=>q[2]>s&&q[2]<e).map(q=>{const t=(q[2]-s)/(e-s);return`<circle cx="${X(t)}" cy="${Y(t)}" r="2.6" fill="var(--ink2)"/>`}).join(''):''}<circle cx="${X(f)}" cy="${Y(f)}" r="11.5" fill="var(--acc)" opacity=".25"/>${day?`<circle cx="${X(f)}" cy="${Y(f)}" r="8" fill="var(--acc)"/>`:moon(X(f),Y(f),8,15)}`+tx(107,103,T(S.m)+' '+ap(S.m),24,'c',{w:600})+tx(X(0),89,D(day?'6:48':'5:01'),10.5,ar()?'r':'l',{c:'var(--ink2)'})+tx(X(1),89,D(day?'5:01':'6:48'),10.5,ar()?'l':'r',{c:'var(--ink2)'})},
+crescent(){const c=fx();return moon(c,48,34,15)+[3,7,11,15,19,23,27].map((d,i)=>{const x=c+(ar()?-1:1)*(i-3)*13.5;return`<g opacity="${i==3?1:.6}">${moon(x,102,i==3?5.5:4.5,d)}</g>`}).join('')+tx(ex(),48,D(15),44,ea(),{w:300,c:'var(--acc)'})+tx(ex(),70,L('رجب ١٤٤٨','Rajab 1448'),13,ea(),{w:600})+tx(ex(),104,T(S.m)+' '+ap(S.m),14,ea(),{c:'var(--ink2)'})},
+astrolabe(){const c=fx(),y=59,d=S.m/4+180;let o='';const w=[[316,408],[715,886],[886,1021],[1021,1104],[1104,1756]];w.forEach((q,i)=>{const on=(S.m>=q[0]&&S.m<q[1])||(S.m+1440<q[1]);o+=arc(c,y,47,q[0]/4+182,q[1]/4+178,on?'var(--acc)':'var(--line)',on?5:3)});for(let i=0;i<24;i++)o+=ln(pol(c,y,i%6?38:35,i*15),pol(c,y,41,i*15),'var(--ink2)',i%6?.8:1.6);const e=pol(c,y,9,d);o+=`<circle cx="${e[0]}" cy="${e[1]}" r="21" fill="none" stroke="var(--ink2)" stroke-width="1" opacity=".7"/><circle cx="${c}" cy="${y}" r="30" fill="none" stroke="var(--line)"/>`+ln(pol(c,y,10,d+180),pol(c,y,43,d),'var(--acc)',2.4)+`<circle cx="${c}" cy="${y}" r="3.4" fill="var(--ink)"/>`;const n=nxt();return o+side([T(S.m),52],[n.n+' '+T(n.t),73],[HJ(),92])},
+star(){const c=fx(),y=59,m=S.m;return`<path d="${oct(c,y,49)}" fill="var(--acc)" opacity=".16"/><path d="${oct(c,y,49)}" fill="none" stroke="var(--acc)" stroke-width="1.3" stroke-linejoin="round"/>`+[...Array(12)].map((_,i)=>{const p=pol(c,y,31,i*30);return`<circle cx="${p[0]}" cy="${p[1]}" r="${i%3?1.2:2.2}" fill="var(--ink2)"/>`}).join('')+ln([c,y],pol(c,y,17,m/2),'var(--ink)',4)+ln([c,y],pol(c,y,27,m*6),'var(--ink)',2.4)+`<circle cx="${c}" cy="${y}" r="3" fill="var(--acc)"/>`+side([WD(),50],[GD(),70],[HJ(),89],19)},
+beads(){const h=h12(S.m),mi=S.m%60;let o='<path d="M6 14Q107 84 209 14" fill="none" stroke="var(--line)" stroke-width="1.5"/>';for(let i=1;i<=12;i++){const t=(i-.5)/12,u=ar()?1-t:t,x=6*(1-u)**2+2*107*u*(1-u)+209*u*u,y=14*(1-u)**2+2*84*u*(1-u)+14*u*u;const on=i<h,cur=i==h;o+=`<circle cx="${x}" cy="${y}" r="${cur?9:6.3}" fill="${on?'var(--acc)':cur?'var(--card)':'var(--ctl)'}" ${cur?'stroke="var(--ctl)" stroke-width="3"':''}/>`;if(cur)o+=arc(x,y,9,0,Math.max(1,mi*6),'var(--acc)',3)+`<circle cx="${x}" cy="${y}" r="3.4" fill="var(--acc)"/>`}
+return o+tx(107,87,T(S.m)+' '+ap(S.m),25,'c',{w:600})+tx(107,106,HJ(),12,'c',{c:'var(--ink2)'})},
+lattice(){let o='';const n=S.m%60,x0=ar()?14:96;for(let i=0;i<60;i++){const r=Math.floor(i/10),q=i%10,x=x0+5.5+(ar()?9-q:q)*10.4,y=24+r*12.6;const on=i<n;o+=`<path d="M${x} ${y-5.3}L${x+4.6} ${y}L${x} ${y+5.3}L${x-4.6} ${y}Z" fill="${on?'var(--acc)':'none'}" stroke="${on?'var(--acc)':'var(--line)'}" stroke-width="1"/>`}const c=ar()?164:50;return o+tx(c,68,D(h12(S.m)),58,'c',{w:300})+tx(c,85,D(mm(S.m))+' '+ap(S.m),14,'c',{c:'var(--ink2)'})+tx(ar()?14:201,108,HJ(),12,ar()?'l':'r',{c:'var(--acc)'})},
+kufic(){const s=h12(S.m)+':'+mm(S.m),z=s.length>4?6.6:7.6,g=K[S.l];let w=0;for(const c of s)w+=(c==':'?2:6)*z;w-=z;let x=107.5-w/2,o='';let i=0;for(const c of s){const y=16;if(c==':'){o+=[2,4].map(r=>`<rect x="${x}" y="${y+r*z}" width="${z-1}" height="${z-1}" fill="var(--ink2)"/>`).join('');x+=2*z;i=1}else{g[c].split('/').forEach((r,ri)=>[...r].forEach((p,pi)=>{if(p=='#')o+=`<rect x="${x+pi*z}" y="${y+ri*z}" width="${z-.7}" height="${z-.7}" fill="${i?'var(--acc)':'var(--ink)'}"/>`}));x+=6*z}}return o+tx(107,100,WD()+' · '+HJ(),12,'c',{c:'var(--ink2)'})},
+water(){const c=fx(),f=(S.m%60)/60,y=103-78*f;let o=`<clipPath id="wv"><path d="M${c-27} 20H${c+27}V92Q${c+27} 105 ${c+14} 105H${c-14}Q${c-27} 105 ${c-27} 92Z"/></clipPath><g clip-path="url(#wv)"><rect x="${c-27}" y="20" width="54" height="86" fill="var(--ink)" opacity=".07"/><path d="M${c-30} ${y}q8 -4 15 0t15 0t15 0t15 0V110H${c-30}Z" fill="var(--acc)" opacity=".85"/></g><path d="M${c-27} 20V92Q${c-27} 105 ${c-14} 105H${c+14}Q${c+27} 105 ${c+27} 92V20" fill="none" stroke="var(--ink2)" stroke-width="1.6"/><path d="M${c} 6c3 5 4 6 4 8a4 4 0 01-8 0c0-2 1-3 4-8Z" fill="var(--acc)"/>`;for(let i=1;i<4;i++)o+=ln([c+20,103-78*i/4],[c+27,103-78*i/4],'var(--ink)',1.3);return o+side([T(S.m),54],[ap(S.m)=='PM'||ap(S.m)=='AM'?ap(S.m)+' · '+WD():WD(),75],[HJ(),93],30)},
+makkah(){const r=(y,n,m,a)=>tx(ar()?201:14,y,n,13,ea(),{c:a?'var(--acc)':'var(--ink2)',w:600})+tx(ar()?14:201,y+3,T(m),30,ar()?'l':'r',{w:a?600:300});return r(43,L('مكة المكرمة','Makkah'),(S.m+60)%1440,1)+ln([14,59],[201,59],'var(--line)',1)+r(87,L('القاهرة','Cairo'),S.m,0)+tx(ar()?201:14,108,HJ(),11,ea(),{c:'var(--ink2)'})},
+until(){const n=nxt(),l=left(n.left),x=ar()?201:14,w=187*n.f;return tx(x,28,L('باقي على ','Until ')+n.n,13,ea(),{c:'var(--acc)',w:600})+tx(x,60,l[0],27,ea(),{w:600})+(l[1]?tx(x,86,l[1],20,ea(),{w:300}):'')+`<rect x="14" y="100" width="187" height="4" rx="2" fill="var(--line)"/><rect x="${ar()?201-w:14}" y="100" width="${w}" height="4" rx="2" fill="var(--acc)"/>`}};
+const CN={digits:['أرقام','Digits','وقت كبير وخفيف','A large, light time'],horizon:['الأفق','Horizon','الأساسية: الشمس بالنهار والقمر بالليل','The default: the sun by day, the moon by night'],crescent:['الهلال','Crescent','شكل القمر حسب اليوم الهجري','The moon in the shape of the Hijri day'],astrolabe:['الأسطرلاب','Astrolabe','اليوم كله ٢٤ ساعة، وأوقات الصلاة على الحافة','A 24-hour dial with prayer windows on the rim'],star:['النجمة','Star','عقارب جوه نجمة ثمانية','Hands inside an eight-point star'],beads:['السبحة','Beads','١٢ حبة للساعات، والدقايق حوالين الحبة الحالية','12 beads for hours, minutes ring the current one'],lattice:['المشربية','Mashrabiya','٦٠ خانة بتتملي مع الدقايق','60 cells fill with the minutes'],kufic:['كوفي مربع','Square Kufic','أرقام مرسومة مخصوص لسكينة','Numerals drawn for Sakina'],water:['الساعة المائية','Water clock','الإناء بيتملي كل ساعة','The vessel fills once an hour'],makkah:['مكة','Makkah','وقت مكة ومعاه وقتك','Makkah time beside yours'],until:['على الصلاة','Until prayer','الباقي على الصلاة الجاية بالكلام','Time to the next prayer, in words']};
+const clk=k=>`<div class="clk"><svg viewBox="0 0 215 118" style="direction:ltr" role="img" aria-label="${L(CN[k][0],CN[k][1])}">${C[k]()}</svg></div>`;
+const ic={home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',tray:'<path d="M4 13l3-8h10l3 8v6H4zM4 13h5l1 2h4l1-2h5"/>',moon:'<path d="M19 14.500A8 8 0 019.500 5a8 8 0 109.500 9.500z"/>',play:'<path d="M4 6h16v12H4zM10.500 9.500v5l4-2.500z"/>',gear:'<circle cx="12" cy="12" r="3.200"/><path d="M12 4v3M12 17v3M4 12h3M17 12h3M6.300 6.300l2.100 2.100M15.600 15.600l2.100 2.100M17.700 6.300l-2.100 2.100M8.400 15.600l-2.100 2.100"/>'};
+const I=k=>`<svg class="i" viewBox="0 0 24 24">${ic[k]}</svg>`;
+const hd=on=>`<div class="hd"><div>${['home','tray','moon','play'].map(k=>`<span class="${k==on?'on':''}">${I(k)}</span>`).join('')}</div><div><span>${I('gear')}</span></div></div>`;
+const hz=()=>{const a=316,b=1104,X=m=>ar()?584-580*(m-a)/(b-a):4+580*(m-a)/(b-a);const c=Math.min(Math.max(S.m,a),b);return`<svg class="hz" viewBox="0 0 588 12"><line x1="4" x2="584" y1="6" y2="6" stroke="var(--line)" stroke-width="2" stroke-linecap="round"/><line x1="${X(a)}" x2="${X(c)}" y1="6" y2="6" stroke="var(--acc)" stroke-width="2" stroke-linecap="round"/>${P.filter((_,i)=>i!=1).map(p=>`<circle cx="${X(p[2])}" cy="6" r="3" fill="${p[2]<=S.m?'var(--acc)':'var(--ink2)'}"/>`).join('')}<circle cx="${X(c)}" cy="6" r="4.500" fill="var(--ink)"/></svg>`};
+const skyBg=()=>{const s=sky(S.m);return`linear-gradient(180deg,${s[0]},${s[1]})`};
+const sty=st=>`--acc:${acc(st)};${st=='sky'?`--bg:${skyBg()};`:''}`;
+const hill='<svg class="hill" viewBox="0 0 700 240" preserveAspectRatio="none"><path d="M0 170Q160 90 330 160T700 120V240H0Z" fill="#8b6f63"/><path d="M0 205Q210 140 420 200T700 180V240H0Z" fill="#5e4d50"/></svg>';
+const isl=(st,k,n)=>`<div class="scroll"><div class="desk">${hill}<div class="isl ${st}" style="${sty(st)}"><div class="cut"></div>${hd('home')}<div class="bd"><div class="mus"><div class="art"><svg width="46" height="46" viewBox="0 0 46 46"><path d="M31 33A15 15 0 1131 9a12.500 12.500 0 100 24z" fill="#f0d08a"/></svg></div><div class="mt"><b>${L('إذاعة القرآن الكريم','Quran Radio')}</b><small>${L('القاهرة · مباشر','Cairo · Live')}</small><div class="bar"><i></i></div><div class="pb"><svg viewBox="0 0 20 20"><path d="M10 4v12L2 10zM18 4v12l-8-6z"/></svg><svg viewBox="0 0 20 20"><path d="M5 3h4v14H5zM12 3h4v14h-4z"/></svg><svg viewBox="0 0 20 20"><path d="M2 4l8 6-8 6zM10 4l8 6-8 6z"/></svg></div></div></div>${clk(k)}</div>${hz()}</div><span class="tag" style="color:#fff">${n}</span></div></div>`;
+let gid=0;
+const comp=(k,cls='',bright=.55)=>{const g='g'+(++gid),c=COL[S.col]||'#f0c566',m='#c79a45';const glow=`<radialGradient id="${g}"><stop offset="0" stop-color="${c}" stop-opacity="${bright}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`;const fl=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><g class="fl"><path d="M0 -15C6 -7 8 -3 8 2A8 8 0 01-8 2C-8 -3 -5 -5 0 -15Z" fill="${c}"/><path d="M0 -5C3 -1 4 1 4 4A4 4 0 01-4 4C-4 1 -2 0 0 -5Z" fill="#fff6dc"/></g></g>`;
+const B={lantern:`<circle cx="37" cy="46" r="36" fill="url(#${g})" class="br"/><circle cx="37" cy="7" r="4.500" fill="none" stroke="${m}" stroke-width="2.600"/><path d="M27 21Q28 12 37 11Q46 12 47 21Z" fill="${m}"/><rect x="21" y="21" width="32" height="4.500" rx="2" fill="#e3bd6b"/><path d="M23 25.500H51L56 45L49 65H25L18 45Z" fill="${c}" fill-opacity=".17" stroke="${m}" stroke-width="2.400" stroke-linejoin="round"/><path d="M31 25.500L28 45L32 65M43 25.500L46 45L42 65" fill="none" stroke="${m}" stroke-width="1.300" opacity=".75"/>${fl(37,50,1)}<rect x="22" y="65" width="30" height="5" rx="2" fill="#e3bd6b"/><path d="M26 70H48L51 75H23Z" fill="${m}"/>`,
+crescent:`<circle cx="37" cy="42" r="37" fill="url(#${g})" class="br"/><path d="M52 60A27 27 0 1147 16A22 22 0 1052 60Z" fill="${c}"/><path d="M47 16V31" stroke="${m}" stroke-width="1.500"/><path d="${oct(47,38,7.5)}" fill="#fff0c8"/>`,
+star:`<circle cx="37" cy="42" r="37" fill="url(#${g})" class="br"/><path d="${oct(37,42,29)}" fill="${c}"/><path d="${oct(37,42,18)}" fill="#0b0d14" opacity=".82"/>${fl(37,45,.75)}`,
+palm:`<circle cx="37" cy="36" r="36" fill="url(#${g})" class="br"/><path d="M35 34Q38 54 32 75H42Q43 54 39 34Z" fill="${m}"/><path d="M34 45l6 -1M34 53l7 -1M33 61l8 -1M33 68l9 -1" stroke="#0b0d14" stroke-width="1.200" opacity=".5"/>${[[-78,1],[-42,1],[-8,.9],[28,1],[66,1],[100,.8],[-112,.8]].map(a=>`<path transform="translate(37 33) rotate(${a[0]}) scale(${a[1]})" d="M0 0Q-8 -16 3 -31Q8 -14 0 0Z" fill="${c}"/>`).join('')}<circle cx="33" cy="38" r="3" fill="#a5562f"/><circle cx="41" cy="38" r="3" fill="#a5562f"/>`};
+return`<svg viewBox="0 0 74 80" class="${cls}"><defs>${glow}</defs><g>${B[k]}</g></svg>`};
+const cl=(c,b,p,tag)=>`<div class="scroll"><div class="menu"><div class="closed"><div class="r">${comp(S.co,c,b)}<span></span></div>${p||''}</div><span class="tag">${tag}</span></div></div>`;
+function draw(){const r=document.getElementById('root');gid=0;r.className=S.f;r.dir=ar()?'rtl':'ltr';document.documentElement.lang=S.l;
+const n=nxt();const f=(a,b)=>`<div class="f"><span>${a}</span>${b}</div>`,pop=x=>`<span class="pop">${x} ▾</span>`,sw='<span class="sw"></span>';
+r.innerHTML=`<h2>${L('١ · أشكال الجزيرة','1 · Island styles')}</h2><p class="cap">${L('الفكرة: سكينة بتمشي مع سما يومك. اللون بيتغير من الفجر للعشاء، وخط الأفق تحت بيوريك وصلت لفين والصلوات الخمس عليه. حرّك الوقت فوق وشوف. النوتش وهي مقفولة سودا في كل الأشكال، عشان تفضل قطعة واحدة مع الكاميرا.','The idea: Sakina follows the sky of your day. Its colour shifts from Fajr to Isha, and the horizon line at the bottom shows how far the day has gone, with the five prayers on it. Move the time above to see it. The closed notch stays black in every style, so it stays one piece with the camera.')}</p>
+${isl('night','horizon',L('ليل: أسود صافي (الأساسي)','Night: true black (default)'))}${isl('morning','star',L('صبح: ورقي دافي بدل الأبيض','Morning: warm paper instead of white'))}${isl('glass','crescent',L('زجاج: اللي وراها باين بهدوء','Glass: a calm view of what is behind'))}${isl('sky','digits',L('سما: لون السما دلوقتي (بتاعة سكينة لوحدها)','Sky: the colour of the sky now (only in Sakina)'))}
+<h2>${L('٢ · ١١ شكل للساعة','2 · 11 clock styles')}</h2><p class="cap">${L('غيّر الشكل واللون والخط من فوق. التاريخ الهجري في كل ساعة أو بضغطة عليها.','Change the style, colour and font above. The Hijri date is on the clock, or one click away.')}</p>
+<div class="grid ${S.st=='glass'?'glass glassbg':S.st}" style="${sty(S.st)}">${Object.keys(C).map(k=>`<div class="cell">${clk(k)}<p>${L(CN[k][0],CN[k][1])}<small>${L(CN[k][2],CN[k][3])}</small></p></div>`).join('')}</div>
+<h2>${L('٣ · الرفيق','3 · The companion')}</h2><p class="cap">${L('فانوس صغير مرسوم مخصوص لسكينة، من غير وش ولا كائن حي. النور هو اللي بيعبّر. مش بيزعل ولا بيلوم لو فاتك حاجة. اضغط على شكل تختاره.','A small lantern drawn for Sakina, with no face and no living creature. Its light does the talking. It is never sad and never blames you for something you missed. Click one to choose it.')}</p>
+<div class="row">${[['lantern','الفانوس','Lantern'],['crescent','الهلال','Crescent'],['star','النجمة','Star'],['palm','النخلة','Palm']].map(c=>`<button class="co" data-k="co" data-v="${c[0]}" aria-pressed="${S.co==c[0]}">${comp(c[0],'sway')}<br>${L(c[1],c[2])}</button>`).join('')}</div>
+${cl('',.45,'',L('عادي: نور هادي','At rest: a quiet light'))}${cl('sway',1,'',L('قبل الصلاة بـ ١٠ دقايق: النور بيزيد','10 minutes before prayer: it brightens'))}${cl('sway',.8,'<p>اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ</p>',L('مع تذكير الذكر الموجود','With the existing dhikr reminder'))}${cl('dim',.1,'',L('بعد العشاء بساعتين: بينام','Two hours after Isha: it sleeps'))}
+<h2>${L('٤ · يوتيوب','4 · YouTube')}</h2><p class="cap">${L('المشغّل الرسمي زي ما هو: مفيش حاجة فوقه، ولا زوايا مقصوصة، ولا إعلانات محجوبة. بتكبّره من الأركان. لو قفلت النوتش الفيديو بيقف، لأن شروط يوتيوب بتمنع الصوت في الخلفية.','The official player as it is: nothing over it, no clipped corners, no blocked ads. Resize it from the corners. Closing the notch pauses the video, because YouTube does not allow sound in the background.')}</p>
+<div class="scroll"><div style="width:560px;margin:auto"><div class="yt"><div class="cut"></div>${hd('play').replace('class="hd"','class="hd night"')}<div class="pl"><span>${L('مشغّل يوتيوب الرسمي','The official YouTube player')}<br><span dir="ltr">480 × 270</span></span></div><div class="tl"><b>${L('عنوان الفيديو','Video title')}</b><span class="pill">${L('لينك تاني','New link')}</span><span class="pill">${L('افتح في يوتيوب','Open in YouTube')}</span><span class="pill">${L('قفل','Close')}</span></div><i class="grip" style="left:7px;border-right:0;border-radius:0 0 0 12px"></i><i class="grip" style="right:7px;border-left:0;border-radius:0 0 12px 0"></i></div></div></div>
+<div class="two"><div class="st"><h3>${L('أول مرة','First time')}</h3><p>${L('الفيديو بييجي من يوتيوب، وجوجل بتشوف إنك شغلته. بالمتابعة إنت موافق على <u>شروط يوتيوب</u> و<u>خصوصية جوجل</u> و<u>خصوصية سكينة</u>.','Videos come from YouTube, and Google can see what you play. By continuing you agree to the <u>YouTube Terms</u>, the <u>Google Privacy Policy</u> and <u>Sakina’s privacy policy</u>.')}</p><span class="pill g">${L('موافق','Agree')}</span></div>
+<div class="st"><h3>${L('مفيش فيديو شغال','No video playing')}</h3><p>${L('انسخ لينك من يوتيوب واضغط، أو اسحبه هنا.','Copy a YouTube link and click, or drag it here.')}</p><span class="pill g">${L('شغّل اللينك المنسوخ','Play copied link')}</span> <span class="pill">${L('دوّر في يوتيوب ↗','Search YouTube ↗')}</span><div class="vids"><span><i></i>${L('آخر فيديو','Last video')}</span><span><i></i>${L('اللي قبله','The one before')}</span></div></div></div>
+<h2>${L('٥ · الإعدادات ← الشكل','5 · Settings → Look')}</h2><p class="cap"></p><div class="set">${f(L('شكل الجزيرة','Island style'),pop(L('ليل','Night')))}${f(L('خط الأفق','Horizon line'),sw)}${f(L('الساعة في الرئيسية','Clock on Home'),pop(L('الأفق','Horizon')))}${f(L('اللون','Colour'),pop(L('مع سما اليوم','Follows the sky')))}${f(L('خط الساعة','Clock font'),pop(L('عادي','Plain')))}${f(L('الرفيق','Companion'),pop(L('الفانوس','Lantern')))}${f(L('لون نوره','Its light'),pop(L('ذهبي','Gold')))}${f(L('حركته','Its movement'),pop(L('يتمايل','Sway')))}${f(L('بيظهر','Appears'),pop(L('دايمًا','Always')))}${f(L('يوتيوب في النوتش','YouTube in the notch'),sw)}</div>`;
+const b=(k,v,t)=>`<button data-k="${k}" data-v="${v}" aria-pressed="${S[k]==v}">${t}</button>`;
+document.getElementById('ctl').dir=ar()?'rtl':'ltr';
+document.getElementById('bt').innerHTML=`<div>${b('l','ar','عربي')}${b('l','en','English')}</div><div>${b('st','night',L('ليل','Night'))}${b('st','morning',L('صبح','Morning'))}${b('st','glass',L('زجاج','Glass'))}${b('st','sky',L('سما','Sky'))}</div><div>${b('col','sky',L('مع السما','Sky colour'))}${Object.keys(COL).slice(1).map(c=>`<button class="dot" aria-label="${c}" style="--c:${COL[c]}" data-k="col" data-v="${c}" aria-pressed="${S.col==c}"></button>`).join('')}</div><div>${b('f','plain',L('خط عادي','Plain'))}${b('f','round',L('مدوّر','Rounded'))}${b('f','plex','Plex')}</div>`;
+document.getElementById('tl').textContent=L('الوقت ','Time ')+T(S.m)+' '+ap(S.m)}
+document.getElementById('ctl').innerHTML='<div><label for="tm" id="tl"></label><input id="tm" type="range" min="0" max="1439"></div><div id="bt" style="display:contents"></div>';
+const tm=document.getElementById('tm');tm.value=S.m;tm.oninput=()=>{S.m=+tm.value;draw()};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){S[b.dataset.k]=b.dataset.v;draw()}});
+draw();
+</script></body></html>
