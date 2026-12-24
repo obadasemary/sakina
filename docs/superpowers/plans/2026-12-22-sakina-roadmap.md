@@ -13,8 +13,12 @@ written when the phase before them is done, against the code as it is then.
 | 3 | Quran radio + verses/lyrics alongside playback | 1, 8 |
 | 4 | Notch slot arbiter (priority engine for the closed notch) + productivity: timed tasks + start alert, focus (Pomodoro/timer/stopwatch/goal), habits + charts + streaks, daily history, Today view | 4, 5, 6, 9, 10, 19, 20 |
 | 5 | Utilities: clipboard + link cleaning, system monitor, keep-awake, one-tap shortcuts, selective alerts (`2026-12-24-sakina-phase5-utilities.md`) | 11, 14, 17, 18 |
-| 6 | Look: island styles, 11 clock styles, companion, YouTube panel | 2, 3, 12, 22 |
+| 6 | Look: island styles, 11 clock styles, companion (`2026-12-24-sakina-phase6-look.md`) | 3, 12, 22 |
 | 7 | Lock screen: extend upstream's SkyLightWindow lock-screen support to radio, timer, headphones, charging | 13 |
 | 8 | Release 1.0 (`2026-12-24-sakina-phase8-release.md`): "adhan respects Focus" (after checking the INFocusStatusCenter entitlement), Arabic/English pass, performance budget, Homebrew cask, religious-content review by the user | — |
 
 Feature 16 (files + AirDrop) already exists upstream.
+
+Feature 2 (YouTube panel) is postponed by the user (2026-12-24): YouTube requires a
+"Made for Kids" lookup that needs an API key, which an open-source project must not
+contain. The research is in the phase 6 spec.

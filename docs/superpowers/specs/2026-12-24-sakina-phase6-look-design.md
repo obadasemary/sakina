@@ -1,14 +1,14 @@
 # Sakina phase 6: the look
 
-Date: 2026-12-24. Status: waiting for the user's approval.
+Date: 2026-12-24. Status: approved by the user on 2026-12-24, with YouTube postponed.
 Parent design: `2026-12-22-sakina-design.md`. Mockup: `../mockups/2026-12-24-phase6-look.html`
 (live: language, time of day, island style, colour and font can be changed).
 
 ## Intent and why
 
 Give Sakina a look of its own, better than NotchAR's and not a copy of it. It
-covers NotchAR features 2 (YouTube), 3 (island styles), 12 (clocks) and 22
-(companion), in Arabic and English.
+covers NotchAR features 3 (island styles), 12 (clocks) and 22 (companion), in
+Arabic and English. Feature 2 (YouTube) is postponed; see the last section.
 
 NotchAR's look is neutral black, white or grey cards with a green accent, 11
 common clock layouts, and a companion picked from 24 stock icons.
@@ -21,8 +21,8 @@ from that:
 - **Sky colour.** One accent moves through the day: blue-violet at Fajr, peach at
   sunrise, sky blue at Dhuhr, amber at Asr, coral at Maghrib, violet at night.
 - **Horizon line.** A thin line at the bottom of the open notch runs from Fajr to
-  Isha, with a dot for each of the five prayers and a marker for now. Outside
-  those hours the marker rests at the end (after Isha) or the start (before Fajr).
+  Isha, with a dot for each of the five prayers and a marker for now. After Isha
+  the marker rests at the end until Fajr, when the new day starts, as in phase 2.
 - **Shapes from our own heritage:** crescent, eight-point star, astrolabe,
   mashrabiya, prayer beads, square Kufic, lantern.
 
@@ -38,7 +38,7 @@ line is hidden, and Horizon, Astrolabe and Until prayer show "Choose your city".
 ## Non-goals
 
 - User-made themes, and importing clock faces or artwork.
-- A YouTube browser, search, sign-in, playlists or downloads in the notch.
+- YouTube, in this phase.
 - A new app icon. The crescent and its gold stay.
 - The lock screen (phase 7).
 
@@ -47,7 +47,6 @@ line is hidden, and Horizon, Astrolabe and Until prayer show "Choose your city".
 - Anything traced or copied from NotchAR: artwork, layouts, wording.
 - A companion that nags, looks sad or comments on missed worship.
 - Decoration that makes the time harder to read.
-- Breaking YouTube's terms.
 
 ## Approaches
 
@@ -56,7 +55,7 @@ line is hidden, and Horizon, Astrolabe and Until prayer show "Choose your city".
    supplies them. About 15 upstream files get small colour edits, which makes
    merging upstream slightly harder.
 2. **Invert the colours for the light style.** Almost no edits, but it also
-   inverts album art, the camera and video. Rejected.
+   inverts album art and the camera. Rejected.
 3. **Style only our own pages.** No upstream edits, but Home, Shelf and Calendar
    would stay black inside a light notch. Rejected.
 
@@ -75,7 +74,7 @@ GPL-3.0. Stock symbols are what NotchAR does.
 
 The closed notch is always black, so it stays one piece with the camera. The
 style appears as the notch opens, and the camera area stays black inside it.
-Album art and video never change colour.
+Album art and the camera never change colour.
 
 ## Clocks
 
@@ -120,7 +119,53 @@ It uses phase 2's reminder schedule and texts, with no second timer and no new
 religious text. Default: always. It replaces upstream's "not human face" option.
 With Reduce Motion on, only its brightness changes.
 
-## YouTube panel
+## What we need from other phases
+
+**Phase 4, notch slot arbiter**
+
+Checked against phase 4's draft, `2026-12-24-sakina-notch-slot-design.md`. We need
+one request, and no change to that draft:
+
+| Field | Value |
+|---|---|
+| Priority | `companion`, wings only |
+| Content | One drawing on the leading side, as wide as the closed notch is high minus 12 |
+| Duration | Until withdrawn; its state changes in place |
+| When blocked | Waits, with no end time |
+| Visibility | Unless the notch is hidden |
+
+The dhikr reminder keeps its own `reminder` request in the row.
+
+Also from phase 4: room for the clock card in Today.
+
+**Phase 7** may reuse the clock card and the companion drawing.
+
+## How it is built
+
+- `SakinaKit` gets the rules, with tests: sky colour by time, contrast, horizon
+  position, clock geometry, time-to-prayer wording and companion state.
+- The app side goes in `boringNotch/Sakina/Look/`.
+- One spike comes first: glass behind a clipped, animated notch.
+- Order: colours and styles, clocks, companion, settings.
+
+## Done when
+
+- Every surface matches the mockup in Arabic and English.
+- A test checks contrast for each style at every minute of the day, with Glass
+  over a white and over a black desktop.
+- Idle CPU with the companion on matches the build before this phase.
+
+## Left to the builder
+
+Type names, view structure, exact curves and animation timings.
+
+## Postponed: the YouTube panel
+
+**Decision, 2026-12-24.** The user postponed YouTube, and its privacy page with
+it. YouTube's policy says an app must look up whether each video is "Made for
+Kids". That needs an API key, and the policy forbids putting a key in an
+open-source project. Sakina does not ship with a known breach. Nothing below is
+built in this phase; it is kept so the research is not done twice.
 
 Checked on 2026-12-24 against YouTube's Developer Policies and Required Minimum
 Functionality. What they require, and what we do:
@@ -149,62 +194,9 @@ Functionality. What they require, and what we do:
   YouTube".
 - The feature can be turned off in Settings, which removes its tab.
 
-**Known gap.** The policy also says apps must look up whether each video is
-"Made for Kids". That needs an API key. Sakina has no tracking of any kind, which
-is what the lookup is there to switch off, but it does not meet the rule to the
-letter. Our pick is to ship without the lookup and say so here; the alternative
-is a key added at release time.
+**Before starting it again:** find a way to meet the Made for Kids rule without a
+key in the source, let the open notch have a size per page (it is one fixed size
+today, 640 x 190), check that the player accepts our Referer, and have the user
+approve a privacy policy (`PRIVACY.md`, also shown in the app).
 
 NotchAR shows a browsable YouTube grid inside the notch. We do not match that.
-
-## What we need from other phases
-
-**Phase 4, notch slot arbiter**
-
-Checked against phase 4's draft, `2026-12-24-sakina-notch-slot-design.md`. We need
-one request, and no change to that draft:
-
-| Field | Value |
-|---|---|
-| Priority | `companion`, wings only |
-| Content | One drawing on the leading side, as wide as the closed notch is high minus 12 |
-| Duration | Until withdrawn; its state changes in place |
-| When blocked | Waits, with no end time |
-| Visibility | Unless the notch is hidden |
-
-The dhikr reminder keeps its own `reminder` request in the row.
-
-Two more from phase 4: room for the clock card in Today, and a tab place for
-YouTube.
-
-**Open notch size.** It is one fixed size today, 640 x 190. If no earlier phase
-adds a size per page, phase 6 does.
-
-**Phase 7** may reuse the clock card and the companion drawing.
-
-**Privacy policy.** Phase 6 writes it as `PRIVACY.md`, shown inside the app, and
-the user approves it. YouTube stays off in any release until then.
-
-## How it is built
-
-- `SakinaKit` gets the rules, with tests: sky colour by time, contrast, horizon
-  position, clock geometry, time-to-prayer wording, companion state, and reading
-  a video ID from a link.
-- The app side goes in `boringNotch/Sakina/Look/` and `boringNotch/Sakina/YouTube/`.
-- Two spikes come first: glass behind a clipped, animated notch on macOS 14 and
-  26, and the YouTube player accepting our Referer (error 153 if it does not).
-- Order: colours and styles, clocks, companion, YouTube. YouTube can move to a
-  later update without holding the rest.
-
-## Done when
-
-- Every surface matches the mockup in Arabic and English.
-- A test checks contrast for each style at every minute of the day, with Glass
-  over a white and over a black desktop.
-- Idle CPU with the companion on matches the build before this phase.
-- A video plays, resizes, and stops when the notch closes; nothing overlaps it.
-- With YouTube off or not agreed to, no request goes to YouTube or Google.
-
-## Left to the builder
-
-Type names, view structure, exact curves and animation timings.
