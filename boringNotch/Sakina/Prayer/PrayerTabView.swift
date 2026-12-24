@@ -89,8 +89,8 @@ struct PrayerTabView: View {
         let marked = services.store.summary(of: day.worshipDay).prayers
         return HStack(spacing: 4) {
             ForEach(day.rows) { row in
+                let isMarked = marked.contains(row.prayer)
                 if row.isOpen {
-                    let isMarked = marked.contains(row.prayer)
                     Button {
                         services.toggle(row.prayer, on: day.worshipDay)
                     } label: {
@@ -100,9 +100,14 @@ struct PrayerTabView: View {
                     .accessibilityValue(isMarked ? "Marked" : "Not marked")
                     .accessibilityAddTraits(row.isCurrent ? .isSelected : [])
                 } else {
-                    cell(row, isMarked: nil)
+                    let closedCell = cell(row, isMarked: isMarked ? true : nil)
                         .accessibilityElement(children: .combine)
                         .accessibilityAddTraits(row.isCurrent ? .isSelected : [])
+                    if isMarked {
+                        closedCell.accessibilityValue("Marked")
+                    } else {
+                        closedCell
+                    }
                 }
             }
         }
