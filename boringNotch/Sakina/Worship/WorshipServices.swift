@@ -103,11 +103,7 @@ final class WorshipServices {
 
     func moveDhikr(_ id: UUID, by places: Int) {
         refresh()
-        let adhkar = store.customAdhkar(on: today)
-        guard let index = adhkar.firstIndex(where: { $0.id == id }),
-              adhkar.indices.contains(index + places)
-        else { return }
-        store.moveCustomAdhkar(fromOffsets: [index], toOffset: places > 0 ? index + places + 1 : index + places)
+        store.moveCustomDhikr(id, by: places, on: today)
     }
 
     func addQuranPage() {

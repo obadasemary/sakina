@@ -162,14 +162,14 @@ public final class WorshipStore {
         change(\.dhikrEntries, [id]) { $0[index].hide(from: day) }
     }
 
-    public func moveCustomAdhkar(fromOffsets: IndexSet, toOffset: Int) {
-        let listed = dhikrEntries.filter { $0.hiddenFrom == nil }
-        let moved = listed.indices.filter(fromOffsets.contains)
-        let stayed = listed.indices.filter { !fromOffsets.contains($0) }
-        let order = stayed.filter { $0 < toOffset } + moved + stayed.filter { $0 >= toOffset }
-        change(\.dhikrEntries, listed.map(\.item.id)) { entries in
-            for (position, index) in zip(listed.map(\.position), order) {
-                guard let entry = entries.index(of: listed[index].item.id) else { continue }
+    public func moveCustomDhikr(_ id: UUID, by places: Int, on day: WorshipDay) {
+        let shown = dhikrEntries.filter { $0.isVisible(on: day) }
+        guard let index = shown.index(of: id), places != 0, shown.indices.contains(index + places) else { return }
+        var order = shown.map(\.item.id)
+        order.insert(order.remove(at: index), at: index + places)
+        change(\.dhikrEntries, order) { entries in
+            for (position, id) in zip(shown.map(\.position), order) {
+                guard let entry = entries.index(of: id) else { continue }
                 entries[entry].position = position
             }
             entries.sort { $0.position < $1.position }

@@ -2,7 +2,6 @@ import CoreData
 import Foundation
 import SQLite3
 import SwiftData
-import SwiftUI
 import Testing
 @testable import SakinaKit
 
@@ -147,7 +146,7 @@ final class WorshipStoreTests {
         #expect(store.customAdhkar(on: yesterday) == adhkar)
 
         store.removeCustomDhikr(adhkar[1].id, from: today)
-        store.moveCustomAdhkar(fromOffsets: [2], toOffset: 0)
+        store.moveCustomDhikr(adhkar[3].id, by: -2, on: today)
         #expect(store.customAdhkar(on: today).map(\.id) == [adhkar[3].id, adhkar[0].id, adhkar[2].id])
 
         var edited = adhkar[0]
@@ -161,24 +160,51 @@ final class WorshipStoreTests {
     }
 
     @Test(arguments: [
-        (IndexSet([0]), 2), (IndexSet([0]), 4), (IndexSet([3]), 0), (IndexSet([1]), 1), (IndexSet([1]), 2),
-        (IndexSet([0, 2]), 3), (IndexSet([1, 3]), 0), (IndexSet([0, 1]), 4), (IndexSet(), 2),
+        ("A", 1, "BACD"), ("B", -1, "BACD"), ("C", 1, "ABDC"), ("D", -1, "ABDC"), ("A", 3, "BCDA"), ("D", -3, "DABC"),
+        ("A", -1, "ABCD"), ("D", 1, "ABCD"), ("B", 0, "ABCD"), ("B", 9, "ABCD"), ("X", 1, "ABCD"),
     ])
-    func movingMatchesTheListInSettings(offsets: IndexSet, destination: Int) {
+    func aDhikrMovesByPlaces(name: String, places: Int, expected: String) {
         let store = WorshipStore(url: url)
-        var adhkar = (1...4).map { CustomDhikr(text: "ذكر \($0)", count: $0) }
-        for dhikr in adhkar { store.saveCustomDhikr(dhikr, on: today) }
-        store.moveCustomAdhkar(fromOffsets: offsets, toOffset: destination)
-        adhkar.move(fromOffsets: offsets, toOffset: destination)
-        #expect(store.customAdhkar(on: today) == adhkar)
+        let adhkar = lettered(on: today, in: store)
+        store.moveCustomDhikr(adhkar[name]?.id ?? UUID(), by: places, on: today)
+        #expect(letters(on: today, in: store) == expected)
+        #expect(letters(on: today, in: WorshipStore(url: url)) == expected)
     }
 
-    @Test func movingOutsideTheListIsHarmless() {
+    @Test(arguments: [("A", "CBD", "CDB", "ACDB"), ("B", "ACD", "ADC", "ADBC")])
+    func aMoveCountsTheAdhkarOfItsOwnDay(removed: String, after: String, moved: String, before: String) throws {
         let store = WorshipStore(url: url)
-        let adhkar = (1...2).map { CustomDhikr(text: "ذكر \($0)", count: $0) }
-        for dhikr in adhkar { store.saveCustomDhikr(dhikr, on: today) }
-        store.moveCustomAdhkar(fromOffsets: [5], toOffset: 9)
-        #expect(store.customAdhkar(on: today) == adhkar)
+        let adhkar = lettered(on: yesterday, in: store)
+        store.removeCustomDhikr(try #require(adhkar[removed]).id, from: today)
+
+        store.moveCustomDhikr(try #require(adhkar["C"]).id, by: -1, on: yesterday)
+        #expect(letters(on: yesterday, in: store) == "ACBD")
+        #expect(letters(on: today, in: store) == after)
+
+        store.moveCustomDhikr(try #require(adhkar["D"]).id, by: -1, on: today)
+        #expect(letters(on: today, in: store) == moved)
+        #expect(letters(on: yesterday, in: store) == before)
+        #expect(letters(on: yesterday, in: WorshipStore(url: url)) == before)
+    }
+
+    @Test func aDhikrThatIsNotShownThatDayDoesNotMove() throws {
+        let store = WorshipStore(url: url)
+        let adhkar = lettered(on: yesterday, in: store)
+        let removed = try #require(adhkar["B"]).id
+        store.removeCustomDhikr(removed, from: today)
+        store.moveCustomDhikr(removed, by: 1, on: today)
+        #expect(letters(on: today, in: store) == "ACD")
+        #expect(letters(on: yesterday, in: store) == "ABCD")
+    }
+
+    private func lettered(on day: WorshipDay, in store: WorshipStore) -> [String: CustomDhikr] {
+        let adhkar = ["A", "B", "C", "D"].map { CustomDhikr(text: $0, count: 1) }
+        for dhikr in adhkar { store.saveCustomDhikr(dhikr, on: day) }
+        return Dictionary(uniqueKeysWithValues: adhkar.map { ($0.text, $0) })
+    }
+
+    private func letters(on day: WorshipDay, in store: WorshipStore) -> String {
+        store.customAdhkar(on: day).map(\.text).joined()
     }
 
     @Test(arguments: [BrokenFile.notADatabase, .cutInHalf])
@@ -420,8 +446,9 @@ final class WorshipStoreTests {
         #expect(notifies { store.extras(on: today) } when: { store.renameExtra(extra.id, to: "Fasting") })
         #expect(notifies { store.extras(on: today) } when: { store.removeExtra(extra.id, from: today) })
         #expect(notifies { store.customAdhkar(on: today) } when: { store.saveCustomDhikr(dhikr, on: today) })
+        store.saveCustomDhikr(CustomDhikr(text: "الحمد لله", count: 33), on: today)
         #expect(notifies { store.customAdhkar(on: today) } when: {
-            store.moveCustomAdhkar(fromOffsets: [0], toOffset: 1)
+            store.moveCustomDhikr(dhikr.id, by: 1, on: today)
         })
         #expect(notifies { store.customAdhkar(on: today) } when: { store.removeCustomDhikr(dhikr.id, from: today) })
 
