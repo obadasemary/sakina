@@ -13,7 +13,7 @@
 
 ## Global Constraints
 
-- **No code before the coordinator says that phase 4a is merged.** Then rebase this unpushed branch on `origin/main`, and re-read `ContentView.swift` and `MusicManager.swift`: the line numbers and names below are from before 4a.
+- **No code before the coordinator says that phase 4a is merged.** Then rebase this unpushed branch on `origin/main`, and re-read `ContentView.swift`, `MusicManager.swift` and `boringNotch/Sakina/Notch/`: the line numbers and names below are from before 4a.
 - Quran text on screen comes only from the bundled Tanzil file, whose bytes are never changed. SHA-256 `f3268cfe7a400add8a8024fe23368d66f58cc8baa51773fe94e323625c66344b`.
 - Never type or correct Quran text, in tests and mock data too: read it from the file.
 - Radio adds no request to the notch arbiter and no branch to `ContentView`.
@@ -21,11 +21,11 @@
 - Length limits: verses 1 second, lyrics 2 seconds.
 - LRCLIB User-Agent: `Sakina v<version> (https://github.com/obadasemary/sakina)`. No other request carries the app's or the user's details.
 - `enableLyrics` stays off by default. Nothing starts playing at launch or on wake.
-- Texts have `en` and `ar` values in `boringNotch/Localizable.xcstrings`. In Arabic, no middle dot beside a digit. Digits and times come from `PrayerTimeText`, colors from `Color.prayer…`, Quran text uses `Font.dhikr`.
+- Texts have `en` and `ar` values in `boringNotch/Localizable.xcstrings`, which Tasks 7 to 10 all modify. In Arabic, no middle dot beside a digit. Digits and times come from `PrayerTimeText`, colors from `Color.prayer…`, Quran text uses `Font.dhikr`.
 - Files in `boringNotch/Sakina` join the target by themselves.
 - No explanatory comments. Commit subjects under 72 characters, a blank line, then a body with what and why.
 - Nobody plays sound during development. Players are tested with a fake engine; streams are checked by loading, never playing.
-- Package tests: `swift test --package-path Packages/SakinaKit`. App build: `xcodebuild -project boringNotch.xcodeproj -scheme boringNotch -configuration Debug -destination 'platform=macOS' -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build`, expecting `** BUILD SUCCEEDED **`. 20 GiB free first, and one build at a time on this Mac.
+- Package tests: `swift test --package-path Packages/SakinaKit`. App build: `xcodebuild -project boringNotch.xcodeproj -scheme boringNotch -configuration Debug -destination 'platform=macOS' -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build`, expecting `** BUILD SUCCEEDED **`. 20 GiB free first, and one build at a time on this Mac. A build that will be run, the trial's included, is ad-hoc signed with `CODE_SIGN_IDENTITY=- ENABLE_HARDENED_RUNTIME=NO` instead of `CODE_SIGNING_ALLOWED=NO`.
 - Animations go through 4a's `NotchMotion`, so Reduce Motion is honored.
 - UI tasks are checked by rendering the real view off screen at 640 × 190, in Arabic and English, against the mockup. Start from the phase 2 harness (`/Users/obada/Developer/Sakina/.superpowers/sdd/2026-12-24-sakina-phase2-worship/pr-harness`) and change its paths. Harness code is never committed.
 
@@ -130,10 +130,10 @@ public enum QuranStations { public static let all: [QuranStation] }   // nationa
 ```
 
 **Content decisions:**
-- Timings: `https://cdn.mp3quran.net/timings/2026.12.97/recitations/<id>.json`, the `ayah_timings` and `duration_ms` of each surah. The tool reads files from a folder and stops if a file's SHA-256 is not the one kept in `reciters.json`. A separate `--download` step fills the folder and prints the hashes. Audio addresses, names (`?locale=ar`, `?locale=en`) and reciter stations (`/v4/radios?all=true`, category `reciters`) come from saved API answers in the same folder.
+- Timings: `https://cdn.mp3quran.net/timings/2026.12.97/recitations/<id>.json`, the `ayah_timings` and `duration_ms` of each surah. The tool reads files from a folder and stops if a file's SHA-256 is not the one kept in `reciters.json`. The folder (about 60 MB) is `inputs/quran/` in this plan's ledger under `/Users/obada/Developer/Sakina/.superpowers/sdd/`, never committed. A separate `--download` step fills it and prints the hashes. Audio addresses, names (`?locale=ar`, `?locale=en`) and reciter stations (`/v4/radios?all=true`, category `reciters`) come from saved API answers in the same folder.
 - Reciters, all with 114 surahs in this release and a station: `mahmoud-husary/r1`, `mishary-alafasy/r1`, `muhammad-minshawi/r1`, `abdulbasit-abdulsamad/r3`, `maher-muaiqly/r1`, `saad-ghamdi/r1`, `abdulrahman-sudais/r1`, `saud-shuraim/r1`, `mahmoud-banna/r1`, `mustafa-ismail/r1`, `muhammad-ayyub/r1`, `ali-hudhaifi/r1`, `yasser-dosari/r1`, `nasser-qatami/r1`, `ahmad-ajmi/r1`, `fares-abbad/r1`, `abubakr-shatri/r1`, `hani-rifai/r1`, `muhammad-jibreel/r1`, `muhammad-tablawi/r1`, `idrees-abkar/r1`, `khalid-jalil/r1`, `bandar-baleela/r1`, `abdullah-juhani/r1`, `ali-jaber/r1`.
 - A surah has verses only if: numbers above 0 start at 1, end at the surah's verse count, and each next one is the same or one higher; every end is after its start; no entry starts before the one before it ends; the last end is at most 1 second after the length. Entries 0 (basmalah) and -1 (isti'adha) are kept. Al-Mulk by al-Ajmi must fail, al-Kahf by Hani ar-Rifai (verse 94 twice) must pass.
-- National stations, in this order, with the addresses in the spec's table over `https`: Cairo, Jordan, Algeria, Sharjah, Qatar, then Saudi Arabia (`https://radioplus.sba.sa`) and Kuwait (`https://51.com.kw/radio-live/371/القران-الكريم`) as pages. Every detail text is "إذاعة القرآن الكريم" / "Quran radio"; reciters have "تلاوة متواصلة" / "Continuous recitation".
+- National stations, in this order, with the addresses in the spec's table over `https`: Cairo, Jordan, Algeria, Sharjah, Qatar, then Saudi Arabia (`https://radioplus.sba.sa`) and Kuwait (`https://51.com.kw/radio-live/371/القران-الكريم`) as pages; both were opened during research. Every detail text is "إذاعة القرآن الكريم" / "Quran radio"; reciters have "تلاوة متواصلة" / "Continuous recitation".
 - The review page lists: Tanzil edition, hash and the verse count of each surah; the basmalah rule with 95 and 97 shown; every reciter with the surahs that play without verses; every station with address, source of the address, terms found, and a box "I heard it and it is this station". Cairo and Jordan carry the note that their address is on no page of the broadcaster.
 
 - [ ] **Step 1: Write the failing Python tests:** a wrong hash stops the build; the rule above on six small made-up timings (good, repeated verse, missing verse, jump back, overlap, too long); a Warsh recitation stops the build; two runs give identical files.
@@ -169,6 +169,7 @@ public struct VerseTimeline: Equatable, Sendable {
     public func nextChange(after time: TimeInterval) -> TimeInterval?
     public func startOfPreviousVerse(at time: TimeInterval) -> TimeInterval
     public func startOfNextVerse(at time: TimeInterval) -> TimeInterval?
+    public func text(of line: Line, surah: Int, in text: QuranText) -> String?   // nil for the surah's name
 }
 ```
 
@@ -184,6 +185,9 @@ func lineAt(time: Double, line: VerseTimeline.Line)
 @Test func previousGoesToTheStartOfThisVerseFirst()    // over 3 s in: its own start; otherwise the one before
 @Test func aLengthOneAndAHalfSecondsAwayGivesNil()     // 0.9 s away gives a timeline
 @Test func seekingBackGivesTheEarlierVerse()           // Review Focus 2
+@Test func withAnEntryForTheBasmalahVerse1ComesWithoutIt()   // 67, and 95 for the extra mark
+@Test func withoutThatEntryVerse1IsTheWholeLineOfTheFile()   // the same timings without verse 0
+@Test func fatihaAndTawbaShowVerse1AsInTheFile()             // with an entry 0 too, which then shows the surah's name
 ```
 - [ ] **Step 2: Run, FAIL. Step 3: Implement** with a binary search on starts. **Step 4: Run, PASS.**
 - [ ] **Step 5: Commit** "Find the verse at a moment of a recitation".
@@ -276,7 +280,9 @@ public struct QuranSession: Equatable, Sendable {
     public private(set) var phase: Phase
     public private(set) var attempt: Int                    // grows with every open; older answers are ignored
     public mutating func choose(_ item: QuranItem, adhanSounds: Bool) -> [Effect]
-    public mutating func play() -> [Effect]
+    public mutating func play(adhanSounds: Bool) -> [Effect]
+    public mutating func adhanBegan(at place: TimeInterval) -> [Effect]   // from connecting, playing or waiting to retry
+    public mutating func adhanEnded(resume: Bool) -> [Effect]
     public mutating func stop(at place: TimeInterval) -> [Effect]
     public mutating func engineStarted(attempt: Int)
     public mutating func engineFailed(attempt: Int, at place: TimeInterval) -> [Effect]
@@ -305,10 +311,13 @@ public mutating func startAfterwards()          // something was chosen while th
 @Test func retriesThreeTimesThenFails()                    // waits 3, 9, 18 s; then .failed
 @Test func aSuccessfulStartResetsTheRetries()
 @Test func aSurahContinuesFromItsPlaceAfterAFailure()      // Review Focus 4
-@Test func stoppingWhileRetryingCancelsTheRetry()          // Review Focus 5: retryDue gives []
+@Test func stoppingWhileRetryingCancelsTheRetry()          // retryDue gives []
 @Test func theEndOfASurahReleasesTheSlot()
 @Test func otherMusicPausesReleasesAndKeepsThePlace()
 @Test func choosingDuringTheAdhanTakesTheSlotWithoutOpening()
+@Test func playDuringTheAdhanOpensNothingUntilItEnds()     // Home's button and media keys; stop after it cancels
+@Test func theAdhanBetweenTwoRetriesCancelsTheRetry()      // Review Focus 5: retryDue gives []; adhanEnded(resume: true) opens
+@Test func waitingToRetryIsConnecting()
 // handover
 @Test func thePausedSourceStillReportingPlayingIsNotOtherMusic()
 @Test func playingAfterAPauseIsOtherMusic()
@@ -325,7 +334,7 @@ public mutating func startAfterwards()          // something was chosen while th
 
 **Files:**
 - Create: `boringNotch/Sakina/Quran/QuranAudioEngine.swift`, `QuranPlayer.swift`, `QuranArtwork.swift`
-- Modify: `boringNotch/models/PlaybackState.swift`, `boringNotch/managers/MusicManager.swift`, `boringNotch/Sakina/Prayer/AdhanController.swift`, `boringNotch/Sakina/Settings/SakinaDefaults.swift`, `boringNotch/Sakina/Notch/Activities/MusicActivity.swift` from 4a (posts `.music(isPlaying: isPlaying || isConnecting)`, also when `isConnecting` changes)
+- Modify: `boringNotch/models/PlaybackState.swift`, `boringNotch/managers/MusicManager.swift`, `boringNotch/Sakina/Prayer/AdhanController.swift`, `boringNotch/Sakina/Settings/SakinaDefaults.swift`, 4a's music and face sources in `boringNotch/Sakina/Notch/Activities/`
 
 **Interfaces:**
 - Consumes: Tasks 2, 3 and 6.
@@ -358,9 +367,10 @@ public mutating func startAfterwards()          // something was chosen while th
 - [ ] **Step 1: Split the active controller in `MusicManager`:** `sourceController` (the user's, always connected) and `quranPlayer: QuranPlayer?`; `activeController` returns the second when present. Every use of the old stored property in `createController`, `setActiveController` and `destroy` now means `sourceController`. While Sakina holds the slot, source states go to `PlaybackHandover` and not to the screen. `hideQuranPlayer()` applies the source's last state at once.
 - [ ] **Step 2: Write `AVPlayerEngine`** and `QuranPlayer`. Taking the slot first pauses the source, and only if it is playing, then opens. Started means `timeControlStatus == .playing`; failed means the item failed, or 15 seconds waiting. The surah's length goes to `VerseTimeline` once the asset gives it. Next and previous change the station (wrapping, skipping pages) or the verse. Title and artist: "إذاعة القرآن الكريم" and "القاهرة", or surah and reciter. Volume is supported; shuffle, repeat and favourite do nothing.
 - [ ] **Step 3: Media keys.** `MPNowPlayingInfoCenter` and `MPRemoteCommandCenter` are set while Sakina holds the slot and cleared when it leaves.
-- [ ] **Step 4: Adhan and sleep.** `pausePlayback` counts `isConnecting` as playing. A stop during the adhan calls `stoppedByUser()`, a choice calls `startAfterwards()`. `willSleep` stops the player.
-- [ ] **Step 5: Build,** then drive the player in the harness with a fake engine and a fake source controller, asserting: Spotify playing → choose Cairo → source paused once, then opened; Spotify starts again → Sakina closed, Home data is Spotify's; adhan during connecting → closed, opened again after; adhan, stop, adhan ends → nothing opens; surah at 40 s, sleep, wake → stopped at 40 s; quit clears now playing. Expected: 0 failures.
-- [ ] **Step 6: Commit** "Play Quran radio and surahs in the music slot".
+- [ ] **Step 4: Adhan and sleep.** `pausePlayback` counts `isConnecting` as playing. The adhan reaches the player as `adhanBegan` and `adhanEnded`. A stop during the adhan calls `stoppedByUser()`; a choice or play calls `startAfterwards()`. `willSleep` stops the player.
+- [ ] **Step 5: The closed notch.** Connecting counts as playing wherever 4a's sources ask: whether music is posted, whether it is active, and whether the face stays away.
+- [ ] **Step 6: Build,** then drive the player in the harness with a fake engine and a fake source controller, asserting: Spotify playing → choose Cairo → source paused once, then opened; Spotify starts again → Sakina closed, Home data is Spotify's; adhan during connecting and between two retries → closed, opened again after; play from Home during the adhan → nothing opens until it ends; adhan, stop, adhan ends → nothing opens; surah at 40 s, sleep, wake → stopped at 40 s; quit clears now playing; nothing played for an hour, choose Cairo → music has the wings while connecting and the face is gone. Expected: 0 failures.
+- [ ] **Step 7: Commit** "Play Quran radio and surahs in the music slot".
 
 ### Task 8: The Quran page
 
@@ -369,12 +379,13 @@ public mutating func startAfterwards()          // something was chosen while th
 - Modify: `Worship/WorshipPage.swift` (`case quran`, title "Quran" / "القرآن", icon `dot.radiowaves.left.and.right`), `Worship/WorshipTabView.swift` (five icons of 26 pt, 2 pt apart), `Worship/NotchMenu.swift` (scrolls when longer than the page)
 
 **Interfaces:**
-- Produces: `struct VerseView: View { init(timeline: VerseTimeline, surah: Int, size: CGFloat, place: @escaping (Date) -> TimeInterval, isPlaying: Bool) }`, used again in Task 9.
+- Produces: `struct VerseView: View { init(timeline: VerseTimeline, surah: Int, size: CGFloat, place: @escaping (Date) -> TimeInterval, isPlaying: Bool, jump: Int) }`, used again in Task 9. `jump` grows whenever the position moves other than by playing; a new value recomputes the line and its wake-up.
+- `MusicManager.positionJump: Int` supplies it: it grows when a reported position is more than 0.5 seconds from the estimated one, and at every seek from Sakina.
 
 - [ ] **Step 1: Radio.** Three columns, scrolling with `ScrollArea`, national stations first. A tile shows play, stop, a spinner or "Not answering, try again" / "مش بترد، جرّب تاني"; a page station has `arrow.up.right` and opens the browser.
 - [ ] **Step 2: Surahs.** Reciter and surah menus, play button, and the notice from the mockup with a link to mp3quran.net. A reciter chosen here is kept for next time; Settings changes the same value.
 - [ ] **Step 3: The verse.** As in mockup 3. `VerseView` schedules one wake-up for `nextChange` while playing and none otherwise. A long verse scrolls so that its last line is visible at 90 % of its time; scrolling by hand stops that until the line changes. With Reduce Motion it moves a line at a time without animation (`NotchMotion` from 4a). Previous verse, pause and next verse sit below; the close button goes back to the choice and the surah plays on. A surah without verses shows its name and "No verse times for this recording" / "مفيش توقيت آيات للتسجيل ده".
-- [ ] **Step 4: Render** the grid, a connecting, a failed and a playing tile, the pickers with an open menu, verses 67:2, 2:282 at three moments, the basmalah, 95:1, and a surah without verses, in both languages. Compare with the mockup, and check that no mark of 2:282 is cut.
+- [ ] **Step 4: Render** the grid, a connecting, a failed and a playing tile, the pickers with an open menu, verses 67:2, 2:282 at three moments, the basmalah, 95:1, and a surah without verses, in both languages. Compare with the mockup, and check that no mark of 2:282 is cut. Assert that next and previous verse change the line at once.
 - [ ] **Step 5: Commit** "Add the Quran page to the Prayer tab".
 
 ### Task 9: Home and the line under the artist
@@ -396,7 +407,7 @@ public mutating func startAfterwards()          // something was chosen while th
 ```
 
 - [ ] **Step 1: `TrackText`.** Waits 1 second for title and length to settle, then: Sakina's own surah gives its timeline and a station nothing; a recitation gives verses if `showsVerses`, or nothing, and never a request; a song asks LRCLIB if `enableLyrics`, and falls back to Music's own lyrics after the guard. A new track cancels the old request, so at most one runs. Nothing is sent before a `retryDate`. Answers, "nothing found" included, are kept for the session, at most 100.
-- [ ] **Step 2: Check it in the harness** with a fake `fetch`, asserting: three tracks in one second send one request (Review Focus 3); a slow answer for track 1 after track 2 began changes nothing; a recitation sends none; lyrics off sends none; a 429 stops requests until its time; turning lyrics on in the middle of a song fetches it.
+- [ ] **Step 2: Check it in the harness** with a fake `fetch`, asserting: three tracks in one second send one request (Review Focus 3); a slow answer for track 1 after track 2 began changes nothing; a recitation sends none; lyrics off sends none; a 429 stops requests until its time; turning lyrics on in the middle of a song fetches it. With a fake source controller, for a verse and for synced lyrics: after a seek forward and one back the line is right within 0.5 seconds, and while paused it stays still and no wake-up is pending (Review Focus 2).
 - [ ] **Step 3: The view** replaces the upstream block. A verse takes two lines and scrolls; lyrics show the current line and the next one dimmed; plain lyrics keep upstream's moving line; nothing found shows nothing. Text changes at `nextChange`, not on a 0.25 second timer.
 - [ ] **Step 4: Home for our audio.** A live item shows the live mark instead of the slider, and a stop icon. Shuffle, repeat, favourite and the 15 second buttons are dimmed for live. The artwork opens the Quran page (`currentView = .prayer`, `worshipPage = .quran`).
 - [ ] **Step 5: Render** mockups 4, 5 and 6, a long verse, with and without the calendar beside it, in both languages. Compare.
@@ -414,9 +425,9 @@ public mutating func startAfterwards()          // something was chosen while th
 
 **Files:** Modify `mediaremote-adapter/mediaremote-adapter.pl`, `boringNotch/MediaControllers/NowPlayingController.swift`. Create `tools/adapter/test_lifetime.py`.
 
-- [ ] **Step 1: Write the failing test.** It starts the script with `stream` and a pipe as standard input through a middle process, then in one case closes the pipe and in the other kills the middle process with `SIGKILL`. Both times no process of the script is left after 2 seconds. Run `python3 -m unittest discover -s tools/adapter`. Expected: FAIL.
+- [ ] **Step 1: Write the failing test.** It starts the script with `stream` and a pipe as standard input through a middle process, then in one case closes the pipe and in the other kills the middle process with `SIGKILL`. Both times none of the processes it started is alive after 2 seconds. It looks only at the process IDs it started, never at names: the user's Sakina has a helper of its own that must not be touched. Run `python3 -m unittest discover -s tools/adapter`. Expected: FAIL.
 - [ ] **Step 2: Implement.** For `stream` only, the script forks a child that closes its output, blocks reading standard input, and at its end sends `TERM` to the script and exits. No polling. The app gives the helper a pipe as standard input and keeps the writing end; the controller's `deinit` closes it.
-- [ ] **Step 3: Run the test,** expected: OK. Then check with the harness that changing the music source twice leaves one helper. This test runs locally, not in CI.
+- [ ] **Step 3: Run the test,** expected: OK. Then check with the harness that changing the music source twice leaves one helper under the harness's own process ID. This test runs locally, not in CI.
 - [ ] **Step 4: Commit** "End the now playing helper with the app".
 
 ### Task 12: Whole-feature check
