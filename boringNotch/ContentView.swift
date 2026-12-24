@@ -34,6 +34,12 @@ struct ContentView: View {
 
     @State private var visibleNotchWidth: CGFloat = 0
 
+    @Default(.cornerRadiusScaling) private var scalesCornerRadius
+    @Default(.enableShadow) private var showsShadow
+    @Default(.enableGestures) private var allowsGestures
+    @Default(.closeGestureEnabled) private var allowsCloseGesture
+    @Default(.boringShelf) private var usesShelf
+
     // Shared interactive spring for movement/resizing to avoid conflicting animations
     private let animationSpring = Animation.interactiveSpring(response: 0.38, dampingFraction: 0.8, blendDuration: 0)
 
@@ -41,7 +47,7 @@ struct ContentView: View {
     private let zeroHeightHoverPadding: CGFloat = 10
 
     private var topCornerRadius: CGFloat {
-       ((vm.notchState == .open) && Defaults[.cornerRadiusScaling])
+       ((vm.notchState == .open) && scalesCornerRadius)
                 ? cornerRadiusInsets.opened.top
                 : cornerRadiusInsets.closed.top
     }
@@ -49,7 +55,7 @@ struct ContentView: View {
     private var currentNotchShape: NotchShape {
         NotchShape(
             topCornerRadius: topCornerRadius,
-            bottomCornerRadius: ((vm.notchState == .open) && Defaults[.cornerRadiusScaling])
+            bottomCornerRadius: ((vm.notchState == .open) && scalesCornerRadius)
                 ? cornerRadiusInsets.opened.bottom
                 : cornerRadiusInsets.closed.bottom
         )
@@ -70,7 +76,7 @@ struct ContentView: View {
                     .padding(
                         .horizontal,
                         vm.notchState == .open
-                        ? Defaults[.cornerRadiusScaling]
+                        ? scalesCornerRadius
                         ? (cornerRadiusInsets.opened.top) : (cornerRadiusInsets.opened.bottom)
                         : cornerRadiusInsets.closed.bottom
                     )
@@ -84,17 +90,18 @@ struct ContentView: View {
                             .padding(.horizontal, topCornerRadius)
                     }
                     .shadow(
-                        color: ((vm.notchState == .open || isHovering) && Defaults[.enableShadow])
-                            ? .black.opacity(0.7) : .clear, radius: Defaults[.cornerRadiusScaling] ? 6 : 4
+                        color: ((vm.notchState == .open || isHovering) && showsShadow)
+                            ? .black.opacity(0.7) : .clear, radius: scalesCornerRadius ? 6 : 4
                     )
                     .padding(
                         .bottom,
                         vm.effectiveClosedNotchHeight == 0 ? 10 : 0
                     )
                 
+                let hasStrip = vm.chinHeight > 0
                 mainLayout
                     .frame(height: vm.notchState == .open ? vm.notchSize.height : nil)
-                    .onGeometryChange(for: CGFloat.self, of: \.size.width) { visibleNotchWidth = $0 }
+                    .onGeometryChange(for: CGFloat.self, of: { hasStrip ? $0.size.width : 0 }) { visibleNotchWidth = $0 }
                     .conditionalModifier(true) { view in
                         let openAnimation = Animation.spring(response: 0.42, dampingFraction: 0.8, blendDuration: 0)
                         let closeAnimation = Animation.spring(response: 0.45, dampingFraction: 1.0, blendDuration: 0)
@@ -110,13 +117,13 @@ struct ContentView: View {
                     .onTapGesture {
                         doOpen()
                     }
-                    .conditionalModifier(Defaults[.enableGestures]) { view in
+                    .conditionalModifier(allowsGestures) { view in
                         view
                             .panGesture(direction: .down) { translation, phase in
                                 handleDownGesture(translation: translation, phase: phase)
                             }
                     }
-                    .conditionalModifier(Defaults[.closeGestureEnabled] && Defaults[.enableGestures]) { view in
+                    .conditionalModifier(allowsCloseGesture && allowsGestures) { view in
                         view
                             .panGesture(direction: .up) { translation, phase in
                                 handleUpGesture(translation: translation, phase: phase)
@@ -171,7 +178,7 @@ struct ContentView: View {
                         //                    }
                         //                    .keyboardShortcut("E", modifiers: .command)
                     }
-                if vm.chinHeight > 0 {
+                if hasStrip {
                     Rectangle()
                         .fill(Color.black.opacity(0.01))
                         .frame(width: visibleNotchWidth, height: vm.chinHeight)
@@ -281,7 +288,7 @@ struct ContentView: View {
 
     @ViewBuilder
     var dragDetector: some View {
-        if Defaults[.boringShelf] && vm.notchState == .closed {
+        if usesShelf && vm.notchState == .closed {
             Color.clear
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .contentShape(Rectangle())

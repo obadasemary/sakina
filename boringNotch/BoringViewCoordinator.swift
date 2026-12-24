@@ -218,10 +218,7 @@ class BoringViewCoordinator: ObservableObject {
             }
         }
         Task { @MainActor in
-            withAnimation(.smooth) {
-                self.sneakPeek = .init(show: status, type: type, value: value, icon: icon)
-            }
-            self.postSneakPeek()
+            self.show(.init(show: status, type: type, value: value, icon: icon), animation: .smooth)
         }
 
         if type == .mic {
@@ -236,8 +233,9 @@ class BoringViewCoordinator: ObservableObject {
     var sneakPeekValue: CGFloat {
         get { sneakPeek.value }
         set {
-            sneakPeek.value = newValue
-            postSneakPeek()
+            var peek = sneakPeek
+            peek.value = newValue
+            show(peek, animation: nil)
         }
     }
 
@@ -247,15 +245,21 @@ class BoringViewCoordinator: ObservableObject {
         NotchSlotController.shared.withdraw(.songTitle)
     }
 
-    private func postSneakPeek() {
+    private func show(_ peek: sneakPeek, animation: Animation?) {
         let slot = NotchSlotController.shared
-        if !sneakPeek.show || (sneakPeek.type == .music && Defaults[.sneakPeekStyles] != .standard) {
+        let isTitle = peek.type == .music
+        let isWanted = peek.show && (!isTitle || Defaults[.sneakPeekStyles] == .standard)
+        if isWanted {
+            slot.withdraw(isTitle ? .hud : .songTitle)
+        }
+        withAnimation(animation) {
+            sneakPeek = peek
+        }
+        if !isWanted {
             hideSneakPeek()
-        } else if sneakPeek.type == .music {
-            slot.withdraw(.hud)
+        } else if isTitle {
             slot.post(.songTitle(for: sneakPeekDuration))
         } else {
-            slot.withdraw(.songTitle)
             slot.post(.hud(
                 inline: Defaults[.inlineHUD], showsInOpenNotch: Defaults[.showOpenNotchHUD], for: sneakPeekDuration
             ))
