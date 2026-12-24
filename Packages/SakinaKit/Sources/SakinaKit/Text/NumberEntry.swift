@@ -4,6 +4,9 @@ public struct NumberEntry: Sendable {
     public private(set) var value: Int
     public var text: String
 
+    private static let thousandsSeparators: Set<Character> = [",", "٬"]
+
+    private var shownText: String
     private let range: ClosedRange<Int>
     private let format: PrayerTimeText
 
@@ -12,23 +15,33 @@ public struct NumberEntry: Sendable {
         self.format = format
         self.value = range.nearest(to: value)
         text = format.number(self.value)
+        shownText = text
     }
 
     @discardableResult
     public mutating func commit() -> Bool {
         let old = value
-        show(typedNumber ?? value)
+        replace(with: typedNumber ?? value)
         return value != old
     }
 
     public mutating func step(by amount: Int) {
         commit()
-        show(value + amount)
+        replace(with: value + amount)
     }
 
     public mutating func show(_ newValue: Int) {
+        if text == shownText {
+            replace(with: newValue)
+        } else {
+            value = range.nearest(to: newValue)
+        }
+    }
+
+    private mutating func replace(with newValue: Int) {
         value = range.nearest(to: newValue)
         text = format.number(value)
+        shownText = text
     }
 
     private var typedNumber: Int? {
@@ -37,14 +50,20 @@ public struct NumberEntry: Sendable {
             .map(Character.init)[...]
         let isNegative = characters.first == "-"
         if isNegative { characters.removeFirst() }
-        guard !characters.isEmpty else { return nil }
         var number = 0
+        var followsDigit = false
         for character in characters {
+            if followsDigit, Self.thousandsSeparators.contains(character) {
+                followsDigit = false
+                continue
+            }
             guard character.unicodeScalars.allSatisfy({ $0.properties.generalCategory == .decimalNumber }),
                   let digit = character.wholeNumberValue
             else { return nil }
             number = min(number * 10 + digit, range.upperBound)
+            followsDigit = true
         }
+        guard followsDigit else { return nil }
         return isNegative ? -number : number
     }
 }
