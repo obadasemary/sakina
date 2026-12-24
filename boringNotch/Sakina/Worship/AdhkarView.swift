@@ -7,14 +7,14 @@ struct AdhkarView: View {
     @State private var scrollableStep: DhikrStep.ID?
 
     private let services: WorshipServices
-    private let notchState: WorshipNotchState
+    private let worshipState: WorshipNotchState
     private let onScrollAreaHover: (Bool) -> Void
 
-    init(services: WorshipServices, notchState: WorshipNotchState, onScrollAreaHover: @escaping (Bool) -> Void) {
+    init(services: WorshipServices, worshipState: WorshipNotchState, onScrollAreaHover: @escaping (Bool) -> Void) {
         self.services = services
-        self.notchState = notchState
+        self.worshipState = worshipState
         self.onScrollAreaHover = onScrollAreaHover
-        _model = State(initialValue: AdhkarViewModel(services: services, notchState: notchState))
+        _model = State(initialValue: AdhkarViewModel(services: services, worshipState: worshipState))
     }
 
     var body: some View {
@@ -65,7 +65,7 @@ struct AdhkarView: View {
             }
         }
         .onScrollAreaHover(whileScrollable: step != nil && step?.id == scrollableStep, onScrollAreaHover)
-        .onChange(of: notchState.openings) {
+        .onChange(of: worshipState.openings) {
             isChoosingSet = false
             model.open()
         }

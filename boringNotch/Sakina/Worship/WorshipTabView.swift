@@ -3,7 +3,7 @@ import SwiftUI
 
 struct WorshipTabView: View {
     @Default(.worshipPage) private var page
-    @Environment(WorshipNotchState.self) private var notchState
+    @Environment(WorshipNotchState.self) private var worshipState
     private let services: WorshipServices
     private let onScrollAreaHover: (Bool) -> Void
 
@@ -29,9 +29,9 @@ struct WorshipTabView: View {
         case .day:
             MyDayView(services: services, onScrollAreaHover: onScrollAreaHover)
         case .adhkar:
-            AdhkarView(services: services, notchState: notchState, onScrollAreaHover: onScrollAreaHover)
+            AdhkarView(services: services, worshipState: worshipState, onScrollAreaHover: onScrollAreaHover)
         case .tasbeeh:
-            TasbeehView(services: services, openings: notchState.openings)
+            TasbeehView(services: services, openings: worshipState.openings)
         }
     }
 }

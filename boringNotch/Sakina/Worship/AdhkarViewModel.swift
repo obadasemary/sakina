@@ -10,13 +10,13 @@ final class AdhkarViewModel {
     private var reading = AdhkarReading()
 
     @ObservationIgnored private let services: WorshipServices
-    @ObservationIgnored private let notchState: WorshipNotchState
+    @ObservationIgnored private let worshipState: WorshipNotchState
     @ObservationIgnored private var pause: Task<Void, Never>?
 
-    init(services: WorshipServices, notchState: WorshipNotchState) {
+    init(services: WorshipServices, worshipState: WorshipNotchState) {
         self.services = services
-        self.notchState = notchState
-        set = Self.openingSet(services: services, notchState: notchState)
+        self.worshipState = worshipState
+        set = Self.openingSet(services: services, worshipState: worshipState)
     }
 
     var session: AdhkarSession {
@@ -32,11 +32,11 @@ final class AdhkarViewModel {
     }
 
     func open() {
-        show(Self.openingSet(services: services, notchState: notchState))
+        show(Self.openingSet(services: services, worshipState: worshipState))
     }
 
     func choose(_ set: AdhkarSetID) {
-        notchState.chosenAdhkarSet = set
+        worshipState.chosenAdhkarSet = set
         show(set)
     }
 
@@ -67,8 +67,8 @@ final class AdhkarViewModel {
         reading.startAgain(at: place, in: services.store)
     }
 
-    private static func openingSet(services: WorshipServices, notchState: WorshipNotchState) -> AdhkarSetID {
-        notchState.chosenAdhkarSet ?? services.clock.openingSet(at: services.currentDate())
+    private static func openingSet(services: WorshipServices, worshipState: WorshipNotchState) -> AdhkarSetID {
+        worshipState.chosenAdhkarSet ?? services.clock.openingSet(at: services.currentDate())
     }
 
     private func show(_ newSet: AdhkarSetID) {
