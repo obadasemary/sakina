@@ -41,9 +41,11 @@ public struct DaySummary: Equatable, Sendable {
 
 @MainActor @Observable
 public final class WorshipStore {
-    private typealias DayRecord = WorshipSchemaV1.DayRecord
-    private typealias ExtraWorshipRecord = WorshipSchemaV1.ExtraWorshipRecord
-    private typealias CustomDhikrRecord = WorshipSchemaV1.CustomDhikrRecord
+    private typealias DayRecord = WorshipSchema.DayRecord
+    private typealias ExtraWorshipRecord = WorshipSchema.ExtraWorshipRecord
+    private typealias CustomDhikrRecord = WorshipSchema.CustomDhikrRecord
+
+    private static let schema = Schema(versionedSchema: WorshipSchema.self)
 
     public private(set) var isSaving: Bool
 
@@ -264,7 +266,6 @@ public final class WorshipStore {
             at: url.deletingLastPathComponent(), withIntermediateDirectories: true
         )
         guard !isFromNewerVersion(url) else { throw CocoaError(.persistentStoreIncompatibleVersionHash) }
-        let schema = Schema(versionedSchema: WorshipSchemaV1.self)
         return try ModelContainer(
             for: schema, configurations: ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
         )
@@ -273,14 +274,14 @@ public final class WorshipStore {
     private static func isFromNewerVersion(_ url: URL) -> Bool {
         guard FileManager.default.fileExists(atPath: url.path) else { return false }
         let metadata = try? NSPersistentStoreCoordinator.metadataForPersistentStore(type: .sqlite, at: url)
-        guard let versions = metadata?[NSStoreModelVersionIdentifiersKey] as? [String], !versions.isEmpty else {
-            return false
+        let versions = metadata?[NSStoreModelVersionIdentifiersKey] as? [String] ?? []
+        let current = "\(schema.version.major).\(schema.version.minor).\(schema.version.patch)"
+        return versions.contains {
+            $0.first?.isNumber == true && $0.compare(current, options: .numeric) == .orderedDescending
         }
-        return !versions.contains(WorshipSchemaV1.versionIdentifier.description)
     }
 
     private static func temporaryContainer() -> ModelContainer {
-        let schema = Schema(versionedSchema: WorshipSchemaV1.self)
         do {
             return try ModelContainer(for: schema, configurations: ModelConfiguration(
                 schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none

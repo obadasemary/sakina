@@ -1,3 +1,4 @@
+import CoreData
 import Foundation
 import SQLite3
 import SwiftData
@@ -215,6 +216,38 @@ final class WorshipStoreTests {
         #expect(try fileNames().isSuperset(of: namesBefore))
         let newer = try context(for: NewerSchema.self)
         #expect(try newer.fetch(FetchDescriptor<NewerSchema.DayRecord>()).map(\.mood) == ["calm"])
+    }
+
+    @Test(arguments: ["0.9.0", "1", "1.0", "1.0.0", "", "Version(1, 0, 0)"])
+    func aFileThatIsNotClearlyNewerKeepsItsMarks(label: String) throws {
+        try writeFile(labelled: label)
+        do {
+            let store = WorshipStore(url: url)
+            #expect(store.isSaving)
+            #expect(store.summary(of: today).prayers == [.fajr])
+            store.toggle(.dhuhr, on: today)
+            #expect(store.isSaving)
+        }
+        let reopened = WorshipStore(url: url)
+        #expect(reopened.isSaving)
+        #expect(reopened.summary(of: today).prayers == [.fajr, .dhuhr])
+    }
+
+    @Test(arguments: ["1.0.1", "1.1.0", "2.0.0", "10.0.0"])
+    func aFileWithAHigherVersionIsLeftUntouched(label: String) throws {
+        try writeFile(labelled: label)
+        let before = try Data(contentsOf: url)
+        let namesBefore = try fileNames()
+
+        let store = WorshipStore(url: url)
+        #expect(!store.isSaving)
+        store.toggle(.dhuhr, on: today)
+        #expect(store.summary(of: today).prayers == [.dhuhr])
+        #expect(!store.isSaving)
+
+        #expect(try Data(contentsOf: url) == before)
+        #expect(try fileNames().isSuperset(of: namesBefore))
+        #expect(try versionLabels() == [label])
     }
 
     @Test func aFolderThatCannotBeMadeKeepsMarksForTheSession() throws {
@@ -457,6 +490,23 @@ final class WorshipStoreTests {
             try context.save()
         }
         try run("PRAGMA wal_checkpoint(TRUNCATE)")
+    }
+
+    private func writeFile(labelled label: String) throws {
+        do {
+            let store = WorshipStore(url: url)
+            store.toggle(.fajr, on: today)
+        }
+        var metadata = try NSPersistentStoreCoordinator.metadataForPersistentStore(type: .sqlite, at: url)
+        metadata[NSStoreModelVersionIdentifiersKey] = [label]
+        try NSPersistentStoreCoordinator.setMetadata(metadata, type: .sqlite, at: url)
+        try #require(try versionLabels() == [label])
+        try run("PRAGMA wal_checkpoint(TRUNCATE)")
+    }
+
+    private func versionLabels() throws -> [String]? {
+        try NSPersistentStoreCoordinator
+            .metadataForPersistentStore(type: .sqlite, at: url)[NSStoreModelVersionIdentifiersKey] as? [String]
     }
 
     private func makeFolder() throws {

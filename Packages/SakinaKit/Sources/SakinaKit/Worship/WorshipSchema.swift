@@ -1,6 +1,8 @@
 import Foundation
 import SwiftData
 
+typealias WorshipSchema = WorshipSchemaV1
+
 enum WorshipSchemaV1: VersionedSchema {
     static let versionIdentifier = Schema.Version(1, 0, 0)
 
@@ -88,7 +90,7 @@ protocol ListRecord: PersistentModel where ID == UUID {
     init(_ entry: ListEntry<Item>)
 }
 
-extension WorshipSchemaV1.DayRecord {
+extension WorshipSchema.DayRecord {
     var marks: DayMarks {
         get {
             DayMarks(
@@ -107,7 +109,7 @@ extension WorshipSchemaV1.DayRecord {
     }
 }
 
-extension WorshipSchemaV1.ExtraWorshipRecord: ListRecord {
+extension WorshipSchema.ExtraWorshipRecord: ListRecord {
     var entry: ListEntry<ExtraWorship> {
         get {
             ListEntry(
@@ -123,7 +125,7 @@ extension WorshipSchemaV1.ExtraWorshipRecord: ListRecord {
     }
 }
 
-extension WorshipSchemaV1.CustomDhikrRecord: ListRecord {
+extension WorshipSchema.CustomDhikrRecord: ListRecord {
     var entry: ListEntry<CustomDhikr> {
         get {
             ListEntry(
