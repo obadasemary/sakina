@@ -107,7 +107,7 @@ final class NotchSlotController {
 
     private func use(_ newFullScreens: Set<String>) {
         guard newFullScreens != fullScreens else { return }
-        withAnimation(.smooth) {
+        withAnimation(NotchMotion.animation(.smooth)) {
             fullScreens = newFullScreens
         }
         for (model, screen) in screens {
@@ -156,7 +156,7 @@ final class NotchSlotController {
             posted.remove(id)
         }
         if requestsChange || posted != before {
-            withAnimation(.smooth) {
+            withAnimation(NotchMotion.animation(.smooth)) {
                 slot = next
                 withMutation(keyPath: \.slot) {}
             }

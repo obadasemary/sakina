@@ -34,6 +34,7 @@ struct ContentView: View {
 
     @State private var visibleNotchWidth: CGFloat = 0
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Default(.cornerRadiusScaling) private var scalesCornerRadius
     @Default(.enableShadow) private var showsShadow
     @Default(.enableGestures) private var allowsGestures
@@ -41,7 +42,9 @@ struct ContentView: View {
     @Default(.boringShelf) private var usesShelf
 
     // Shared interactive spring for movement/resizing to avoid conflicting animations
-    private let animationSpring = Animation.interactiveSpring(response: 0.38, dampingFraction: 0.8, blendDuration: 0)
+    private var animationSpring: Animation? {
+        NotchMotion.animation(.interactiveSpring(response: 0.38, dampingFraction: 0.8, blendDuration: 0))
+    }
 
     private let extendedHoverPadding: CGFloat = 30
     private let zeroHeightHoverPadding: CGFloat = 10
@@ -64,7 +67,7 @@ struct ContentView: View {
     var body: some View {
         // Calculate scale based on gesture progress only
         let gestureScale: CGFloat = {
-            guard gestureProgress != 0 else { return 1.0 }
+            guard gestureProgress != 0, !reduceMotion else { return 1.0 }
             let scaleFactor = 1.0 + gestureProgress * 0.01
             return max(0.6, scaleFactor)
         }()
@@ -107,8 +110,8 @@ struct ContentView: View {
                         let closeAnimation = Animation.spring(response: 0.45, dampingFraction: 1.0, blendDuration: 0)
                         
                         return view
-                            .animation(vm.notchState == .open ? openAnimation : closeAnimation, value: vm.notchState)
-                            .animation(.smooth, value: gestureProgress)
+                            .animation(NotchMotion.animation(vm.notchState == .open ? openAnimation : closeAnimation), value: vm.notchState)
+                            .animation(NotchMotion.animation(.smooth), value: gestureProgress)
                     }
                     .contentShape(Rectangle())
                     .onHover { hovering in
@@ -145,7 +148,7 @@ struct ContentView: View {
                     }
                     .onChange(of: vm.notchState) { _, newState in
                         if newState == .closed && isHovering {
-                            withAnimation {
+                            withAnimation(NotchMotion.animation(.default)) {
                                 isHovering = false
                             }
                         }
@@ -185,6 +188,11 @@ struct ContentView: View {
                 }
             }
         }
+        .transaction { transaction in
+            if NotchMotion.isReduced {
+                transaction.animation = nil
+            }
+        }
         .padding(.bottom, 8)
         .frame(maxWidth: windowSize.width, maxHeight: windowSize.height, alignment: .top)
         .compositingGroup()
@@ -193,7 +201,7 @@ struct ContentView: View {
             y: gestureScale,
             anchor: .top
         )
-        .animation(.smooth, value: gestureProgress)
+        .animation(NotchMotion.animation(.smooth), value: gestureProgress)
         .background(dragDetector)
         .preferredColorScheme(.dark)
         .environment(\.layoutDirection, CityCatalog.layoutDirection)
@@ -240,38 +248,45 @@ struct ContentView: View {
                         height: 80
                     )
                     .padding(.top, 40)
+                    .transition(NotchMotion.transition(.opacity, isReduced: reduceMotion))
                     Spacer()
                 } else {
                     if vm.notchState == .open {
                         BoringHeader()
                             .frame(height: max(24, vm.effectiveClosedNotchHeight))
                             .opacity(gestureProgress != 0 ? 1.0 - min(abs(gestureProgress) * 0.1, 0.3) : 1.0)
+                            .transition(NotchMotion.transition(.opacity, isReduced: reduceMotion))
                     } else {
                         VStack(spacing: 0) {
                             NotchSlotWings(context: slotContext)
                             NotchSlotRow(context: slotContext)
                         }
                         .fixedSize()
+                        .transition(NotchMotion.transition(.opacity, isReduced: reduceMotion))
                     }
                 }
             }
             .zIndex(2)
             if vm.notchState == .open {
                 VStack {
-                    switch coordinator.currentView {
-                    case .home:
-                        NotchHomeView(albumArtNamespace: albumArtNamespace)
-                    case .shelf:
-                        ShelfView()
-                    case .prayer:
-                        WorshipTabView(onScrollAreaHover: { vm.isHoveringCalendar = $0 })
+                    Group {
+                        switch coordinator.currentView {
+                        case .home:
+                            NotchHomeView(albumArtNamespace: albumArtNamespace)
+                        case .shelf:
+                            ShelfView()
+                        case .prayer:
+                            WorshipTabView(onScrollAreaHover: { vm.isHoveringCalendar = $0 })
+                        }
                     }
+                    .transition(NotchMotion.transition(.opacity, isReduced: reduceMotion))
                 }
-                .transition(
+                .transition(NotchMotion.transition(
                     .scale(scale: 0.8, anchor: .top)
                     .combined(with: .opacity)
-                    .animation(.smooth(duration: 0.35))
-                )
+                    .animation(.smooth(duration: 0.35)),
+                    isReduced: reduceMotion
+                ))
                 .zIndex(1)
                 .allowsHitTesting(vm.notchState == .open)
                 .opacity(gestureProgress != 0 ? 1.0 - min(abs(gestureProgress) * 0.1, 0.3) : 1.0)
@@ -282,7 +297,8 @@ struct ContentView: View {
 
     private var slotContext: NotchContext {
         NotchContext(
-            vm: vm, albumArt: albumArtNamespace, isHovering: $isHovering, gestureProgress: $gestureProgress
+            vm: vm, albumArt: albumArtNamespace, isHovering: $isHovering,
+            gestureProgress: reduceMotion ? .constant(0) : $gestureProgress
         )
     }
 

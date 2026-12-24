@@ -13,6 +13,7 @@ struct BoringHeader: View {
     @ObservedObject var batteryModel = BatteryStatusViewModel.shared
     @ObservedObject var coordinator = BoringViewCoordinator.shared
     @StateObject var tvm = ShelfStateViewModel.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
         HStack(spacing: 0) {
             HStack {
@@ -56,6 +57,7 @@ struct BoringHeader: View {
                                     }
                             }
                             .buttonStyle(PlainButtonStyle())
+                            .transition(NotchMotion.transition(.opacity, isReduced: reduceMotion))
                         }
                         if Defaults[.settingsIconInNotch] {
                             Button(action: {
@@ -75,6 +77,7 @@ struct BoringHeader: View {
                                     }
                             }
                             .buttonStyle(PlainButtonStyle())
+                            .transition(NotchMotion.transition(.opacity, isReduced: reduceMotion))
                         }
                         if Defaults[.showBatteryIndicator] {
                             BoringBatteryView(
@@ -87,6 +90,7 @@ struct BoringHeader: View {
                                 timeToFullCharge: batteryModel.timeToFullCharge,
                                 isForNotification: false
                             )
+                            .transition(NotchMotion.transition(.opacity, isReduced: reduceMotion))
                         }
                     }
                 }

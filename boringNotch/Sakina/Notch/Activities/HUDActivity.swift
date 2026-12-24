@@ -14,7 +14,7 @@ final class HUDActivity: NotchActivityContent {
     }
 
     func header(in context: NotchContext) -> AnyView? {
-        AnyView(HUDHeader().transition(.scale(scale: 0.8).combined(with: .opacity)))
+        AnyView(HUDHeader().transition(NotchMotion.transition(.scale(scale: 0.8).combined(with: .opacity))))
     }
 
     func ended(_ reason: NotchEndReason) {

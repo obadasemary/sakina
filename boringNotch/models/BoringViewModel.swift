@@ -95,8 +95,10 @@ class BoringViewModel: NSObject, ObservableObject {
             .removeDuplicates()
             .receive(on: RunLoop.main)
             .sink { [weak self] shouldHide in
-                withAnimation(.smooth) {
-                    self?.hideOnClosed = shouldHide
+                MainActor.assumeIsolated {
+                    withAnimation(NotchMotion.animation(.smooth)) {
+                        self?.hideOnClosed = shouldHide
+                    }
                 }
             }
             .store(in: &cancellables)
@@ -220,7 +222,7 @@ class BoringViewModel: NSObject, ObservableObject {
 
     func closeHello() {
         Task { @MainActor in
-            withAnimation(animationLibrary.animation) {
+            withAnimation(NotchMotion.animation(animationLibrary.animation)) {
                 coordinator.helloAnimationRunning = false
                 close()
             }

@@ -218,7 +218,7 @@ class BoringViewCoordinator: ObservableObject {
             }
         }
         Task { @MainActor in
-            self.show(.init(show: status, type: type, value: value, icon: icon), animation: .smooth)
+            self.show(.init(show: status, type: type, value: value, icon: icon), animation: NotchMotion.animation(.smooth))
         }
 
         if type == .mic {
@@ -281,7 +281,7 @@ class BoringViewCoordinator: ObservableObject {
                 }
                 return
             }
-            withAnimation(.smooth) {
+            withAnimation(NotchMotion.animation(.smooth)) {
                 self.expandingView.show = status
                 self.expandingView.type = type
                 self.expandingView.value = value

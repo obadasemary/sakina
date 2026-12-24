@@ -424,6 +424,7 @@ struct NotchHomeView: View {
     @ObservedObject var webcamManager = WebcamManager.shared
     @ObservedObject var batteryModel = BatteryStatusViewModel.shared
     @ObservedObject var coordinator = BoringViewCoordinator.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let albumArtNamespace: Namespace.ID
 
     var body: some View {
@@ -433,7 +434,7 @@ struct NotchHomeView: View {
             }
         }
         // simplified: use a straightforward opacity transition
-        .transition(.opacity)
+        .transition(NotchMotion.transition(.opacity, isReduced: reduceMotion))
     }
 
     private var shouldShowCamera: Bool {
@@ -462,7 +463,10 @@ struct NotchHomeView: View {
                     .animation(.interactiveSpring(response: 0.32, dampingFraction: 0.76, blendDuration: 0), value: shouldShowCamera)
             }
         }
-        .transition(.asymmetric(insertion: .opacity.combined(with: .move(edge: .top)), removal: .opacity))
+        .transition(NotchMotion.transition(
+            .asymmetric(insertion: .opacity.combined(with: .move(edge: .top)), removal: .opacity),
+            isReduced: reduceMotion
+        ))
         .blur(radius: vm.notchState == .closed ? 30 : 0)
     }
 }

@@ -4,6 +4,7 @@ import SwiftUI
 struct NotchSlotWings: View {
     private let context: NotchContext
     @ObservedObject private var vm: BoringViewModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(context: NotchContext) {
         self.context = context
@@ -28,7 +29,7 @@ struct NotchSlotWings: View {
                         ZStack(alignment: .trailing) {
                             (timer?.view ?? trailing)
                                 .id(timer?.id ?? id)
-                                .transition(.opacity)
+                                .transition(NotchMotion.transition(.opacity, isReduced: reduceMotion))
                         }
                     }
                     .frame(height: vm.closedNotchSize.height)
@@ -37,7 +38,7 @@ struct NotchSlotWings: View {
                 }
             }
             .id(id)
-            .transition(.opacity)
+            .transition(NotchMotion.transition(.opacity, isReduced: reduceMotion))
         } else {
             Color.clear
                 .frame(width: vm.closedNotchSize.width - 20, height: vm.effectiveClosedNotchHeight)
@@ -63,6 +64,7 @@ struct NotchSlotWings: View {
 struct NotchSlotRow: View {
     private let context: NotchContext
     @ObservedObject private var vm: BoringViewModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(context: NotchContext) {
         self.context = context
@@ -74,7 +76,7 @@ struct NotchSlotRow: View {
            let row = NotchSlotController.shared.content(id)?.row(in: context) {
             row
                 .id(id)
-                .transition(.opacity)
+                .transition(NotchMotion.transition(.opacity, isReduced: reduceMotion))
         }
     }
 }
@@ -82,6 +84,7 @@ struct NotchSlotRow: View {
 struct NotchSlotHeader: View {
     @Namespace private var albumArt
     @ObservedObject private var vm: BoringViewModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(vm: BoringViewModel) {
         self.vm = vm
@@ -90,8 +93,14 @@ struct NotchSlotHeader: View {
     var body: some View {
         if let id = NotchSlotController.shared.layout(for: vm).header,
            let header = NotchSlotController.shared.content(id)?.header(in: context) {
-            header
-                .id(id)
+            if reduceMotion {
+                header
+                    .id(id)
+                    .transition(NotchMotion.transition(.opacity, isReduced: true))
+            } else {
+                header
+                    .id(id)
+            }
         }
     }
 

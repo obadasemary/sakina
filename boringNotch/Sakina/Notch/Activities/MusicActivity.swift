@@ -61,6 +61,7 @@ private struct MusicArtwork: View {
     @EnvironmentObject private var vm: BoringViewModel
     @ObservedObject private var coordinator = BoringViewCoordinator.shared
     @ObservedObject private var music = MusicManager.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let albumArt: Namespace.ID
 
     var body: some View {
@@ -69,7 +70,7 @@ private struct MusicArtwork: View {
                 .resizable()
                 .clipped()
                 .clipShape(RoundedRectangle(cornerRadius: MusicPlayerImageSizes.cornerRadiusInset.closed))
-                .matchedGeometryEffect(id: "albumArt", in: albumArt)
+                .matchedGeometryEffect(id: reduceMotion ? "closedAlbumArt" : "albumArt", in: albumArt)
                 .frame(width: vm.musicSide, height: vm.musicSide)
             if coordinator.showsInlineSongTitle {
                 MarqueeText(
@@ -77,6 +78,7 @@ private struct MusicArtwork: View {
                 )
                 .frame(width: 100)
                 .padding(.trailing, vm.inlineTitleWidth - 100)
+                .transition(NotchMotion.transition(.opacity, isReduced: reduceMotion))
             }
         }
     }
@@ -87,6 +89,7 @@ private struct MusicSpectrum: View {
     @ObservedObject private var coordinator = BoringViewCoordinator.shared
     @ObservedObject private var music = MusicManager.shared
     @Default(.useMusicVisualizer) private var usesVisualizer
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let albumArt: Namespace.ID
     let gestureProgress: CGFloat
 
@@ -98,6 +101,7 @@ private struct MusicSpectrum: View {
                     .truncationMode(.tail)
                     .foregroundStyle(music.inlineTitleColor)
                     .frame(width: vm.inlineTitleWidth, height: 17, alignment: .topTrailing)
+                    .transition(NotchMotion.transition(.opacity, isReduced: reduceMotion))
             }
             bars
                 .frame(width: vm.musicSide, height: vm.musicSide)
