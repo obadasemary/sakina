@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ar"><head><meta charset="utf-8"><title>Sakina phase 5: tools</title><style>
+:root{--n:#000;--t:#f5f5f7;--d:#9a9aa0;--g:#34c759;--a:#e8c36a;--c:#1c1c1e;--k:#2c2c2e;--b:#6cb2ff}
+body{margin:0;font-family:var(--font-sans),-apple-system,"SF Pro Text","SF Arabic",sans-serif;color:var(--foreground)}
+.bar{display:flex;gap:6px;margin:0 0 4px}
+.bar button{font:inherit;font-size:12px;border:1px solid var(--border);background:transparent;color:var(--foreground);border-radius:99px;padding:4px 14px;cursor:pointer}
+.bar button[aria-pressed=true]{background:var(--foreground);color:var(--background)}
+h2{font-size:14px;margin:22px 0 4px}
+.cap{font-size:12px;color:var(--muted-foreground);margin:0 0 8px;max-width:640px;line-height:1.55}
+svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;width:15px;height:15px;flex:none}
+.notch{background:var(--n);color:var(--t);border-radius:0 0 26px 26px;width:100%;max-width:640px;height:190px;box-sizing:border-box;padding:0 18px 12px;display:flex;flex-direction:column;overflow:hidden}
+.head{height:34px;display:flex;align-items:center;flex:none}
+.tabs{display:flex;gap:2px}
+.tab{width:34px;height:24px;border-radius:99px;display:grid;place-items:center;color:var(--d)}
+.tab.on{background:var(--k);color:var(--t)}
+.main{display:flex;gap:12px;flex:1;min-height:0}
+.rail{display:flex;flex-direction:column;gap:3px;justify-content:center;flex:none}
+.rail span{width:32px;height:30px;border-radius:9px;display:grid;place-items:center;color:var(--d)}
+.rail span.on{background:var(--k);color:var(--a)}
+.page{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;justify-content:center}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12.5px;font-weight:600}
+.top small{font-weight:400;color:var(--d);font-size:10.5px;flex:1}
+.btn{background:var(--k);border-radius:99px;padding:3px 11px;font-size:11px;font-weight:500;display:inline-flex;gap:5px;align-items:center;white-space:nowrap}
+.btn svg{width:11px;height:11px}
+.btn.go{background:var(--a);color:#221a05;font-weight:600;padding:5px 18px;font-size:12px}
+.clips{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.clip{background:var(--c);border-radius:9px;padding:4px 10px;min-width:0;height:34px;box-sizing:border-box;display:flex;gap:8px;align-items:center}
+.clip svg{color:var(--d);width:13px;height:13px}
+.clip div{min-width:0;flex:1}
+.clip b{display:block;font-weight:400;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;unicode-bidi:plaintext;text-align:start}
+.clip small{display:block;color:var(--d);font-size:9.5px}
+.clip small i{font-style:normal;color:var(--g)}
+.clip.hov{background:var(--k)}
+.thumb{width:26px;height:22px;border-radius:4px;background:linear-gradient(140deg,#4a6d8c,#c79a5b)}
+.intro{display:flex;gap:18px;align-items:center}
+.intro ul{margin:0;padding:0;list-style:none;flex:1;font-size:12px;line-height:1.5;display:grid;gap:4px}
+.intro li{display:flex;gap:8px}.intro li svg{color:var(--g);width:12px;height:12px;margin-top:3px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.tile{background:var(--c);border-radius:12px;padding:8px 11px;min-width:0;height:104px;box-sizing:border-box;display:flex;flex-direction:column}
+.tile span{font-size:11px;color:var(--d)}
+.tile strong{font-size:21px;font-weight:600;line-height:1.25;font-variant-numeric:tabular-nums}
+.tile strong small{font-size:11px;font-weight:400;color:var(--d)}
+.tile em{font-style:normal;font-size:10px;color:var(--d);margin-top:auto}
+.tile .two{font-size:13px;line-height:1.5;font-weight:600}
+.spark{width:100%;height:24px;margin-top:auto;stroke-width:1.6;color:var(--a)}
+.track{height:5px;border-radius:9px;background:#3a3a3c;overflow:hidden;margin-top:auto}.track i{display:block;height:100%;background:var(--g)}
+.track+em{margin-top:6px}
+.awake{display:flex;align-items:center;gap:10px;background:#2c2614;border-radius:12px;padding:6px 12px;font-size:12px}
+.awake svg{color:var(--a)}.awake b{flex:1;font-weight:600}.awake b small{color:var(--d);font-weight:400;font-size:10.5px;margin-inline-start:6px}
+.seg{display:flex;gap:3px}.seg span{font-size:10.5px;padding:3px 9px;border-radius:99px;background:var(--k);white-space:nowrap}.seg .on{background:var(--a);color:#221a05;font-weight:600}
+.sc{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.sc div{background:var(--c);border-radius:10px;height:38px;display:flex;align-items:center;gap:7px;padding:0 10px;font-size:11.5px;min-width:0;box-sizing:border-box;white-space:nowrap}
+.sc .add{background:none;border:1px dashed #48484a;color:var(--d)}
+.closed{background:var(--n);color:var(--t);border-radius:0 0 14px 14px;height:32px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;box-sizing:border-box;font-size:12px}
+.closed .cam{width:185px;flex:none}
+.closed .s{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.closed .ok{color:var(--g)}
+.sub{font-size:11px;color:var(--muted-foreground);margin:10px 0 4px}
+.set{border:1px solid var(--border);border-radius:var(--radius);padding:4px 14px;max-width:500px;font-size:12.5px;background:var(--card);color:var(--card-foreground)}
+.f{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:8px 0;border-bottom:1px solid var(--border)}.f:last-child{border:0}
+.f small{display:block;color:var(--muted-foreground);font-size:11px;line-height:1.45}
+.pop{border:1px solid var(--border);border-radius:6px;padding:2px 9px;white-space:nowrap}
+.sw{width:28px;height:16px;border-radius:99px;background:var(--success);position:relative;flex:none}.sw:after{content:"";position:absolute;top:2px;inset-inline-end:2px;width:12px;height:12px;border-radius:50%;background:#fff}
+.sw.off{background:#8e8e93}.sw.off:after{inset-inline-end:14px}
+.sh{font-size:11px;font-weight:600;color:var(--muted-foreground);margin:14px 0 5px}
+</style></head><body>
+<div class="bar"><button id="ar">عربي</button><button id="en">English</button></div>
+<div id="root"></div>
+<script>
+const s=p=>`<svg viewBox="0 0 24 24">${p}</svg>`;
+const I={home:s('<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>'),shelf:s('<path d="M4 13l3-8h10l3 8v6H4zM4 13h5l1 2h4l1-2h5"/>'),moon:s('<path d="M19 14.5A8 8 0 019.5 5a8 8 0 109.500 9.500z"/>'),
+grid:s('<rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500"/>'),
+clip:s('<rect x="5" y="5" width="14" height="16" rx="2.500"/><path d="M9 5V3h6v2M9 11h6M9 15h4"/>'),gauge:s('<path d="M4 17a8.500 8.500 0 1116 0M12 15l4-5"/>'),bolt:s('<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>'),
+link:s('<path d="M10 14a4 4 0 006 0l3-3a4 4 0 00-6-6l-1 1M14 10a4 4 0 00-6 0l-3 3a4 4 0 006 6l1-1"/>'),text:s('<path d="M5 7h14M5 12h14M5 17h8"/>'),ok:s('<path d="M4 12l5 5L20 6"/>'),
+pause:s('<path d="M8 5v14M16 5v14"/>'),trash:s('<path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/>'),cup:s('<path d="M5 9h12v6a4 4 0 01-4 4H9a4 4 0 01-4-4zM17 10h1.500a2.500 2.500 0 010 5H17M9 3v3M13 3v3"/>'),
+app:s('<rect x="4" y="4" width="16" height="16" rx="4"/>'),plus:s('<path d="M12 5v14M5 12h14"/>')};
+const T={
+ar:{dir:'rtl',
+h:['1 · النسخ: أول مرة','2 · النسخ: السجل','3 · الجهاز','4 · الاختصارات ومنع النوم','5 · النوتش وهي مقفولة','6 · الإعدادات ← النسخ','7 · الإعدادات ← التنبيهات'],
+c:['مقفول لحد ما تشغّله بنفسك، ومكتوب قدامك بيعمل إيه.','ضغطة على أي عنصر تنسخه تاني. اللينك المتنضف عليه علامة، وتقدر ترجّع أصله. ولو الصفحة مش مفتوحة مفيش حاجة منها باينة.','بيقيس بس والصفحة دي مفتوحة. مقفولة = صفر استهلاك.','منع النوم بمدة بتخلص لوحدها، وتحته لحد 8 اختصارات من اختيارك.','تنبيه اللينك ثواني من غير صوت، وعلامة صغيرة طول ما منع النوم شغال.','','كل تنبيه بمفتاحه في مكان واحد.'],
+t1:'سجل النسخ',b1:['بيتحفظ في ذاكرة الماك بس، وبيتمسح لما تقفل سكينة','بيتخطى كلمات السر اللي برامجها بتعلّم عليها','بينضف اللينكات من التتبع، من غير إنترنت'],on:'شغّله',
+sm:'٦ عناصر · في الذاكرة بس',pause:'وقّف',clear:'امسح الكل',
+cl:[['link','https://www.youtube.com/watch?v=aqz-KE-bpKQ','Safari · دلوقتي','اتنضف'],['text','الاجتماع اتأجل ليوم الأحد الساعة ٤','الرسائل · ٣ د'],['img','صورة ١٢٨٠ × ٨٠٠','Preview · ١٠ د'],['text','brew install --cask sakina','Terminal · ٢٥ د'],['link','https://example.com/article?id=42','Mail · ١ س','اتنضف'],['text','شارع التحرير، الدقي، الجيزة','الخرائط · ٢ س']],
+mon:{cpu:'المعالج',cv:'١٨<small>٪</small>',ram:'الذاكرة',rv:'١١٫٢<small> من ٢٤ ج.ب</small>',rn:'الضغط: عادي',net:'الشبكة',nd:'↓ ٢٫٤ م.ب/ث',nu:'↑ ١٨٠ ك.ب/ث',bat:'البطارية',bv:'٨٠<small>٪</small>',bn:'٢١٤ دورة · موصّلة'},
+aw:'الماك صاحي',al:'فاضل ٤٢ دقيقة',seg:['٣٠ د','ساعة','ساعتين','لحد ما أقفله'],
+sc:[['bolt','ابدأ الشغل'],['bolt','صغّر الصورة'],['app','Xcode'],['app','Notes'],['link','GitHub'],['link','جدول الصلاة'],['bolt','وضع القراءة']],add:'أضف',
+k1:'اللينك اتنضف',k2:'٣ متتبعات',s1:'لينك اتنسخ وفيه تتبع',s2:'منع النوم شغال',
+st:[['سجل النسخ','',1],['تنضيف اللينكات','بيبدّل اللينك المنسوخ بنسخة من غير utm وfbclid وأمثالهم.',1],['يفتكر لمدة','','يوم'],['برامج متتسجلش','Passwords وKeychain Access و1Password وBitwarden، وأي برنامج تضيفه.','٤ برامج'],['تخطّي اللي شكله سر','أرقام الكروت والمفاتيح السرية. مفيش برنامج يقدر يعرف كل كلمة سر.',1]],
+wipe:'امسح السجل دلوقتي',
+al2:[['الأذان','لكل صلاة إعدادها في صفحة الصلاة.',1],['الشاحن','وصل أو اتفصل.',1],['البطارية قليلة','عند ٢٠٪ و١٠٪.',1],['البطارية اكتملت','',0],['AirDrop','لما ملف تبعته من الرف يوصل.',1],['اللينكات المتنضفة','',1],['منع النوم خلص','',1]]},
+en:{dir:'ltr',
+h:['1 · Clipboard: first time','2 · Clipboard: history','3 · System','4 · Shortcuts and keep awake','5 · Closed notch','6 · Settings → Clipboard','7 · Settings → Alerts'],
+c:['Off until you turn it on, and it says exactly what it does.','Click an item to copy it again. A cleaned link is marked, and its original can be restored. Nothing from it shows unless this page is open.','Measures only while this page is open. Closed means no cost.','Keep awake with a time that ends by itself, then up to 8 shortcuts you choose.','A silent link alert for a few seconds, and a small mark while the Mac is kept awake.','','One switch per alert, in one place.'],
+t1:'Clipboard history',b1:['Kept in this Mac’s memory only, gone when Sakina quits','Skips passwords that their apps mark as private','Removes tracking from links, with no internet use'],on:'Turn on',
+sm:'6 items · in memory only',pause:'Pause',clear:'Clear all',
+cl:[['link','https://www.youtube.com/watch?v=aqz-KE-bpKQ','Safari · now','cleaned'],['text','The meeting moved to Sunday at 4','Messages · 3 min'],['img','Image 1280 × 800','Preview · 10 min'],['text','brew install --cask sakina','Terminal · 25 min'],['link','https://example.com/article?id=42','Mail · 1 h','cleaned'],['text','Tahrir Street, Dokki, Giza','Maps · 2 h']],
+mon:{cpu:'CPU',cv:'18<small>%</small>',ram:'Memory',rv:'11.2<small> of 24 GB</small>',rn:'Pressure: normal',net:'Network',nd:'↓ 2.4 MB/s',nu:'↑ 180 KB/s',bat:'Battery',bv:'80<small>%</small>',bn:'214 cycles · plugged in'},
+aw:'Mac stays awake',al:'42 min left',seg:['30 min','1 h','2 h','Until I stop it'],
+sc:[['bolt','Start work'],['bolt','Shrink image'],['app','Xcode'],['app','Notes'],['link','GitHub'],['link','Prayer table'],['bolt','Reading mode']],add:'Add',
+k1:'Link cleaned',k2:'3 trackers',s1:'A copied link had tracking',s2:'Keep awake is on',
+st:[['Clipboard history','',1],['Clean links','Replaces the copied link with one without utm, fbclid and similar.',1],['Remember for','','1 day'],['Never record from','Passwords, Keychain Access, 1Password, Bitwarden, and any app you add.','4 apps'],['Skip what looks secret','Card numbers and secret keys. No app can recognise every password.',1]],
+wipe:'Clear history now',
+al2:[['Adhan','Each prayer has its own setting on the Prayer page.',1],['Charger','Connected or disconnected.',1],['Low battery','At 20% and 10%.',1],['Fully charged','',0],['AirDrop','When a file you send from the shelf is delivered.',1],['Cleaned links','',1],['Keep awake ended','',1]]}};
+const root=document.getElementById('root'),bs={ar:document.getElementById('ar'),en:document.getElementById('en')};
+const notch=(t,on,b)=>`<div class="notch" dir="${t.dir}"><div class="head"><div class="tabs"><span class="tab">${I.home}</span><span class="tab">${I.shelf}</span><span class="tab">${I.moon}</span><span class="tab on">${I.grid}</span></div></div><div class="main"><div class="rail">${['clip','gauge','bolt'].map((k,i)=>`<span class="${i==on?'on':''}">${I[k]}</span>`).join('')}</div><div class="page">${b}</div></div></div>`;
+const spark=p=>`<svg class="spark" viewBox="0 0 120 24" preserveAspectRatio="none"><polyline points="${p.map((y,i)=>`${i*120/(p.length-1)},${24-y}`).join(' ')}"/></svg>`;
+const rows=a=>`<div class="set">${a.map(r=>`<div class="f"><span>${r[0]}${r[1]?`<small>${r[1]}</small>`:''}</span>${typeof r[2]=='number'?`<span class="sw ${r[2]?'':'off'}"></span>`:`<span class="pop">${r[2]} ▾</span>`}</div>`).join('')}`;
+function draw(l){const t=T[l],m=t.mon,h=i=>`<h2>${t.h[i]}</h2>${t.c[i]?`<p class="cap">${t.c[i]}</p>`:''}`;
+const intro=`<div class="top"><span>${t.t1}</span></div><div class="intro"><ul>${t.b1.map(x=>`<li>${I.ok}<span>${x}</span></li>`).join('')}</ul><span class="btn go">${t.on}</span></div>`;
+const list=`<div class="top"><span>${t.t1}</span><small>${t.sm}</small><span class="btn">${I.pause}${t.pause}</span><span class="btn">${I.trash}${t.clear}</span></div><div class="clips">${t.cl.map((c,i)=>`<div class="clip ${i?'':'hov'}">${c[0]=='img'?'<span class="thumb"></span>':I[c[0]]}<div><b>${c[1]}</b><small>${c[2]}${c[3]?` · <i>✓ ${c[3]}</i>`:''}</small></div></div>`).join('')}</div>`;
+const sys=`<div class="tiles"><div class="tile"><span>${m.cpu}</span><strong>${m.cv}</strong>${spark([4,6,5,9,7,14,8,6,10,5,7,6])}</div><div class="tile"><span>${m.ram}</span><strong>${m.rv}</strong><div class="track"><i style="width:47%"></i></div><em>${m.rn}</em></div><div class="tile"><span>${m.net}</span><span class="two" style="color:var(--t)">${m.nd}</span><span class="two">${m.nu}</span>${spark([2,3,8,16,20,18,12,15,19,9,6,8])}</div><div class="tile"><span>${m.bat}</span><strong>${m.bv}</strong><div class="track"><i style="width:80%"></i></div><em>${m.bn}</em></div></div>`;
+const sc=`<div class="awake">${I.cup}<b>${t.aw}<small>${t.al}</small></b><div class="seg">${t.seg.map((x,i)=>`<span class="${i==1?'on':''}">${x}</span>`).join('')}</div></div><div class="sc">${t.sc.map(x=>`<div>${I[x[0]]}<span>${x[1]}</span></div>`).join('')}<div class="add">${I.plus}<span>${t.add}</span></div></div>`;
+root.innerHTML=`<div dir="${t.dir}">${h(0)}${notch(t,0,intro)}${h(1)}${notch(t,0,list)}${h(2)}${notch(t,1,sys)}${h(3)}${notch(t,2,sc)}${h(4)}
+<div class="sub">${t.s1}</div><div class="closed" style="width:430px;max-width:100%"><span class="s"><span class="ok">${I.link}</span>${t.k1}</span><span class="cam"></span><span class="s" style="color:var(--d)">${t.k2}</span></div>
+<div class="sub">${t.s2}</div><div class="closed" style="width:250px"><span class="s" style="color:var(--a)">${I.cup}</span></div>
+${h(5)}${rows(t.st)}<div class="f"><span style="color:var(--destructive)">${t.wipe}</span></div></div>${h(6)}${rows(t.al2)}</div></div>`;
+document.documentElement.lang=l;for(const k in bs)bs[k].setAttribute('aria-pressed',k==l)}
+bs.ar.onclick=()=>draw('ar');bs.en.onclick=()=>draw('en');draw(location.hash=='#en'?'en':'ar');
+</script></body></html>
