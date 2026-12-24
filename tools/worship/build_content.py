@@ -1182,6 +1182,8 @@ def main(arguments: list[str] | None = None) -> None:
         target = options.out / path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(text, encoding="utf-8", newline="\n")
+    for path in (options.out / ADHKAR_PATH, options.out / PAGES_PATH):
+        print(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}")
 
 
 if __name__ == "__main__":

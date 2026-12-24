@@ -87,12 +87,16 @@ public struct QuranPages: Sendable {
     }
 }
 
-private func bundledContent<Content: Decodable>(_ name: String) -> Content {
+func bundledJSON(_ name: String) throws -> Data {
     guard let url = Bundle.module.url(forResource: name, withExtension: "json") else {
         fatalError("\(name).json is missing from the SakinaKit bundle")
     }
+    return try Data(contentsOf: url)
+}
+
+private func bundledContent<Content: Decodable>(_ name: String) -> Content {
     do {
-        return try JSONDecoder().decode(Content.self, from: Data(contentsOf: url))
+        return try JSONDecoder().decode(Content.self, from: bundledJSON(name))
     } catch {
         fatalError("\(name).json cannot be read: \(error)")
     }

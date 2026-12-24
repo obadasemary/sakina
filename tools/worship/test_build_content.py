@@ -1,12 +1,16 @@
+import copy
 import hashlib
+import html
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
 import unicodedata
 import unittest
 from dataclasses import replace
+from itertools import zip_longest
 from pathlib import Path
 from unittest import mock
 
@@ -45,6 +49,15 @@ AFTER_PRAYER_8 = (
     "\r\n(بَعْدَ السَّلَامِ مِنْ صَلَاةِ الفَجْرِ)"
 )
 REFUGE = "أَعُوذُ بِاللَّهِ مِنَ الشَّيْطَانِ الرَّجِيمِ"
+
+STEP_ON_PAGE = re.compile(
+    r'<div class="step" id="(?P<id>[^"]+)"><div class="head"><strong>الخطوة (?P<place>\d+) من (?P<total>\d+)</strong>'
+    r'.*?<div class="dhikr">(?P<text>.*?)</div>'
+    r'<dl class="facts"><dt>العدد</dt><dd>(?P<count>\d+)</dd>'
+    r'<dt>المصدر</dt><dd>(?P<ar>.*?)<br><span class="ltr">(?P<en>.*?)</span></dd></dl>',
+    re.DOTALL,
+)
+PHRASE_ON_PAGE = re.compile(r'<span class="phrase">(.*?)</span>', re.DOTALL)
 
 
 def nfc(text):
@@ -126,6 +139,37 @@ def build_small(out):
             arguments.append(f"--{name}={path}")
         with mock.patch.multiple(bc, PINNED=pinned, **plan):
             bc.main(arguments)
+
+
+def shown(markup):
+    return html.unescape(re.sub(r"</?mark>", "", markup))
+
+
+def steps_on_page(page, set_id):
+    section = page.split(f'<h2 id="{set_id}">')[1].split("<h2 ")[0]
+    return [{key: shown(value) for key, value in step.groupdict().items()} for step in STEP_ON_PAGE.finditer(section)]
+
+
+def steps_in_app(steps):
+    return [
+        {
+            "id": step["id"], "place": str(place), "total": str(len(steps)), "text": step["text"],
+            "count": str(step["count"]), "ar": step["source"]["ar"], "en": step["source"]["en"],
+        }
+        for place, step in enumerate(steps, start=1)
+    ]
+
+
+def not_reviewed(content, page):
+    found = []
+    for set_id, steps in content["sets"].items():
+        pairs = zip_longest(steps_in_app(steps), steps_on_page(page, set_id), fillvalue={})
+        for place, (ours, reviewed) in enumerate(pairs, start=1):
+            found += [f"{set_id} {place} {key}" for key in {**ours, **reviewed} if ours.get(key) != reviewed.get(key)]
+    texts = {step["id"]: step["text"] for steps in content["sets"].values() for step in steps}
+    phrases = [texts.get(step_id) for step_id in content["reminders"]] + content["tasbeeh"]
+    pairs = zip_longest(phrases, map(shown, PHRASE_ON_PAGE.findall(page)))
+    return found + [f"phrase {place}" for place, (ours, reviewed) in enumerate(pairs, start=1) if ours != reviewed]
 
 
 def files_in(folder):
@@ -316,10 +360,12 @@ class SmallBuild(unittest.TestCase):
     def build(self, seed):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        subprocess.run(
+        run = subprocess.run(
             [sys.executable, "-c", "import sys, test_build_content as t; t.build_small(sys.argv[1])", folder.name],
             check=True, cwd=Path(__file__).parent, env={**os.environ, "PYTHONHASHSEED": seed},
+            capture_output=True, text=True,
         )
+        self.printed = run.stdout
         return files_in(Path(folder.name))
 
     def test_two_runs_give_identical_files(self):
@@ -329,6 +375,13 @@ class SmallBuild(unittest.TestCase):
             self.assertEqual(first, self.build(seed))
         sets = json.loads(first[bc.ADHKAR_PATH])["sets"]
         self.assertEqual({k: len(v) for k, v in sets.items()}, {"morning": 5, "evening": 5, "afterPrayer": 14})
+
+    def test_the_hashes_the_app_checks_are_printed(self):
+        files = self.build("1")
+        self.assertEqual(self.printed.splitlines(), [
+            f"{hashlib.sha256(files[path]).hexdigest()}  {name}"
+            for path, name in ((bc.ADHKAR_PATH, "adhkar.json"), (bc.PAGES_PATH, "quran-pages.json"))
+        ])
 
     def test_points_link_to_step_numbers_and_mark_their_words(self):
         page = self.build("1")[bc.REVIEW_PATH].decode()
@@ -407,6 +460,63 @@ class CommittedPage(unittest.TestCase):
         self.assertIn("آخر آيتين من سورة البقرة", self.part('id="p16"', "</article>"))
         self.assertIn("129", self.part('id="morning-10-hasbi"', "</article>"))
         self.assertIn("موارد", self.part('id="changes"', "<h3>"))
+
+
+class CommittedAdhkar(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.content = json.loads((REPO / bc.ADHKAR_PATH).read_text(encoding="utf-8"))
+        cls.page = (REPO / bc.REVIEW_PATH).read_text(encoding="utf-8")
+
+    def setUp(self):
+        self.changed = copy.deepcopy(self.content)
+        self.morning = self.changed["sets"]["morning"]
+        self.index = next(n for n, step in enumerate(self.morning) if step["id"] == "morning-9-afini")
+        self.step, self.next_step = self.morning[self.index:self.index + 2]
+
+    def assert_noticed(self, *keys):
+        places = [f"morning {self.index + 1 + offset} {key}" for offset, key in keys]
+        self.assertEqual(not_reviewed(self.changed, self.page), places)
+
+    def swap(self, values, key, old, new):
+        self.assertIn(old, values[key])
+        values[key] = values[key].replace(old, new, 1)
+
+    def test_every_text_count_and_source_is_on_the_review_page_in_order(self):
+        self.assertEqual(not_reviewed(self.content, self.page), [])
+
+    def test_a_changed_letter_is_noticed(self):
+        self.swap(self.step, "text", "بَدَنِي", "بَدَلِي")
+        self.assert_noticed((0, "text"))
+
+    def test_a_changed_vowel_is_noticed(self):
+        self.swap(self.step, "text", "بَدَنِي", "بَدْنِي")
+        self.assert_noticed((0, "text"))
+
+    def test_a_changed_count_is_noticed(self):
+        self.step["count"] += 1
+        self.assert_noticed((0, "count"))
+
+    def test_a_changed_source_digit_is_noticed(self):
+        self.swap(self.step["source"], "ar", "4/ 324", "4/ 325")
+        self.assert_noticed((0, "ar"))
+
+    def test_reviewed_counts_at_the_wrong_steps_are_noticed(self):
+        self.step["count"], self.next_step["count"] = self.next_step["count"], self.step["count"]
+        self.assert_noticed((0, "count"), (1, "count"))
+
+    def test_reviewed_steps_in_the_wrong_order_are_noticed(self):
+        self.morning[self.index:self.index + 2] = [self.next_step, self.step]
+        self.assertIn(f"morning {self.index + 1} text", not_reviewed(self.changed, self.page))
+
+    def test_a_missing_step_is_noticed(self):
+        count = len(self.morning)
+        self.morning.pop()
+        self.assertIn(f"morning {count} text", not_reviewed(self.changed, self.page))
+
+    def test_a_changed_tasbeeh_phrase_is_noticed(self):
+        self.changed["tasbeeh"][0] = "سبحن الله"
+        self.assertEqual(not_reviewed(self.changed, self.page), [f"phrase {len(self.changed['reminders']) + 1}"])
 
 
 @unittest.skipUnless(INPUTS, "set WORSHIP_INPUTS to the folder with asellam/, seen/ and tanzil/")
