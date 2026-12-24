@@ -1,6 +1,8 @@
 # Sakina phase 3: Quran radio, verses and lyrics
 
-Date: 2026-12-24. Status: waiting for the user's approval.
+Date: 2026-12-24. Status: approved by the user on 2026-12-24. Four points were
+made exact while planning: repeated verses, the timing release, bare surah names in
+song titles, and the closed notch on 4a.
 Parent design: `2026-12-22-sakina-design.md`. Mockup: `../mockups/2026-12-24-phase3-quran-radio.html`.
 
 ## Intent and why
@@ -137,11 +139,14 @@ upstream's existing key, moved here from Media), default reciter, credits.
 - **Audio and times:** mp3quran.net v4, Hafs recitations with all 114 surahs, in
   the reciter's own `code`. Only verse numbers and times are used, never its text.
   Verse 0 is the basmalah, -1 the isti'adha.
-- **Bundled:** a tool in `tools/` fetches the times and lengths once and writes a
-  file into the app. What the user reviewed is what ships, and matching a Spotify
-  track sends nothing to mp3quran.net. Only the audio is streamed.
-- **Checks before showing anything:** every verse of the surah is there once, in
-  order, with times that rise and fit the recording. The tool checks this, and the
+- **Bundled:** a tool in `tools/` takes the times and lengths from mp3quran.net's
+  fixed timing release `2026.12.97` and writes them into the app. What the user
+  reviewed is what ships, and matching a Spotify track sends nothing to
+  mp3quran.net. Only the audio is streamed.
+- **Checks before showing anything:** every verse of the surah is there, in
+  order, with times that rise and fit the recording. The same verse may come again
+  right after itself, because reciters repeat verses. Any other jump fails the
+  surah. The tool checks this, and the
   app compares the length of the audio it opened with the file, within 1 second.
   If either fails, the surah plays without verses.
 - The page says that times are automatic and can be wrong, as the source asks.
@@ -149,8 +154,9 @@ upstream's existing key, moved here from Media), default reciter, credits.
 
 ## What plays in Spotify and Music
 
-1. **Is it a recitation?** The title names a surah, the artist is a known
-   reciter, or either says Quran, in Arabic or Latin letters.
+1. **Is it a recitation?** The title or album says surah or Quran, or the artist
+   is a known reciter, in Arabic or Latin letters. A bare surah name is not enough:
+   Maryam and al-Qamar are song titles too. Rule 3's comparison covers the rest.
 2. **If yes:** show verses only when reciter and surah are known and the length is
    within 1 second of that reciter's recording. Otherwise show nothing. LRCLIB and
    Music's own lyrics are not used.
@@ -192,14 +198,18 @@ they stay off until the user turns them on.
 - **Helper process:** `mediaremote-adapter.pl` must end when Sakina quits, and
   within seconds after a crash or force quit.
 
-## What radio needs from the phase 4 arbiter
+## The closed notch, on the phase 4a arbiter
 
-- *Priority:* the "now playing / radio" level, below the adhan and task start.
-- *Content:* artwork, title, bars. One entry for music and radio, never two.
-- *Duration:* while playing, then upstream's idle delay after a pause.
-- Verses do not appear in the closed notch.
+This phase starts after 4a (`2026-12-24-sakina-notch-slot-design.md`) is merged.
 
-Until then it uses the existing music slot.
+- Radio and surahs reach the closed notch through `MusicManager`, so 4a's own music
+  request shows them: `nowPlaying`, wings, `wait`, inactive when paused. Radio posts
+  no second request. That is what "one entry for music and radio" means.
+- The shared wings with a running timer, the lock screen list and the hidden
+  notch then work for radio with no extra work.
+- A station that is connecting counts as active.
+- No verse in the closed notch, so the row is not used.
+- The arbiter handles no sound. The adhan pauses radio through `MusicManager`.
 
 ## Done when
 
