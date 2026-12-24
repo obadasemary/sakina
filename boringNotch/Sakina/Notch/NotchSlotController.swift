@@ -157,9 +157,8 @@ final class NotchSlotController {
         }
         if requestsChange || posted != before {
             withAnimation(.smooth) {
-                withMutation(keyPath: \.slot) {
-                    slot = next
-                }
+                slot = next
+                withMutation(keyPath: \.slot) {}
             }
         } else {
             slot = next

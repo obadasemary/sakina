@@ -87,6 +87,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     @MainActor
     func screenLockChanged(isLocked: Bool) {
+        if isLocked {
+            ([vm] + viewModels.values).forEach(NotchSlotController.shared.detach)
+        }
         for viewModel in [vm] + viewModels.values {
             viewModel.close(force: true)
             viewModel.isCameraExpanded = false
@@ -350,6 +353,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             }
         }
+
+        NotchActivities.start()
 
         if !Defaults[.showOnAllDisplays], !ScreenLock.shared.isLocked {
             let viewModel = self.vm

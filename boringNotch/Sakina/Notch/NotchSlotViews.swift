@@ -18,8 +18,8 @@ struct NotchSlotWings: View {
                 case .sides(let width, let gap, let leading, let trailing):
                     let timer = timerSide(of: layout.sharedTimer)
                     NotchSides(
-                        width: larger(width, timer?.width),
-                        fitsContent: width == nil || (timer != nil && timer?.width == nil),
+                        leadingWidth: width,
+                        trailingWidth: timer == nil ? width : timer?.width,
                         gap: gap
                     ) {
                         ZStack(alignment: .leading) {
@@ -57,10 +57,6 @@ struct NotchSlotWings: View {
 
     private func wings(of id: NotchActivityID) -> NotchWings? {
         NotchSlotController.shared.content(id)?.wings(in: context)
-    }
-
-    private func larger(_ first: CGFloat?, _ second: CGFloat?) -> CGFloat? {
-        [first, second].compactMap { $0 }.max()
     }
 }
 
@@ -107,8 +103,8 @@ struct NotchSlotHeader: View {
 }
 
 private struct NotchSides: Layout {
-    let width: CGFloat?
-    let fitsContent: Bool
+    let leadingWidth: CGFloat?
+    let trailingWidth: CGFloat?
     let gap: CGFloat
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
@@ -127,8 +123,9 @@ private struct NotchSides: Layout {
     }
 
     private func side(of subviews: Subviews, height: CGFloat?) -> CGFloat {
-        guard fitsContent else { return width ?? 0 }
         let proposal = ProposedViewSize(width: nil, height: height)
-        return subviews.map { $0.sizeThatFits(proposal).width }.reduce(width ?? 0, max)
+        return zip([leadingWidth, trailingWidth], subviews)
+            .map { width, subview in width ?? subview.sizeThatFits(proposal).width }
+            .max() ?? 0
     }
 }
