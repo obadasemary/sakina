@@ -41,14 +41,44 @@ final class TasbeehDayTests {
         #expect(shown(.hundred).count == 40)
     }
 
-    @Test func eachCountReadsWhatIsStored() {
-        let other = { self.store.changeTasbeeh(on: self.today, target: .thirtyThree) { $0.tap() } }
+    @Test func eachCountAddsToWhatIsStored() {
         tap(1)
-        other()
+        var stored = store.summary(of: today).tasbeeh
+        for _ in 0..<5 { stored.tap() }
+        store.setTasbeeh(stored, on: today)
         tap(1)
-        other()
-        #expect(shown().count == 4)
-        #expect(shown().total == 4)
+        #expect(shown().count == 7)
+        #expect(shown().total == 7)
+        stored.reset()
+        store.setTasbeeh(stored, on: today)
+        tap(1)
+        #expect(shown().count == 1)
+        #expect(shown().total == 7)
+    }
+
+    @Test(arguments: [TasbeehTarget.hundred, .none])
+    func aCountUnderAnotherTargetReadsZeroAndKeepsTheTotal(target: TasbeehTarget) {
+        tap(20)
+        #expect(shown(target).count == 0)
+        #expect(shown(target).total == 20)
+        #expect(shown(target).target == target)
+        #expect(shown().count == 20)
+        tap(1, target: target)
+        #expect(shown(target).count == 1)
+        #expect(shown(target).total == 21)
+        #expect(shown().count == 0)
+    }
+
+    @Test func choosingATargetAndGoingBackLeavesTheRingEmpty() {
+        let first = TasbeehChoice(savedPhrase: AdhkarLibrary.tasbeehPhrases[0], target: .thirtyThree)
+        let second = TasbeehChoice(savedPhrase: AdhkarLibrary.tasbeehPhrases[0], target: .hundred)
+        tap(20)
+        #expect(store.chooseTasbeeh(second, over: first, on: today))
+        #expect(shown(.hundred).count == 0)
+        #expect(shown().count == 0)
+        #expect(store.chooseTasbeeh(first, over: second, on: today))
+        #expect(shown().count == 0)
+        #expect(shown().total == 20)
     }
 
     @Test func theSavedTargetDecidesWhereTheRingStartsAgain() {

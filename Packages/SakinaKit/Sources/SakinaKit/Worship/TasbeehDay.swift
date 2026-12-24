@@ -12,16 +12,18 @@ public struct TasbeehChoice: Equatable, Sendable {
 extension WorshipStore {
     public func tasbeeh(on day: WorshipDay, target: TasbeehTarget) -> Tasbeeh {
         var tasbeeh = summary(of: day).tasbeeh
-        tasbeeh.target = target
+        if tasbeeh.target != target {
+            tasbeeh.reset()
+            tasbeeh.target = target
+        }
         return tasbeeh
     }
 
     public func changeTasbeeh(on day: WorshipDay, target: TasbeehTarget, _ change: (inout Tasbeeh) -> Void) {
-        let before = tasbeeh(on: day, target: target)
-        var after = before
-        change(&after)
-        guard after != before else { return }
-        setTasbeeh(after, on: day)
+        var tasbeeh = tasbeeh(on: day, target: target)
+        change(&tasbeeh)
+        guard tasbeeh != summary(of: day).tasbeeh else { return }
+        setTasbeeh(tasbeeh, on: day)
     }
 
     public func chooseTasbeeh(_ new: TasbeehChoice, over old: TasbeehChoice, on day: WorshipDay) -> Bool {
