@@ -93,6 +93,9 @@ artwork on one side, remaining time on the other, in place of the sound bars.
 Without this, a Pomodoro is invisible to anyone who works with music on. A paused
 timer does not share, and nothing else does.
 
+Both the player and the timer must return `NotchWings.sides`. Content that returns
+`.whole` has no side to give away, so nothing is shared.
+
 ## What a request says
 
 ```swift
@@ -120,8 +123,8 @@ public struct NotchRequest: Equatable, Sendable {
   activities use `wait(until: nil)`.
 - **`skip`.** Drop the request if it cannot show now, and drop it when covered.
 - **`visibility`.** `unlessNotchHidden` follows the "hide in full screen" setting,
-  as music does. `neverInFullScreen` ignores that setting, as the dhikr reminder
-  does.
+  as music does. `neverInFullScreen` stays out of full screen whatever that setting
+  says. It also needs a notch that is not hidden, as the dhikr line does today.
 - **`blocksHoverOpen`** is for content with something to click or drag. The adhan,
   the HUD and the song title keep blocking hover as today, and task alerts join
   them. A click still opens the notch.
@@ -138,7 +141,9 @@ Since phase 7's lock screen fix, the full notch does not exist while the Mac is
 locked. In 4a a locked Mac therefore has no screen at all: requests that can wait are
 kept until it is unlocked, and the others end. Phase 7 adds its own window as a locked
 screen, with the list from its switches. That window reads only the winner's `id` and
-draws its own picture; it never uses the views below.
+draws its own picture; it never uses the views below. Phase 7 must also add its own
+way to give the controller that locked screen with its list: today `attach` takes only
+a view model.
 
 ## Interface
 
@@ -164,9 +169,10 @@ public struct NotchSlotLayout: Equatable, Sendable {
     public let wings, sharedTimer, row, header: NotchActivityID?
     public let blocksHoverOpen: Bool
 }
+public enum NotchEndReason: Sendable { case expired, skipped, waitedTooLong }
 public enum NotchEvent: Equatable, Sendable {
     case shown(NotchActivityID)
-    case ended(NotchActivityID, EndReason)    // expired, skipped, waitedTooLong
+    case ended(NotchActivityID, NotchEndReason)
 }
 
 // App: the only type other phases call
@@ -175,26 +181,48 @@ public enum NotchEvent: Equatable, Sendable {
     func register(_ content: any NotchActivityContent)   // once, at launch
     func post(_ request: NotchRequest)
     func withdraw(_ id: NotchActivityID)
+    func attach(_ vm: BoringViewModel)                   // the app: a notch window exists
+    func detach(_ vm: BoringViewModel)                   // the app: it is gone
+    func changeScreens(_ change: () -> Void)             // many of both, as one change
+    func layout(for vm: BoringViewModel) -> NotchSlotLayout
     func layout(on screen: NotchScreen) -> NotchSlotLayout
 }
 @MainActor protocol NotchActivityContent {
     var id: NotchActivityID { get }
-    func wings(in context: NotchContext) -> NotchWings?  // two equal sides and a gap
+    func wings(in context: NotchContext) -> NotchWings?
     func row(in context: NotchContext) -> AnyView?
     func header(in context: NotchContext) -> AnyView?
     func shown()                                         // play a sound, start a notice
-    func ended(_ reason: EndReason)
+    func ended(_ reason: NotchEndReason)
+}
+enum NotchWings {
+    case sides(width: CGFloat?, gap: CGFloat, leading: AnyView, trailing: AnyView)
+    case whole(AnyView)
 }
 ```
 
-`NotchWings` has one width for both sides, so the content stays centered on the
-camera, and a gap that a source may set for screens without a camera, as the adhan
-does. `NotchContext` carries the view model, the album art namespace shared with
-Home, the gesture progress and the hover state.
+`NotchWings.sides` has one width for both sides, so the content stays centered on the
+camera. Without a width, both are as wide as the wider one. A source may set its own
+gap for screens without a camera, as the adhan does. `NotchWings.whole` is one view
+that draws everything itself, as the inline HUD and the face do. `NotchContext`
+carries the view model, the album art namespace shared with Home, the gesture progress
+and the hover state.
 
 The list of requests is shared by all screens. Each screen computes its own layout,
 because one may be in full screen or open while another is not. The controller
 keeps one timer for the next change, and none when nothing is due.
+
+When the displays change, the app closes its windows and creates new ones inside
+`changeScreens`. The slot sees only the result, so what is showing stays and its time
+runs on. A lock and the app's end detach directly, and leave no screen at once.
+
+Two rules for sources:
+
+- Each `id` has one registered content. Register it before posting: a request without
+  content still wins its place and draws an empty notch.
+- An alert whose time must not start again after the notch was opened and closed needs
+  a header view. Without one, the open notch covers it. This applies to 4b's task
+  alerts.
 
 ## Who owns what
 
@@ -232,8 +260,10 @@ and moving titles stand still. Later phases read the same helper.
   not), adhan, music, title line, face, hidden, full screen and open through a copy
   of today's chain and through the arbiter, and both choose the same content.
 - The off-screen harness renders each state before and after, and the visible width
-  matches.
-- The intended differences are listed in the test, each with a reason:
+  matches, except where a difference below says otherwise.
+- The intended differences are listed here, each with a reason. The test covers those
+  about content and hover. The equal sides and the strip's width are checked by
+  pictures, not by the test:
   - With power notices off, plugging in hides the music for three seconds today. It
     will stay.
   - The song title line is hidden under a power notice.
