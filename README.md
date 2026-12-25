@@ -58,7 +58,7 @@ The Prayer tab has a Quran page with two parts, Radio and Surahs. Nothing starts
 ### What leaves your Mac
 
 - When you play a station or a surah, your Mac connects to the server that streams it, as it does when you open a website.
-- When lyrics are on, the title, artist, album and length of the song that is playing go to [LRCLIB](https://lrclib.net), with the version of Sakina. A track recognised as a recitation is not sent.
+- When lyrics are on, the title, artist, album and length of the song that is playing go to [LRCLIB](https://lrclib.net), with the version of Sakina. With Now Playing as the music source, this covers anything that plays, even a video in a browser. A track recognised as a recitation is not sent.
 - Recitations are recognised on your Mac, and nothing is sent for it.
 
 ### Sources

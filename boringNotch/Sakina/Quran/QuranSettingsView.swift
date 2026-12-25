@@ -16,7 +16,7 @@ struct QuranSettingsView: View {
                 }
                 Toggle(isOn: $showsLyrics) {
                     Text("Song lyrics")
-                    Text("Sends title, artist, album and length to LRCLIB")
+                    Text("Sends title, artist, album and length to LRCLIB. With Now Playing, this covers anything that plays, even a browser video")
                 }
                 Picker("Default reciter", selection: reciter) {
                     ForEach(Recitations.reciters) { reciter in

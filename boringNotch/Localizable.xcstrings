@@ -24559,18 +24559,18 @@
         }
       }
     },
-    "Sends title, artist, album and length to LRCLIB" : {
+    "Sends title, artist, album and length to LRCLIB. With Now Playing, this covers anything that plays, even a browser video" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "بيبعت الاسم والفنان والألبوم والمدة لـ LRCLIB"
+            "value" : "بيبعت الاسم والفنان والألبوم والمدة لـ LRCLIB. مع Now Playing، ده بيشمل أي حاجة شغالة، حتى فيديو في المتصفح"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sends title, artist, album and length to LRCLIB"
+            "value" : "Sends title, artist, album and length to LRCLIB. With Now Playing, this covers anything that plays, even a browser video"
           }
         }
       }
