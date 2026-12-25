@@ -27,6 +27,26 @@ struct SystemSampleTests {
         #expect(SystemMath.rate(from: ["en0": 500, "en1": 100], to: ["en0": 200, "en1": 300], seconds: 2) == 100)
     }
 
+    @Test func aCounterThatWrappedAt32BitsStillCounts() {
+        let wrap: UInt64 = 1 << 32
+        #expect(SystemMath.rate(from: ["en0": wrap - 1_024], to: ["en0": 3_072], seconds: 2) == 2_048)
+    }
+
+    @Test func aCounterThatWasResetIsZero() {
+        #expect(SystemMath.rate(from: ["en0": 1_000_000], to: ["en0": 0], seconds: 2) == 0)
+        let past32Bits: UInt64 = 1 << 33
+        #expect(SystemMath.rate(from: ["en0": past32Bits], to: ["en0": 1_024], seconds: 2) == 0)
+        #expect(SystemMath.rate(from: ["en0": .max], to: ["en0": 1_024], seconds: 2) == 0)
+        #expect(SystemMath.rate(from: ["en0": .max], to: ["en0": UInt64.max - 1], seconds: 2) == 0)
+    }
+
+    @Test func aWrapCountsOnlyBelowHalfTheRange() {
+        let top = UInt64(UInt32.max)
+        let half: UInt64 = 1 << 31
+        #expect(SystemMath.rate(from: ["en0": top], to: ["en0": half - 2], seconds: 1) == Double(half - 1))
+        #expect(SystemMath.rate(from: ["en0": top], to: ["en0": half - 1], seconds: 1) == 0)
+    }
+
     @Test func anInterfaceThatJustAppearedAddsNothing() {
         #expect(SystemMath.rate(from: ["en0": 100], to: ["en0": 300, "en5": 9_000], seconds: 2) == 100)
         #expect(SystemMath.rate(from: ["en0": 100, "en5": 9_000], to: ["en0": 300], seconds: 2) == 100)

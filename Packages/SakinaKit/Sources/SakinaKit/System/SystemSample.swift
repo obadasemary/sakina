@@ -67,9 +67,16 @@ public enum SystemMath {
     public static func rate(from old: [String: UInt64], to new: [String: UInt64], seconds: Double) -> Double {
         guard seconds > 0 else { return 0 }
         let bytes = new.reduce(0.0) { sum, interface in
-            guard let before = old[interface.key], interface.value > before else { return sum }
-            return sum + Double(interface.value - before)
+            guard let before = old[interface.key] else { return sum }
+            return sum + Double(step(from: before, to: interface.value))
         }
         return bytes / seconds
+    }
+
+    private static func step(from old: UInt64, to new: UInt64) -> UInt64 {
+        if new >= old { return new - old }
+        guard old <= UInt64(UInt32.max) else { return 0 }
+        let wrapped = new + (1 << 32) - old
+        return wrapped < 1 << 31 ? wrapped : 0
     }
 }
