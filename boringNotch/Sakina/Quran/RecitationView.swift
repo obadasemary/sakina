@@ -75,8 +75,10 @@ struct RecitationView: View {
                 control("backward.end.fill", label: "Previous verse", action: player.previousTrack)
                     .disabled(!player.canGoBack)
                 playButton
-                control("forward.end.fill", label: "Next verse", action: player.nextTrack)
-                    .disabled(!player.canGoForward)
+                PlaceFollower(player: player, jump: jump) {
+                    control("forward.end.fill", label: "Next verse", action: player.nextTrack)
+                        .disabled(!player.canGoForward)
+                }
             }
             .environment(\.layoutDirection, .leftToRight)
             if player.phase == .failed {

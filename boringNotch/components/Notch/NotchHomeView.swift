@@ -15,18 +15,18 @@ import SwiftUI
 struct MusicPlayerView: View {
     @EnvironmentObject var vm: BoringViewModel
     let albumArtNamespace: Namespace.ID
-    @State private var lineChanges = 0
 
     var body: some View {
         HStack {
             AlbumArtView(vm: vm, albumArtNamespace: albumArtNamespace).padding(.all, 5)
-            MusicControlsView(lineChanges: lineChanges).drawingGroup().compositingGroup()
+            MusicControlsView().drawingGroup().compositingGroup()
                 .overlayPreferenceValue(TrackTextFrame.self) { anchor in
                     if let anchor {
-                        TrackTextOverlay(anchor: anchor) { lineChanges += 1 }
+                        TrackTextOverlay(anchor: anchor)
                     }
                 }
         }
+        .onAppear { TrackText.shared.notchOpened() }
     }
 }
 
@@ -129,7 +129,6 @@ struct MusicControlsView: View {
     @State private var lastDragged: Date = .distantPast
     @Default(.musicControlSlots) private var slotConfig
     @Default(.musicControlSlotLimit) private var slotLimit
-    let lineChanges: Int
     private let trackText = TrackText.shared
 
     var body: some View {
@@ -280,10 +279,12 @@ struct MusicControlsView: View {
                 MusicManager.shared.togglePlay()
             }
         case .next:
-            HoverButton(icon: "forward.fill", scale: .medium) {
-                MusicManager.shared.nextTrack()
+            PlaceFollower(player: quranPlayer, jump: musicManager.positionJump) {
+                HoverButton(icon: "forward.fill", scale: .medium) {
+                    MusicManager.shared.nextTrack()
+                }
+                .dimmed(quranPlayer?.canGoForward == false)
             }
-            .dimmed(quranPlayer?.canGoForward == false)
         case .repeatMode:
             HoverButton(icon: repeatIcon, iconColor: repeatIconColor, scale: .medium) {
                 MusicManager.shared.toggleRepeat()
@@ -566,6 +567,9 @@ struct MusicSliderView: View {
     }
 
     func timeString(from seconds: Double) -> String {
+        if MusicManager.shared.quranPlayer != nil {
+            return WorshipServices.shared.timeText.playbackTime(seconds)
+        }
         let totalMinutes = Int(seconds) / 60
         let remainingSeconds = Int(seconds) % 60
         let hours = totalMinutes / 60

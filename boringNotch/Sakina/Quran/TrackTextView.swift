@@ -13,12 +13,11 @@ struct TrackTextOverlay: View {
     @Environment(\.layoutDirection) private var layoutDirection
 
     let anchor: Anchor<CGRect>
-    let onLineChange: () -> Void
 
     var body: some View {
         GeometryReader { proxy in
             let frame = proxy[anchor]
-            TrackTextView(width: frame.width, onLineChange: onLineChange)
+            TrackTextView(width: frame.width)
                 .environment(\.layoutDirection, layoutDirection)
                 .frame(width: frame.width, height: frame.height)
                 .offset(x: frame.minX, y: frame.minY)
@@ -44,7 +43,6 @@ private struct TrackTextView: View {
     }
 
     let width: CGFloat
-    let onLineChange: () -> Void
 
     @EnvironmentObject private var vm: BoringViewModel
     @ObservedObject private var music = MusicManager.shared
@@ -65,8 +63,8 @@ private struct TrackTextView: View {
         case .verses(let timeline, let surah):
             VerseView(
                 timeline: timeline, surah: surah, size: 15, color: .prayerGold, alignment: .leading,
-                showsSurahName: false, place: playback.place, isPlaying: playback.isRunning, rate: playback.rate,
-                jump: playback.jump, onLineChange: { _ in onLineChange() },
+                showsSurahName: false, scrollsByLine: true, place: playback.place, isPlaying: playback.isRunning,
+                rate: playback.rate, jump: playback.jump,
                 onScrollAreaHover: { vm.isHoveringCalendar = $0 }
             )
         case .lyrics(.synced(let lyrics)):

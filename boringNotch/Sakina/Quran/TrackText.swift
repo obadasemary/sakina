@@ -50,6 +50,8 @@ final class TrackText {
     @ObservationIgnored private var step = Step.waiting(until: .distantPast)
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var settings: Task<Void, Never>?
+    @ObservationIgnored private var isPlaying = false
+    @ObservationIgnored private var hasFailed = false
     @ObservationIgnored private var pausedUntil = Date.distantPast
     @ObservationIgnored private var answers: [TrackInfo: LRCLIB.Answer] = [:]
     @ObservationIgnored private var answered: [TrackInfo] = []
@@ -86,8 +88,17 @@ final class TrackText {
             forget()
             playing = new
         }
+        self.isPlaying = isPlaying
+        startIfDue(settles: true)
+    }
+
+    func notchOpened() {
+        startIfDue(settles: false)
+    }
+
+    private func startIfDue(settles: Bool) {
         guard isPlaying, case .waiting(let date) = step, date <= .now else { return }
-        start(settles: true)
+        start(settles: settles)
     }
 
     private func settingsChanged() {
@@ -104,6 +115,7 @@ final class TrackText {
     private func forget() {
         task?.cancel()
         step = .waiting(until: .distantPast)
+        hasFailed = false
         if found != .none { found = .none }
     }
 
@@ -147,6 +159,7 @@ final class TrackText {
     }
 
     private func readLyrics(of playing: Playing) async {
+        guard LRCLIB.canAsk(for: playing.track) else { return }
         do {
             let answer = try await answer(for: playing.track)
             guard !Task.isCancelled else { return }
@@ -161,13 +174,16 @@ final class TrackText {
         } catch {
             guard !Task.isCancelled else { return }
             found = .none
+            if !(error is TooEarly) {
+                guard !hasFailed else { return }
+                hasFailed = true
+            }
             step = .waiting(until: pausedUntil > .now ? pausedUntil : .now + Self.waitAfterFailure)
         }
     }
 
     private func answer(for track: TrackInfo) async throws -> LRCLIB.Answer {
         if let known = answers[track] { return known }
-        guard LRCLIB.canAsk(for: track) else { return .nothing }
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         guard pausedUntil <= .now else { throw TooEarly() }
         found = .loading

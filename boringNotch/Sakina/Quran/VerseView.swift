@@ -9,6 +9,7 @@ struct VerseView: View {
     private let color: Color
     private let alignment: TextAlignment
     private let showsSurahName: Bool
+    private let scrollsByLine: Bool
     private let place: (Date) -> TimeInterval
     private let isPlaying: Bool
     private let rate: Double
@@ -18,8 +19,8 @@ struct VerseView: View {
 
     init(
         timeline: VerseTimeline, surah: Int, size: CGFloat, color: Color = .white, alignment: TextAlignment = .center,
-        showsSurahName: Bool = true, place: @escaping (Date) -> TimeInterval, isPlaying: Bool,
-        rate: Double = 1, jump: Int, onLineChange: @escaping (VerseTimeline.Line) -> Void = { _ in },
+        showsSurahName: Bool = true, scrollsByLine: Bool = false, place: @escaping (Date) -> TimeInterval,
+        isPlaying: Bool, rate: Double = 1, jump: Int, onLineChange: @escaping (VerseTimeline.Line) -> Void = { _ in },
         onScrollAreaHover: @escaping (Bool) -> Void = { _ in }
     ) {
         self.timeline = timeline
@@ -28,6 +29,7 @@ struct VerseView: View {
         self.color = color
         self.alignment = alignment
         self.showsSurahName = showsSurahName
+        self.scrollsByLine = scrollsByLine
         self.place = place
         self.isPlaying = isPlaying
         self.rate = rate
@@ -45,8 +47,8 @@ struct VerseView: View {
             ZStack {
                 if let text = timeline.text(of: line, surah: surah, in: .bundled) {
                     VerseText(
-                        text: text, size: size, color: color, alignment: alignment, timeline: timeline, place: place,
-                        isPlaying: isPlaying, rate: rate, jump: jump,
+                        text: text, size: size, color: color, alignment: alignment, scrollsByLine: scrollsByLine,
+                        timeline: timeline, place: place, isPlaying: isPlaying, rate: rate, jump: jump,
                         takeStart: timeline.time(ofProgress: 0, at: now), onScrollAreaHover: onScrollAreaHover
                     )
                     .id(text)
@@ -88,6 +90,7 @@ private struct VerseText: View {
     let size: CGFloat
     let color: Color
     let alignment: TextAlignment
+    let scrollsByLine: Bool
     let timeline: VerseTimeline
     let place: (Date) -> TimeInterval
     let isPlaying: Bool
@@ -111,7 +114,7 @@ private struct VerseText: View {
                             .padding(.vertical, lineSpacing / 2)
                     }
                     ScrollArea(
-                        scrollsByDragging: true, fadesTop: true, fadesBottom: false,
+                        scrollsByDragging: true, fadesTop: !scrollsByLine, fadesBottom: false,
                         onOverflowChange: { isScrollable = $0 }
                     ) {
                         verse(size: scrollingSize, lineSpacing: Self.scrollingLineSpacing)
@@ -147,12 +150,11 @@ private struct VerseText: View {
     private func follow() async {
         guard isScrollable else { return }
         let font = NSFont.dhikr(size: scrollingSize)
-        let line = font.ascender - font.descender + font.leading + Self.scrollingLineSpacing
+        let line = NSLayoutManager().defaultLineHeight(for: font) + Self.scrollingLineSpacing
         while !Task.isCancelled {
             let now = place(.now)
-            guard let next = scroller.follow(timeline.progress(at: now), by: NotchMotion.isReduced ? line : nil),
-                  isPlaying
-            else { return }
+            let step = scrollsByLine || NotchMotion.isReduced ? line : nil
+            guard let next = scroller.follow(timeline.progress(at: now), by: step), isPlaying else { return }
             let wait = (timeline.time(ofProgress: next, at: now) - now) / rate
             try? await Task.sleep(for: .seconds(max(wait, 1 / 60)))
         }
