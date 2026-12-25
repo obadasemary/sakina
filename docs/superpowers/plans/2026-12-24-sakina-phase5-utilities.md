@@ -292,7 +292,7 @@ func ordinaryTextIsNotSecret(text: String)
 
   `canReplaceLink` is true when there is one item, every name is in `allowedLinkTypes`, the text is a whole link, `public.url` is absent or the same link, and `public.html` is absent or its visible text is the link or its title. Text is compared trimmed. A name outside the list gives `false` without a read.
 
-  `SecretDetector`: 13 to 19 digits with optional spaces or dashes, whole text, Luhn; any `-----BEGIN … PRIVATE KEY-----`; one token without spaces, 20 characters or longer, starting with `sk-`, `sk_live_`, `rk_live_`, `ghp_`, `gho_`, `github_pat_`, `glpat-`, `xoxb-`, `xoxp-`, `AKIA`, `AIza` or `npm_`. Test values are joined from two pieces, so that GitHub's own scanner does not flag the repository. `HTMLText` strips tags and entities by hand: `NSAttributedString(html:)` can load remote content. `visibleText` drops `script`, `style`, `head` and comments, decodes the common named and the numeric entities, and collapses white space.
+  `SecretDetector`: 13 to 19 digits in any script with optional white space or dashes, whole text, Luhn; any `-----BEGIN … PRIVATE KEY-----` or `… PRIVATE KEY BLOCK-----`; a first word of 20 characters or longer that starts with `sk-`, `sk_live_`, `rk_live_`, `ghp_`, `gho_`, `github_pat_`, `glpat-`, `xoxb-`, `xoxp-`, `AKIA`, `AIza` or `npm_`. Test values are joined from two pieces, so that GitHub's own scanner does not flag the repository. `HTMLText` strips tags and entities by hand: `NSAttributedString(html:)` can load remote content. `visibleText` drops `script`, `style`, `head` and comments, decodes the common named and the numeric entities, and collapses white space.
 - [ ] **Step 4: Run (PASS). Step 5: Commit** "Decide what the clipboard may record".
 
 ### Task 4: History and recorder
@@ -477,7 +477,7 @@ public struct SystemReader: Sendable { func cpu() -> CPUTicks?; func memory() ->
 @Test func rateUsesTheRealTimeBetweenSamples()             // 6 MB over 3 s == 2 MB/s
 @Test func theRealReadingsAreSane()                        // used <= total, total == physicalMemory, names start with "en"
 ```
-- [ ] **Step 2: Run (FAIL), implement, run (PASS).** CPU per core from `host_processor_info`, summed, with its buffer freed each time. Memory used = internal − purgeable + wired + compressed pages, pressure from `kern.memorystatus_vm_pressure_level`. Network from `NET_RT_IFLIST2`, whose counters are 64-bit, for `en*` only. Battery from the power sources, cycles from `AppleSmartBattery`; no battery gives `nil`.
+- [ ] **Step 2: Run (FAIL), implement, run (PASS).** CPU per core from `host_processor_info`, summed, with its buffer freed each time. Memory used = internal − purgeable + wired + compressed pages, pressure from `kern.memorystatus_vm_pressure_level`. Network from `NET_RT_IFLIST2`, for `en*` only. On macOS 26.7.3 its counters arrive cut to 32 bits, so an interface reads zero for one sample in every 4 GiB. Battery from the power sources, cycles from `AppleSmartBattery`; no battery gives `nil`.
 - [ ] **Commit Part A** "Add the system readings".
 
 **Part B, the app, later.** Not before the coordinator gives the turn.
