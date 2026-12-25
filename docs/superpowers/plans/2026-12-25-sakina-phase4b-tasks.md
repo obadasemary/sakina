@@ -104,7 +104,7 @@ extension PrayerLocationProvider {
         _ version: any VersionedSchema.Type, migrations: (any SchemaMigrationPlan.Type)? = nil,
         url: URL, load: (ModelContext) throws -> Void
     )
-    func save(_ write: (ModelContext) throws -> Void)
+    func save(_ write: (ModelContext) throws -> Void, onSaved: () -> Void = {})   // onSaved: after the save, before isSaving and revision change
     func noteUnreadable()                       // revision + 1, isSaving unchanged
 }
 ```
@@ -210,7 +210,7 @@ public struct TaskAlertPlanner: Sendable {
     public private(set) var current: TaskAlert?
     public init()
     public mutating func update(_ tasks: [PlannedTask], isOn: Bool, at now: Date, in calendar: Calendar)
-    public mutating func finishCurrent(at now: Date)              // OK, expired or waited too long
+    public mutating func finishCurrent(at now: Date)              // OK or expired
     public func nextWake(after now: Date, in calendar: Calendar) -> Date   // next start today, or midnight
 }
 public struct AlertSoundRule<ID: Equatable & Sendable>: Sendable {
@@ -313,7 +313,7 @@ extension KeyboardShortcuts.Name { static let newTask: Self }     // "newTask", 
 - Consumes: Task 4, `AdhanController.shared.isAdhanSounding`.
 - Produces: Defaults `taskAlert` (`true`) and `taskAlertSound` (`false`); `AlertSound.play()`, one soft system sound that 4c reuses; `SettingsNavigation.showDaySettings()`; `TimelyAlertWings`, `TimelyAlertRow` and `TimelyAlertHeader`, which take an icon, texts and buttons, so that 4c's alert has the same form.
 
-- [ ] **Step 1: Build the activity.** Wings of 130 with the adhan's gap rule: icon and time, then "OK". Row: name, time range, and room for "Start focus", which 4c adds. The header shows the same when the notch is open. `shown()` asks `AlertSoundRule`, keyed by the task's id and start. `ended(.expired)` and `.waitedTooLong` call `finishCurrent`; `.skipped` does nothing.
+- [ ] **Step 1: Build the activity.** Wings of 130 with the adhan's gap rule: icon and time, then "OK". Row: name, time range, and room for "Start focus", which 4c adds. When the notch is open, the header shows the icon, the name and the buttons, without the time. `shown()` asks `AlertSoundRule`, keyed by the task's id and start. `ended(.expired)` calls `finishCurrent`. `.waitedTooLong` updates the planner instead: a task that is over is dropped, and one made longer meanwhile is posted again. `.skipped` does nothing.
 - [ ] **Step 2: Register it and start `PlannerServices` in `NotchActivities.start()`,** content first. This also runs on the first launch, where `PrayerServices.start()` does not.
 - [ ] **Step 3: Build Settings → Today** after Quran: the alert, its sound (disabled when the alert is off), and the shortcut recorder.
 - [ ] **Step 4: Check in the harness,** with sound replaced by a counter: an alert closed, opened, closed again (30 seconds run once), under the volume bar (one sound), behind an adhan and after it, two together, marked done while showing, alerts turned off while showing. Render ar and en, with and without a camera, with a long name. Expected: matches section 2A.
