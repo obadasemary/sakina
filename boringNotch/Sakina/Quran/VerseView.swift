@@ -3,14 +3,6 @@ import SakinaKit
 import SwiftUI
 
 struct VerseView: View {
-    private struct Wait: Equatable {
-        let timeline: VerseTimeline
-        let surah: Int
-        let isPlaying: Bool
-        let jump: Int
-        let wakeUps: Int
-    }
-
     private let timeline: VerseTimeline
     private let surah: Int
     private let size: CGFloat
@@ -19,16 +11,15 @@ struct VerseView: View {
     private let showsSurahName: Bool
     private let place: (Date) -> TimeInterval
     private let isPlaying: Bool
+    private let rate: Double
     private let jump: Int
     private let onLineChange: (VerseTimeline.Line) -> Void
     private let onScrollAreaHover: (Bool) -> Void
 
-    @State private var wakeUps = 0
-
     init(
         timeline: VerseTimeline, surah: Int, size: CGFloat, color: Color = .white, alignment: TextAlignment = .center,
-        showsSurahName: Bool = true, place: @escaping (Date) -> TimeInterval, isPlaying: Bool, jump: Int,
-        onLineChange: @escaping (VerseTimeline.Line) -> Void = { _ in },
+        showsSurahName: Bool = true, place: @escaping (Date) -> TimeInterval, isPlaying: Bool,
+        rate: Double = 1, jump: Int, onLineChange: @escaping (VerseTimeline.Line) -> Void = { _ in },
         onScrollAreaHover: @escaping (Bool) -> Void = { _ in }
     ) {
         self.timeline = timeline
@@ -39,33 +30,32 @@ struct VerseView: View {
         self.showsSurahName = showsSurahName
         self.place = place
         self.isPlaying = isPlaying
+        self.rate = rate
         self.jump = jump
         self.onLineChange = onLineChange
         self.onScrollAreaHover = onScrollAreaHover
     }
 
     var body: some View {
-        let now = place(.now)
-        let line = timeline.line(at: now)
-        ZStack {
-            if let text = timeline.text(of: line, surah: surah, in: .bundled) {
-                VerseText(
-                    text: text, size: size, color: color, alignment: alignment, timeline: timeline, place: place,
-                    isPlaying: isPlaying, jump: jump, takeStart: timeline.time(ofProgress: 0, at: now),
-                    onScrollAreaHover: onScrollAreaHover
-                )
-                .id(text)
-            } else if showsSurahName {
-                SurahTitle(surah: surah, size: size)
+        LineFollower(
+            lines: timeline, place: place, isPlaying: isPlaying, rate: rate, jump: jump,
+            nextChange: timeline.nextChange
+        ) { now in
+            let line = timeline.line(at: now)
+            ZStack {
+                if let text = timeline.text(of: line, surah: surah, in: .bundled) {
+                    VerseText(
+                        text: text, size: size, color: color, alignment: alignment, timeline: timeline, place: place,
+                        isPlaying: isPlaying, rate: rate, jump: jump,
+                        takeStart: timeline.time(ofProgress: 0, at: now), onScrollAreaHover: onScrollAreaHover
+                    )
+                    .id(text)
+                } else if showsSurahName {
+                    SurahTitle(surah: surah, size: size)
+                }
             }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .onChange(of: line, initial: true) { onLineChange(line) }
-        .task(id: Wait(timeline: timeline, surah: surah, isPlaying: isPlaying, jump: jump, wakeUps: wakeUps)) {
-            let now = place(.now)
-            guard isPlaying, let next = timeline.nextChange(after: now) else { return }
-            try? await Task.sleep(for: .seconds(max(next - now, 0.05)), tolerance: .milliseconds(50))
-            if !Task.isCancelled { wakeUps += 1 }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .onChange(of: line, initial: true) { onLineChange(line) }
         }
     }
 }
@@ -85,6 +75,7 @@ struct SurahTitle: View {
 private struct VerseText: View {
     private struct Follow: Equatable {
         let isPlaying, isScrollable: Bool
+        let rate: Double
         let jump: Int
         let takeStart: TimeInterval
     }
@@ -100,6 +91,7 @@ private struct VerseText: View {
     let timeline: VerseTimeline
     let place: (Date) -> TimeInterval
     let isPlaying: Bool
+    let rate: Double
     let jump: Int
     let takeStart: TimeInterval
     let onScrollAreaHover: (Bool) -> Void
@@ -132,7 +124,9 @@ private struct VerseText: View {
                 .accessibilityHidden(true)
             }
             .onScrollAreaHover(whileScrollable: isScrollable, onScrollAreaHover)
-            .task(id: Follow(isPlaying: isPlaying, isScrollable: isScrollable, jump: jump, takeStart: takeStart)) {
+            .task(id: Follow(
+                isPlaying: isPlaying, isScrollable: isScrollable, rate: rate, jump: jump, takeStart: takeStart
+            )) {
                 await follow()
             }
     }
@@ -159,7 +153,7 @@ private struct VerseText: View {
             guard let next = scroller.follow(timeline.progress(at: now), by: NotchMotion.isReduced ? line : nil),
                   isPlaying
             else { return }
-            let wait = timeline.time(ofProgress: next, at: now) - now
+            let wait = (timeline.time(ofProgress: next, at: now) - now) / rate
             try? await Task.sleep(for: .seconds(max(wait, 1 / 60)))
         }
     }

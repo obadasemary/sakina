@@ -26,11 +26,15 @@ struct SyncedLyricsTests {
     }
 
     private func get(_ record: [String: Any]) throws -> TrackLyrics? {
-        LRCLIB.lyrics(fromGet: try json(record), track: Self.track, quranGuard: Self.quranGuard)
+        lyrics(in: LRCLIB.answer(fromGet: try json(record), track: Self.track, quranGuard: Self.quranGuard))
     }
 
     private func search(_ records: [[String: Any]]) throws -> TrackLyrics? {
-        LRCLIB.lyrics(fromSearch: try json(records), track: Self.track, quranGuard: Self.quranGuard)
+        lyrics(in: LRCLIB.answer(fromSearch: try json(records), track: Self.track, quranGuard: Self.quranGuard))
+    }
+
+    private func lyrics(in answer: LRCLIB.Answer) -> TrackLyrics? {
+        if case .lyrics(let lyrics) = answer { lyrics } else { nil }
     }
 
     private func parsed(_ lrc: String) throws -> TrackLyrics {
@@ -143,15 +147,15 @@ struct SyncedLyricsTests {
         #expect(try get(record(200)) == nil)
     }
 
-    @Test func quranGivesNothing() throws {
+    @Test func quranIsToldApartFromNothing() throws {
         let inSynced = record(200, synced: "[00:01.00]an invented line\n[00:05.00]\(quranLine)")
         let inPlain = record(200, plain: "an invented line\r\n\(quranLine)")
         let inUnreadSynced = record(200, synced: quranLine, plain: "an invented line")
         let besideSynced = record(200, synced: Self.synced, plain: quranLine)
 
         for result in [inSynced, inPlain, inUnreadSynced, besideSynced] {
-            #expect(try get(result) == nil)
-            #expect(try search([result]) == nil)
+            #expect(LRCLIB.answer(fromGet: try json(result), track: Self.track, quranGuard: Self.quranGuard) == .quran)
+            #expect(LRCLIB.answer(fromSearch: try json([result]), track: Self.track, quranGuard: Self.quranGuard) == .quran)
         }
     }
 
@@ -176,11 +180,11 @@ struct SyncedLyricsTests {
     @Test func unreadableAnswersGiveNothing() {
         let data = Data("Failed to deserialize query string".utf8)
 
-        let get = LRCLIB.lyrics(fromGet: data, track: Self.track, quranGuard: Self.quranGuard)
-        let search = LRCLIB.lyrics(fromSearch: data, track: Self.track, quranGuard: Self.quranGuard)
+        let get = LRCLIB.answer(fromGet: data, track: Self.track, quranGuard: Self.quranGuard)
+        let search = LRCLIB.answer(fromSearch: data, track: Self.track, quranGuard: Self.quranGuard)
 
-        #expect(get == nil)
-        #expect(search == nil)
+        #expect(get == .nothing)
+        #expect(search == .nothing)
     }
 
     @Test func getRequestCarriesTheFourValues() throws {

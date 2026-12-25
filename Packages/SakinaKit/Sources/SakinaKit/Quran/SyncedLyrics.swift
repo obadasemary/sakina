@@ -47,6 +47,10 @@ public enum TrackLyrics: Equatable, Sendable {
 }
 
 public enum LRCLIB {
+    public enum Answer: Equatable, Sendable {
+        case lyrics(TrackLyrics), nothing, quran
+    }
+
     private struct Record: Decodable {
         let duration: Double?
         let instrumental: Bool?
@@ -93,14 +97,14 @@ public enum LRCLIB {
         request("search", [("track_name", track.title), ("artist_name", track.artist)], version: version)
     }
 
-    public static func lyrics(fromGet data: Data, track: TrackInfo, quranGuard: QuranTextGuard) -> TrackLyrics? {
+    public static func answer(fromGet data: Data, track: TrackInfo, quranGuard: QuranTextGuard) -> Answer {
         let record = try? JSONDecoder().decode(Record.self, from: data)
-        return lyrics(of: record.map { [$0] } ?? [], track: track, quranGuard: quranGuard)
+        return answer(in: record.map { [$0] } ?? [], track: track, quranGuard: quranGuard)
     }
 
-    public static func lyrics(fromSearch data: Data, track: TrackInfo, quranGuard: QuranTextGuard) -> TrackLyrics? {
+    public static func answer(fromSearch data: Data, track: TrackInfo, quranGuard: QuranTextGuard) -> Answer {
         let records = try? JSONDecoder().decode([Record].self, from: data)
-        return lyrics(of: records ?? [], track: track, quranGuard: quranGuard)
+        return answer(in: records ?? [], track: track, quranGuard: quranGuard)
     }
 
     public static func retryDate(status: Int, retryAfter: String?, now: Date) -> Date? {
@@ -115,18 +119,18 @@ public enum LRCLIB {
         return min(max(date, now), now + longestWait)
     }
 
-    private static func lyrics(of records: [Record], track: TrackInfo, quranGuard: QuranTextGuard) -> TrackLyrics? {
+    private static func answer(in records: [Record], track: TrackInfo, quranGuard: QuranTextGuard) -> Answer {
         var best: (lyrics: TrackLyrics, rank: (Int, Double))?
         for record in records {
             guard let distance = record.distance(from: track) else { continue }
             let (lines, lyrics) = record.read()
-            if quranGuard.containsQuran(lines) { return nil }
+            if quranGuard.containsQuran(lines) { return .quran }
             guard let lyrics else { continue }
             let kind = if case .synced = lyrics { 0 } else { 1 }
             let rank = (kind, distance)
             if best.map({ rank < $0.rank }) ?? true { best = (lyrics, rank) }
         }
-        return best?.lyrics
+        return best.map { .lyrics($0.lyrics) } ?? .nothing
     }
 
     private static func request(_ endpoint: String, _ values: [(String, String)], version: String) -> URLRequest {
