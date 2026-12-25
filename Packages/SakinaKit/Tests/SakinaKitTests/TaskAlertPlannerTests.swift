@@ -109,6 +109,20 @@ struct TaskAlertPlannerTests {
         #expect(planner.current?.task == report)
     }
 
+    @Test(arguments: [true, false])
+    func aTaskThatIsDoneWhenItsStartPassesStaysQuiet(isCheckedAtItsStart: Bool) {
+        let report = task("Report", at: 11 * 60)
+        var done = report
+        done.isDone = true
+        var planner = planner([report], at: time(10))
+        planner.update([done], isOn: true, at: time(10, 50), in: cairo)
+        if isCheckedAtItsStart {
+            planner.update([done], isOn: true, at: time(11), in: cairo)
+        }
+        planner.update([report], isOn: true, at: time(11, 5), in: cairo)
+        #expect(planner.current == nil)
+    }
+
     @Test func aNewNameOrLengthUpdatesTheAlert() {
         var first = task("A", at: 11 * 60), second = task("B", at: 11 * 60)
         var planner = planner([first, second], at: time(10))
@@ -187,6 +201,16 @@ struct TaskAlertPlannerTests {
         #expect(planner.current == nil)
     }
 
+    @Test func aQueuedTaskThatEndsBeforeAnUpdateIsDropped() {
+        let first = task("A", at: 11 * 60), second = task("B", at: 11 * 60, for: 5)
+        var planner = planner([first, second], at: time(10))
+        planner.update([first, second], isOn: true, at: time(11), in: cairo)
+        planner.update([first, second], isOn: true, at: time(11, 6), in: cairo)
+        #expect(planner.current?.task == first)
+        planner.finishCurrent(at: time(11, 7))
+        #expect(planner.current == nil)
+    }
+
     @Test func aNewTimeZoneCanStartATask() throws {
         let baghdad = try calendar(in: "Asia/Baghdad")
         let report = task("Report", at: 11 * 60)
@@ -198,6 +222,55 @@ struct TaskAlertPlannerTests {
         planner.update([report], isOn: true, at: time(10, 22), in: cairo)
         #expect(planner.nextWake(after: time(10, 22), in: cairo) == time(24))
         planner.update([report], isOn: true, at: time(11), in: cairo)
+        #expect(planner.current == nil)
+    }
+
+    @Test func aTaskSeenAsOverInAnotherTimeZoneIsStillAnnounced() throws {
+        let dubai = try calendar(in: "Asia/Dubai")
+        let report = task("Report", at: 11 * 60, for: 30)
+        var planner = planner([report], at: time(10, 50))
+        planner.update([report], isOn: true, at: time(10, 51), in: dubai)
+        #expect(planner.current == nil)
+        planner.update([report], isOn: true, at: time(11, 5), in: cairo)
+        #expect(planner.current?.task == report)
+        #expect(planner.current?.start == time(11))
+    }
+
+    @Test func aClockTwoDaysAheadForAMomentLosesNoTask() {
+        let first = task("A", at: 11 * 60), second = task("B", at: 11 * 60)
+        var early = planner([first], at: time(10, 50))
+        early.update([], isOn: true, at: time(48 + 10, 51), in: cairo)
+        #expect(early.current == nil)
+        early.update([first], isOn: true, at: time(11, 5), in: cairo)
+        #expect(early.current?.task == first)
+
+        var queued = planner([first, second], at: time(10))
+        queued.update([first, second], isOn: true, at: time(11), in: cairo)
+        queued.update([], isOn: true, at: time(48 + 11), in: cairo)
+        queued.update([first, second], isOn: true, at: time(11, 5), in: cairo)
+        #expect(queued.current?.task == second)
+        queued.finishCurrent(at: time(11, 6))
+        #expect(queued.current == nil)
+    }
+
+    @Test func aTaskChangedWhileTheClockWasWrongFollowsTheChange() {
+        let deleted = task("Deleted", at: 11 * 60)
+        var moved = task("Moved", at: 11 * 60)
+        var planner = planner([deleted, moved], at: time(10, 30))
+        planner.update([], isOn: true, at: time(48 + 10, 31), in: cairo)
+        moved.startMinute = 10 * 60 + 45
+        planner.update([moved], isOn: true, at: time(11, 5), in: cairo)
+        #expect(planner.current == nil)
+        planner.finishCurrent(at: time(11, 6))
+        #expect(planner.current == nil)
+        #expect(planner.nextWake(after: time(11, 6), in: cairo) == time(24))
+    }
+
+    @Test func startsFarInThePastAreForgotten() {
+        let report = task("Report", at: 11 * 60)
+        var planner = planner([report], at: time(10, 50))
+        planner.update([], isOn: true, at: time(60 * 24), in: cairo)
+        planner.update([report], isOn: true, at: time(11, 5), in: cairo)
         #expect(planner.current == nil)
     }
 
@@ -258,6 +331,17 @@ struct TaskAlertPlannerTests {
         #expect(planner.current == nil)
     }
 
+    @Test func aStartThatPassedSinceTheLastUpdateIsDueNow() {
+        let first = task("A", at: 11 * 60), second = task("B", at: 11 * 60), third = task("C", at: 12 * 60)
+        let tasks = [first, second, third]
+        var planner = planner(tasks, at: time(10, 59, 59))
+        #expect(planner.nextWake(after: time(11, 0, 1), in: cairo) == time(11, 0, 1))
+        #expect(planner.nextWake(after: time(13), in: cairo) == time(24))
+        planner.update(tasks, isOn: true, at: time(11, 0, 1), in: cairo)
+        #expect(planner.current?.task == first)
+        #expect(planner.nextWake(after: time(11, 0, 1), in: cairo) == time(12))
+    }
+
     @Test func withNothingLeftTodayOnlyMidnightRemains() {
         var done = task("Done", at: 13 * 60)
         done.isDone = true
@@ -283,6 +367,28 @@ struct TaskAlertPlannerTests {
         ]
         let played = calls.map { rule.shouldPlay(for: $0.0, isOn: $0.1, isAdhanSounding: $0.2) }
         #expect(played == [true, false, false, false, false, false, true, false])
+    }
+
+    @Test func onlyMovingATaskMakesANewAlert() throws {
+        let report = task("Report", at: 11 * 60)
+        let alert = TaskAlert(report, in: cairo)
+        var renamed = report
+        renamed.name = "Review"
+        renamed.minutes = 30
+        let elsewhere = try TaskAlert(renamed, in: calendar(in: "Asia/Dubai"))
+        #expect(elsewhere.start != alert.start)
+        #expect(elsewhere.id == alert.id)
+        var later = report, nextDay = report
+        later.startMinute += 1
+        nextDay.day = today.adding(1)
+        #expect(TaskAlert(later, in: cairo).id != alert.id)
+        #expect(TaskAlert(nextDay, in: cairo).id != alert.id)
+
+        var rule = AlertSoundRule<TaskAlert.ID>()
+        let played = [alert, elsewhere, TaskAlert(later, in: cairo)].map {
+            rule.shouldPlay(for: $0.id, isOn: true, isAdhanSounding: false)
+        }
+        #expect(played == [true, false, true])
     }
 
     private func planner(_ tasks: [PlannedTask], at now: Date) -> TaskAlertPlanner {
