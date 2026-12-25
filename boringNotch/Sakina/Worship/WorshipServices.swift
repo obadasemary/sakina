@@ -10,11 +10,7 @@ final class WorshipServices {
         let folder = URL.applicationSupportDirectory.appending(path: "Sakina")
         let file = folder.appending(path: "Worship.store")
         #if DEBUG
-        let clock = LaunchClock(
-            arguments: ProcessInfo.processInfo.arguments,
-            launchedAt: NSRunningApplication.current.launchDate ?? .now,
-            timeZone: PrayerConfiguration.current?.timeZone ?? .current
-        )
+        let clock = LaunchClock.shared
         let debugFile = folder.appending(path: "Worship-now.store")
         let services = WorshipServices(
             store: WorshipStore(url: clock == nil ? file : debugFile), now: { clock?.date(at: .now) ?? .now }

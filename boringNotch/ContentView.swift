@@ -278,6 +278,8 @@ struct ContentView: View {
                             ShelfView()
                         case .prayer:
                             WorshipTabView(onScrollAreaHover: { vm.isHoveringCalendar = $0 })
+                        case .today:
+                            DayTabView(onScrollAreaHover: { vm.isHoveringCalendar = $0 })
                         }
                     }
                     .transition(NotchMotion.transition(.opacity, isReduced: reduceMotion))

@@ -18,7 +18,8 @@ struct TabModel: Identifiable {
 let tabs = [
     TabModel(label: "Home", icon: "house.fill", view: .home),
     TabModel(label: "Shelf", icon: "tray.fill", view: .shelf),
-    TabModel(label: "Prayer", icon: "moon.stars.fill", view: .prayer)
+    TabModel(label: "Prayer", icon: "moon.stars.fill", view: .prayer),
+    TabModel(label: "Today", icon: "sun.max.fill", view: .today)
 ]
 
 struct TabSelectionView: View {

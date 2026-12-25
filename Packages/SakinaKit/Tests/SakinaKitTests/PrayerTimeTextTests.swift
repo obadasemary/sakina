@@ -60,6 +60,26 @@ struct PrayerTimeTextTests {
         #expect(text("ar", "ar_AE").playbackTime(31) == "0:31")
     }
 
+    @Test(arguments: [
+        ("en", "en_US", "Friday 15 January", "1:10", "0:01"),
+        ("en", "en_GB", "Friday 15 January", "1:10", "0:01"),
+        ("ar", "ar_EG", "الجمعة ١٥ يناير", "١:١٠", "٠:٠١"),
+        ("ar", "ar_AE", "الجمعة 15 يناير", "1:10", "0:01"),
+        ("ar", "en_US", "الجمعة ١٥ يناير", "١:١٠", "٠:٠١"),
+    ])
+    func writesADayAndTheTimeLeft(language: String, region: String, day: String, left: String, last: String) {
+        let text = text(language, region)
+        #expect(text.day(afternoon) == day)
+        #expect(text.timeLeft(4200) == left)
+        #expect(text.timeLeft(4141) == left)
+        #expect(text.timeLeft(1) == last)
+    }
+
+    @Test func roundsTheTimeLeftUpToTheMinute() {
+        #expect([3541, 3600, 3601, 86340, 0, -5].map(text("en", "en_US").timeLeft)
+            == ["1:00", "1:00", "1:01", "23:59", "0:00", "0:00"])
+    }
+
     @Test func countsDown() {
         #expect(text("en", "en_US").countdown(6130) == "01:42:10")
         #expect(text("en", "en_US").countdown(0.4) == "00:00:01")
