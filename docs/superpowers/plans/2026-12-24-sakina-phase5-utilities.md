@@ -465,7 +465,7 @@ public struct SystemReader: Sendable { func cpu() -> CPUTicks?; func memory() ->
 @MainActor @Observable final class SystemMonitor { func start(); func stop(); var points: [SystemRates] }   // last 30
 ```
 
-**Part A, the kit, now.** Only the `SakinaKit` types above, their file and their test file. `SystemReader`, its `init()` and its four methods are public, and so are the initializers of the sample structs. `rate` adds up the interfaces present in both samples; one that went back counts as zero, and no time passed gives zero. `cpu` stays between 0 and 1. `theRealReadingsAreSane` passes on a machine without a battery or a network. `SystemMonitor` is Part B.
+**Part A, the kit, now.** Only the `SakinaKit` types above, their file and their test file. `SystemReader`, its `init()` and its four methods are public, and so are the initializers of the sample structs. `rate` adds up the interfaces present in both samples; one that went back counts as zero, unless both values fit in 32 bits and the step across the 32-bit wrap is under 2^31 bytes, which is a wrap and counts that step. No time passed gives zero. `cpu` stays between 0 and 1. `theRealReadingsAreSane` passes on a machine without a battery or a network. `SystemMonitor` is Part B.
 
 - [ ] **Step 1: Write the failing tests.**
 
@@ -477,7 +477,7 @@ public struct SystemReader: Sendable { func cpu() -> CPUTicks?; func memory() ->
 @Test func rateUsesTheRealTimeBetweenSamples()             // 6 MB over 3 s == 2 MB/s
 @Test func theRealReadingsAreSane()                        // used <= total, total == physicalMemory, names start with "en"
 ```
-- [ ] **Step 2: Run (FAIL), implement, run (PASS).** CPU per core from `host_processor_info`, summed, with its buffer freed each time. Memory used = internal − purgeable + wired + compressed pages, pressure from `kern.memorystatus_vm_pressure_level`. Network from `NET_RT_IFLIST2`, for `en*` only. On macOS 26.7.3 its counters arrive cut to 32 bits, so an interface reads zero for one sample in every 4 GiB. Battery from the power sources, cycles from `AppleSmartBattery`; no battery gives `nil`.
+- [ ] **Step 2: Run (FAIL), implement, run (PASS).** CPU per core from `host_processor_info`, summed, with its buffer freed each time. Memory used = internal − purgeable + wired + compressed pages, pressure from `kern.memorystatus_vm_pressure_level`. Network from `NET_RT_IFLIST2`, for `en*` only. On macOS 26.7.3 its counters arrive cut to 32 bits, so `rate` carries over a wrap. Battery from the power sources, cycles from `AppleSmartBattery`; no battery gives `nil`.
 - [ ] **Commit Part A** "Add the system readings".
 
 **Part B, the app, later.** Not before the coordinator gives the turn.
