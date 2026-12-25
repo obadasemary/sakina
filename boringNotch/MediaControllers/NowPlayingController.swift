@@ -67,7 +67,7 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
     private let MRMediaRemoteSetRepeatModeFunction: @convention(c) (Int) -> Void
 
     private var process: Process?
-    private var pipeHandler: JSONLinesPipeHandler?
+    private var helperLifeline: FileHandle?
     private var streamTask: Task<Void, Never>?
 
     // MARK: - Initialization
@@ -102,21 +102,11 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
 
     deinit {
         streamTask?.cancel()
-        
-        if let pipeHandler = self.pipeHandler {
-            Task { await pipeHandler.close()
-            }
-        }
-        
-        if let process = self.process {
-            if process.isRunning {
-                process.terminate()
-                process.waitUntilExit()
-            }
-        }
+        try? helperLifeline?.close()
 
-        self.process = nil
-        self.pipeHandler = nil
+        if let process, process.isRunning {
+            process.terminate()
+        }
     }
 
     // MARK: - Protocol Implementation
@@ -199,30 +189,28 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
         }
         
         process.executableURL = URL(fileURLWithPath: "/usr/bin/perl")
-        process.arguments = [scriptURL.path, frameworkPath, "stream", "--micros"]
+        process.arguments = [scriptURL.path, frameworkPath, "stream", "--micros", "--end-with-stdin"]
         
         let pipeHandler = JSONLinesPipeHandler()
         process.standardOutput = await pipeHandler.getPipe()
+
+        let input = Pipe()
+        let lifeline = input.fileHandleForWriting
+        _ = fcntl(lifeline.fileDescriptor, F_SETFD, FD_CLOEXEC)
+        process.standardInput = input
+        helperLifeline = lifeline
         
         self.process = process
-        self.pipeHandler = pipeHandler
 
         do {
             try process.run()
             streamTask = Task { [weak self] in
-                await self?.processJSONStream()
+                await pipeHandler.readJSONLines(as: NowPlayingUpdate.self) { [weak self] update in
+                    await self?.handleAdapterUpdate(update)
+                }
             }
         } catch {
             assertionFailure("Failed to launch mediaremote-adapter.pl: \(error)")
-        }
-    }
-
-    // MARK: - Async Stream Processing
-    private func processJSONStream() async {
-        guard let pipeHandler = self.pipeHandler else { return }
-        
-        await pipeHandler.readJSONLines(as: NowPlayingUpdate.self) { [weak self] update in
-            await self?.handleAdapterUpdate(update)
         }
     }
 
@@ -421,16 +409,6 @@ actor JSONLinesPipeHandler {
                 handle.readabilityHandler = nil
                 continuation.resume(returning: data)
             }
-        }
-    }
-    
-    func close() async {
-        do {
-            fileHandle.readabilityHandler = nil
-            try fileHandle.close()
-            try pipe.fileHandleForWriting.close()
-        } catch {
-            print("Error closing pipe handler: \(error)")
         }
     }
 }
