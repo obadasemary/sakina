@@ -96,7 +96,8 @@ class BuildTests(unittest.TestCase):
             data = json.dumps(value).encode()
             (self.inputs / name).write_bytes(data)
             hashes[name] = hashlib.sha256(data).hexdigest()
-        reciter = {"id": "some-reciter/r1", "radio": 70, "sha256": hashes.pop("timing-7.json"), "aliases": ["Reciter"]}
+        reciter = {"id": "some-reciter/r1", "radio": 70, "sha256": hashes.pop("timing-7.json"),
+                   "name": {"ar": "القارئ", "en": "The Reciter"}, "aliases": ["قارئ", "A Reciter", "Reciter"]}
         return {"answers": hashes, "reciters": [reciter]}
 
     def build(self, config=None):
@@ -137,6 +138,19 @@ class BuildTests(unittest.TestCase):
         config = self.config()
         config["reciters"].append(config["reciters"][0])
         self.fails("alias", config)
+
+    def test_the_name_comes_from_the_list_and_keeps_the_source_spelling_as_an_alias(self):
+        files = self.build()
+        reciter = json.loads(files[f"{bc.RESOURCES}/recitations.json"])[0]
+        station = json.loads(files[f"{bc.RESOURCES}/stations.json"])[-1]
+        self.assertEqual(reciter["name"], {"ar": "القارئ", "en": "The Reciter"})
+        self.assertEqual(station["name"], reciter["name"])
+        self.assertEqual(reciter["aliases"], ["القارئ", "The Reciter", "قارئ", "A Reciter", "Reciter"])
+
+    def test_a_source_name_that_is_not_an_alias_stops_the_build(self):
+        config = self.config()
+        config["reciters"][0]["aliases"] = ["قارئ", "Reciter"]
+        self.fails("A Reciter", config)
 
     def test_two_runs_give_identical_files(self):
         self.assertEqual(self.build(), self.build())

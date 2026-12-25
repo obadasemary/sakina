@@ -152,11 +152,16 @@ def read_reciter(entry: dict, inputs: Path, recitations: dict[str, dict], radios
         timings.append(None if problem else entries)
 
     radio = entry["radio"]
-    name = {language: recitations[language][code]["reciter"]["name"] for language in ("ar", "en")}
+    name = entry["name"]
+    aliases = list(dict.fromkeys([name["ar"], name["en"], *entry["aliases"]]))
+    for language in ("ar", "en"):
+        source = recitations[language][code]["reciter"]["name"]
+        if source not in aliases:
+            raise ContentError(f"{code} is {source} at the source, which is not one of its aliases")
     return Reciter(
         id=code,
         name=name,
-        aliases=list(dict.fromkeys([*name.values(), *entry["aliases"]])),
+        aliases=aliases,
         audio=https(recitation["audio"]["base"]),
         lengths=lengths,
         timings=timings,
@@ -398,10 +403,10 @@ def review_html(text: str, names: list[dict[str, str]], national: list[dict], re
 <li>كل وقت ينتهي بعد بدايته، ولا تبدأ آية قبل نهاية ما قبلها.</li>
 <li>لا تنتهي آخر آية بعد نهاية التسجيل بأكثر من ثانية.</li>
 </ul>
-<p>من {len(reciters) * SURAH_COUNT} تسجيلًا، {without} بلا آيات. السبب غالبًا أن القارئ يعود إلى آية سابقة ويكررها.</p>
+<p>من {len(reciters) * SURAH_COUNT} تسجيلًا، {without} بلا آيات. في أوقات كل واحد منها رجوع إلى آية سابقة.</p>
 
 <h2 id="reciters">القرّاء</h2>
-<p class="soft">عددهم {len(reciters)}، وكلهم برواية حفص عن عاصم. الأسماء كما يكتبها {ltr("mp3quran.net")}.</p>""",
+<p class="soft">عددهم {len(reciters)}، وكلهم برواية حفص عن عاصم. الأسماء بالكتابة المعتادة، وقد تختلف عن كتابة {ltr("mp3quran.net")}.</p>""",
         "".join(reciter_card(reciter, names) for reciter in reciters),
         '\n<h2 id="national">إذاعات الدول</h2>\n<p>تظهر بهذا الترتيب، وتحت كل اسم «إذاعة القرآن الكريم».</p>',
         "".join(map(national_card, national)),

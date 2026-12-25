@@ -7,8 +7,8 @@ struct BundledContentTests {
     @Test(arguments: [
         ("adhkar", "b3ddf5866eb46155b60ade5fd9356d829a3848f42dbb92315084eae8ae9f5b17"),
         ("quran-pages", "68feca149095f2d4b68962a3f59e2a198acb47d0612968f178229f52cba0c297"),
-        ("recitations", "dc8948164a006d09c3e64ea9585f6d481c0fc42e1e0454d73e89c792e54243ce"),
-        ("stations", "bb7313d42fe62841678870afe0b4a097473398d100ff6ba69735d9bd3a64b2aa"),
+        ("recitations", "5205ef14f3c3df6e2224dd53c8faa000a95a39a8a4b7c16d40410b2ff3958ee5"),
+        ("stations", "c4081e246bdc7d3369e07840cf62a082f8b4828329d84ff0646f57d521a2c319"),
     ])
     func theContentChangesOnlyThroughTheGeneratorAndANewReview(name: String, sha256: String) throws {
         let digest = SHA256.hash(data: try bundledJSON(name))

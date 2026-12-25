@@ -14,11 +14,11 @@ public struct Reciter: Identifiable, Equatable, Sendable, Decodable {
     }
 
     public func length(ofSurah surah: Int) -> TimeInterval {
-        seconds(lengths[surah - 1])
+        lengths.indices.contains(surah - 1) ? seconds(lengths[surah - 1]) : 0
     }
 
     public func hasVerses(inSurah surah: Int) -> Bool {
-        !withoutVerses.contains(surah)
+        lengths.indices.contains(surah - 1) && !withoutVerses.contains(surah)
     }
 }
 
@@ -35,7 +35,9 @@ public enum Recitations {
     private static let timings = OSAllocatedUnfairLock<[Reciter.ID: Timings]>(initialState: [:])
 
     public static func timing(reciter: Reciter.ID, surah: Int) -> [TimedVerse]? {
-        guard reciters.contains(where: { $0.id == reciter }) else { return nil }
+        guard reciters.first(where: { $0.id == reciter })?.lengths.indices.contains(surah - 1) == true else {
+            return nil
+        }
         return timings.withLock { loaded in
             if let known = loaded[reciter] { return known[surah - 1] }
             let read = readTimings(of: reciter)

@@ -48,6 +48,14 @@ struct RecitationsTests {
         #expect(Recitations.timing(reciter: "nobody/r1", surah: 67) == nil)
     }
 
+    @Test(arguments: [0, -1, 115])
+    func aSurahOutsideTheQuranHasNothing(surah: Int) throws {
+        let husary = try reciter("mahmoud-husary/r1")
+        #expect(Recitations.timing(reciter: husary.id, surah: surah) == nil)
+        #expect(!husary.hasVerses(inSurah: surah))
+        #expect(husary.length(ofSurah: surah) == 0)
+    }
+
     @Test func audioFilesHaveThreeDigits() throws {
         let husary = try reciter("mahmoud-husary/r1")
         #expect(husary.audioURL(surah: 1).absoluteString == "https://server13.mp3quran.net/husr/001.mp3")
