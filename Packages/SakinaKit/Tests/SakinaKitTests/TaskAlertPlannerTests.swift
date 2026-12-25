@@ -346,6 +346,68 @@ struct TaskAlertPlannerTests {
         #expect(planner.current == nil)
     }
 
+    @Test func aTaskMovedAwayAndBackAfterItsStartIsQuiet() {
+        let report = task("Report", at: 11 * 60)
+        var tomorrow = report
+        tomorrow.day = today.adding(1)
+        var planner = planner([report], at: time(10))
+        planner.noteEdit(of: report.id, to: tomorrow)
+        planner.update([], isOn: true, at: time(10, 30), in: cairo)
+        planner.noteEdit(of: report.id, to: report)
+        planner.update([report], isOn: true, at: time(11, 10), in: cairo)
+        #expect(planner.current == nil)
+        #expect(planner.nextWake(after: time(11, 10), in: cairo) == time(24))
+    }
+
+    @Test func aMovedTaskIsAnnouncedAtItsNewStart() {
+        let report = task("Report", at: 11 * 60)
+        var later = report, tomorrow = report
+        later.startMinute = 12 * 60
+        tomorrow.day = today.adding(1)
+
+        var today = planner([report], at: time(10))
+        today.noteEdit(of: report.id, to: later)
+        today.update([later], isOn: true, at: time(10, 30), in: cairo)
+        today.update([later], isOn: true, at: time(12), in: cairo)
+        #expect(today.current?.task == later)
+
+        var next = planner([report], at: time(10))
+        next.noteEdit(of: report.id, to: tomorrow)
+        next.update([], isOn: true, at: time(10, 30), in: cairo)
+        next.update([tomorrow], isOn: true, at: time(24), in: cairo)
+        next.update([tomorrow], isOn: true, at: time(24 + 11), in: cairo)
+        #expect(next.current?.task == tomorrow)
+
+        var back = planner([report], at: time(10))
+        back.noteEdit(of: report.id, to: tomorrow)
+        back.update([], isOn: true, at: time(10, 30), in: cairo)
+        back.noteEdit(of: report.id, to: report)
+        back.update([report], isOn: true, at: time(10, 40), in: cairo)
+        back.update([report], isOn: true, at: time(11), in: cairo)
+        #expect(back.current?.task == report)
+    }
+
+    @Test func aDeletedTaskIsForgotten() {
+        let report = task("Report", at: 11 * 60)
+        var planner = planner([report], at: time(10))
+        planner.noteEdit(of: report.id, to: nil)
+        planner.update([report], isOn: true, at: time(11, 10), in: cairo)
+        #expect(planner.current == nil)
+    }
+
+    @Test func anEditThatKeepsTheStartKeepsTheAlert() {
+        var report = task("Report", at: 11 * 60)
+        let other = task("Other", at: 11 * 60)
+        var planner = planner([report, other], at: time(10))
+        report.name = "Review"
+        report.minutes = 90
+        planner.noteEdit(of: report.id, to: report)
+        planner.update([report, other], isOn: true, at: time(11, 10), in: cairo)
+        #expect(planner.current?.task == other)
+        planner.finishCurrent(at: time(11, 11))
+        #expect(planner.current?.task == report)
+    }
+
     @Test func launchingDuringATaskIsQuiet() {
         let report = task("Report", at: 11 * 60, for: 90)
         var planner = planner([report], at: time(11, 10))

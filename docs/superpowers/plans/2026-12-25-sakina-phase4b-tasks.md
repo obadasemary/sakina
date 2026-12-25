@@ -149,7 +149,8 @@ public struct TaskDraft: Equatable, Sendable {
     public var name: String, day: CivilDay, startMinute: Int, minutes: Int
     public init(on day: CivilDay, at now: Date, in calendar: Calendar)
     public init(_ task: PlannedTask)
-    public var endMinute: Int { get set }                        // on the clock; an earlier value ends the next day
+    public func endMinute(in calendar: Calendar) -> Int          // on the clock of the draft's day
+    public mutating func setEndMinute(_ minute: Int, in calendar: Calendar)   // the first time the clock shows it after the start
     public var isValid: Bool { get }
     public func task(replacing old: PlannedTask?) -> PlannedTask?
 }
@@ -158,6 +159,7 @@ public struct TaskDraft: Equatable, Sendable {
     public init(url: URL)
     public func tasks(on day: CivilDay) -> [PlannedTask]         // by start, then name
     public func shownTasks(on day: CivilDay, at now: Date, in calendar: Calendar) -> [PlannedTask]
+    public func tasksThatCanRun(on day: CivilDay) -> [PlannedTask]   // two days back: a 23 hour day fits inside one task
     public func save(_ task: PlannedTask)
     public func setDone(_ isDone: Bool, _ id: UUID)
     public func delete(_ id: UUID)
@@ -210,6 +212,7 @@ public struct TaskAlertPlanner: Sendable {
     public private(set) var current: TaskAlert?
     public init()
     public mutating func update(_ tasks: [PlannedTask], isOn: Bool, at now: Date, in calendar: Calendar)
+    public mutating func noteEdit(of id: UUID, to task: PlannedTask?)   // forgets a start that the edit moved or removed
     public mutating func finishCurrent(at now: Date)              // OK or expired
     public func nextWake(after now: Date, in calendar: Calendar) -> Date   // next start today, or midnight
 }

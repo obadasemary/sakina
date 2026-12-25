@@ -95,15 +95,15 @@ final class PlannerServices {
     }
 
     func save(_ task: PlannedTask) {
-        change { $0.save(task) }
+        change(task.id) { $0.save(task) }
     }
 
     func delete(_ id: UUID) {
-        change { $0.delete(id) }
+        change(id) { $0.delete(id) }
     }
 
     func setDone(_ isDone: Bool, _ id: UUID) {
-        change { $0.setDone(isDone, id) }
+        change(id) { $0.setDone(isDone, id) }
     }
 
     func alertShown() -> TaskAlert? {
@@ -136,17 +136,17 @@ final class PlannerServices {
         update()
     }
 
-    private func change(_ edit: (PlannerStore) -> Void) {
+    private func change(_ id: UUID, _ edit: (PlannerStore) -> Void) {
         update()
         edit(store)
+        alertPlanner.noteEdit(of: id, to: store.task(id))
         update()
     }
 
     private func update() {
         refresh()
         guard !isAsleep else { return }
-        let tasks = store.tasks(on: today.adding(-1)) + store.tasks(on: today)
-        alertPlanner.update(tasks, isOn: Defaults[.taskAlert], at: now, in: calendar)
+        alertPlanner.update(store.tasksThatCanRun(on: today), isOn: Defaults[.taskAlert], at: now, in: calendar)
         wakeTask?.cancel()
         let delay = alertPlanner.nextWake(after: now, in: calendar).timeIntervalSince(now)
         wakeTask = Task { [weak self] in

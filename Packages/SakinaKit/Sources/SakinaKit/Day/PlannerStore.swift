@@ -36,7 +36,11 @@ public final class PlannerStore {
     public func shownTasks(on day: CivilDay, at now: Date, in calendar: Calendar) -> [PlannedTask] {
         let tasks = tasks(on: day)
         guard day == CivilDay(of: now, in: calendar) else { return tasks }
-        return self.tasks(on: day.adding(-1)).filter { $0.isRunning(at: now, in: calendar) } + tasks
+        return earlierTasks(before: day).filter { $0.isRunning(at: now, in: calendar) } + tasks
+    }
+
+    public func tasksThatCanRun(on day: CivilDay) -> [PlannedTask] {
+        earlierTasks(before: day) + tasks(on: day)
     }
 
     public func task(_ id: UUID) -> PlannedTask? {
@@ -66,6 +70,10 @@ public final class PlannerStore {
     public func delete(_ id: UUID) {
         guard task(id) != nil else { return }
         change(id, to: nil)
+    }
+
+    private func earlierTasks(before day: CivilDay) -> [PlannedTask] {
+        tasks(on: day.adding(-2)) + tasks(on: day.adding(-1))
     }
 
     private func canReadTask(_ id: UUID) -> Bool {

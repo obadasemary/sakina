@@ -69,6 +69,25 @@ final class PlannerStoreTests {
         #expect(store.shownTasks(on: today, at: halfPast, in: calendar) == [early])
     }
 
+    @Test func aTaskThatCrossesTwoMidnightsStaysWhileItRuns() throws {
+        let newYork = try calendar(in: "America/New_York")
+        let store = PlannerStore(url: url)
+        let saturday = CivilDay(id: "2027-03-13"), monday = CivilDay(id: "2027-03-15")
+        let long = PlannedTask(
+            id: UUID(), name: "Long", day: saturday, startMinute: 23 * 60 + 30, minutes: 1439, isDone: false
+        )
+        let early = task("Early", on: monday, at: 0)
+        store.save(long)
+        store.save(task("Over", on: saturday, at: 600))
+        store.save(early)
+        let midnight = monday.start(in: newYork)
+
+        #expect(long.interval(in: newYork).end == midnight.addingTimeInterval(29 * 60))
+        #expect(store.shownTasks(on: monday, at: midnight.addingTimeInterval(600), in: newYork) == [long, early])
+        #expect(store.shownTasks(on: monday, at: midnight.addingTimeInterval(29 * 60), in: newYork) == [early])
+        #expect(store.shownTasks(on: monday.adding(-1), at: midnight.addingTimeInterval(-60), in: newYork) == [long])
+    }
+
     @Test(arguments: [true, false])
     func editingMovesATaskToItsNewDay(bothDaysAreRead: Bool) {
         var report = task("Report", on: today, at: 600)

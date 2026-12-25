@@ -20,7 +20,7 @@ struct TaskEntryView: View {
             }
             HStack(spacing: 5) {
                 TimeChip(title: "From", minute: $entry.draft.startMinute, locale: locale)
-                TimeChip(title: "To", minute: $entry.draft.endMinute, isChosen: !hasUsualLength, locale: locale)
+                TimeChip(title: "To", minute: endMinute, isChosen: !hasUsualLength, locale: locale)
             }
             HStack(spacing: 5) {
                 lengthButton(30, title: Text("\(services.timeText.number(30)) min"))
@@ -117,6 +117,15 @@ struct TaskEntryView: View {
             entry.draft.day.start(in: calendar)
         } set: {
             entry.draft.day = CivilDay(of: $0, in: calendar)
+        }
+    }
+
+    private var endMinute: Binding<Int> {
+        let calendar = services.calendar
+        return Binding {
+            entry.draft.endMinute(in: calendar)
+        } set: {
+            entry.draft.setEndMinute($0, in: calendar)
         }
     }
 

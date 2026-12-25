@@ -63,6 +63,11 @@ public struct TaskAlertPlanner: Sendable {
         announceNext(at: now)
     }
 
+    public mutating func noteEdit(of id: UUID, to task: PlannedTask?) {
+        guard let start = expected[id], start.day != task?.day || start.startMinute != task?.startMinute else { return }
+        expected[id] = nil
+    }
+
     public func nextWake(after now: Date, in calendar: Calendar) -> Date {
         let alerts = waiting.map { TaskAlert($0.task, in: calendar) }
         if current == nil && alerts.contains(where: { $0.start <= now && now < $0.end }) { return now }

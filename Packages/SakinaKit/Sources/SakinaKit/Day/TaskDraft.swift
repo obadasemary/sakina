@@ -7,9 +7,7 @@ public struct TaskDraft: Equatable, Sendable {
     public var minutes: Int
 
     public init(on day: CivilDay, at now: Date, in calendar: Calendar) {
-        let time = calendar.gregorian.dateComponents([.hour, .minute], from: now)
-        let minute = (time.hour ?? 0) * 60 + (time.minute ?? 0)
-        let nextHalfHour = (minute + 29) / 30 * 30
+        let nextHalfHour = (now.minuteOfDay(in: calendar) + 29) / 30 * 30
         let isPastMidnight = nextHalfHour == PlannedTask.minutesInDay
         name = ""
         self.day = isPastMidnight && day == CivilDay(of: now, in: calendar) ? day.adding(1) : day
@@ -24,12 +22,23 @@ public struct TaskDraft: Equatable, Sendable {
         minutes = task.minutes
     }
 
-    public var endMinute: Int {
-        get { (startMinute + minutes) % PlannedTask.minutesInDay }
-        set {
-            let length = (newValue - startMinute) % PlannedTask.minutesInDay
-            minutes = length < 0 ? length + PlannedTask.minutesInDay : length
+    public func endMinute(in calendar: Calendar) -> Int {
+        start(in: calendar).addingTimeInterval(TimeInterval(minutes * 60)).minuteOfDay(in: calendar)
+    }
+
+    public mutating func setEndMinute(_ minute: Int, in calendar: Calendar) {
+        guard minute != endMinute(in: calendar) else { return }
+        let start = start(in: calendar)
+        let end = day.date(atMinute: minute, in: calendar)
+        guard end != start else {
+            minutes = 0
+            return
         }
+        let next = [end, end.repeated(on: day, in: calendar), day.adding(1).date(atMinute: minute, in: calendar)]
+            .compactMap(\.self)
+            .first { start < $0 }
+        let length = (next ?? start).timeIntervalSince(start) / 60
+        minutes = min(Int(length), PlannedTask.minutesInDay - 1)
     }
 
     public var isValid: Bool {
@@ -44,5 +53,23 @@ public struct TaskDraft: Equatable, Sendable {
             id: old?.id ?? UUID(), name: name, day: day,
             startMinute: startMinute, minutes: minutes, isDone: old?.isDone ?? false
         )
+    }
+
+    private func start(in calendar: Calendar) -> Date {
+        day.date(atMinute: startMinute, in: calendar)
+    }
+}
+
+private extension Date {
+    func minuteOfDay(in calendar: Calendar) -> Int {
+        let time = calendar.gregorian.dateComponents([.hour, .minute], from: self)
+        return (time.hour ?? 0) * 60 + (time.minute ?? 0)
+    }
+
+    func repeated(on day: CivilDay, in calendar: Calendar) -> Date? {
+        let zone = calendar.timeZone
+        let clockGoesBack = zone.secondsFromGMT(for: self) - zone.secondsFromGMT(for: day.adding(1).start(in: calendar))
+        let later = addingTimeInterval(TimeInterval(clockGoesBack))
+        return clockGoesBack > 0 && later.minuteOfDay(in: calendar) == minuteOfDay(in: calendar) ? later : nil
     }
 }
