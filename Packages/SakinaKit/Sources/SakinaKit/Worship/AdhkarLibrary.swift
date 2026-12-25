@@ -81,7 +81,7 @@ public struct QuranPages: Sendable {
 
     public static let count = 604
 
-    static var surahNames: [LocalizedPair] { content.surahs }
+    public static var surahNames: [LocalizedPair] { content.surahs }
 
     public static func surah(onPage page: Int) -> (number: Int, name: LocalizedPair) {
         let number = content.pages[min(max(page, 1), count) - 1]

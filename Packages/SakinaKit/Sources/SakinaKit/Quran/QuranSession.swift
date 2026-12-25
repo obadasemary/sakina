@@ -3,7 +3,7 @@ import Foundation
 public enum QuranItem: Hashable, Codable, Sendable {
     case station(QuranStation.ID), surah(reciter: Reciter.ID, number: Int)
 
-    var isLive: Bool {
+    public var isLive: Bool {
         if case .station = self { true } else { false }
     }
 }
@@ -40,6 +40,10 @@ public struct QuranSession: Equatable, Sendable {
     private var adhanIsSounding = false
 
     public init() {}
+
+    public var isActive: Bool {
+        phase == .connecting || phase == .playing
+    }
 
     public mutating func choose(_ newItem: QuranItem, adhanSounds: Bool) -> [Effect] {
         if adhanSounds { adhanIsSounding = true }
@@ -121,10 +125,6 @@ public struct QuranSession: Equatable, Sendable {
     public mutating func otherMusicStarted(at place: TimeInterval) -> [Effect] {
         guard hasSlot else { return [] }
         return stop(at: place) + releaseSlot()
-    }
-
-    private var isActive: Bool {
-        phase == .connecting || phase == .playing
     }
 
     private mutating func start() -> [Effect] {
