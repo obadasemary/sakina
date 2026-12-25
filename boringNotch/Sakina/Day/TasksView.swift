@@ -6,6 +6,8 @@ struct TasksView: View {
     let dayState: DayNotchState
     let onScrollAreaHover: (Bool) -> Void
 
+    @EnvironmentObject private var notch: BoringViewModel
+
     var body: some View {
         let day = dayState.chosenDay ?? services.today
         let tasks = services.store.shownTasks(on: day, at: services.now, in: services.calendar)
@@ -14,7 +16,7 @@ struct TasksView: View {
         VStack(spacing: 6) {
             header(day, isSaving: isSaving)
             if !tasks.isEmpty {
-                TaskList(tasks: tasks, services: services, onScrollAreaHover: onScrollAreaHover)
+                TaskList(tasks: tasks, services: services, edit: edit, onScrollAreaHover: onScrollAreaHover)
                     .id(day)
             } else if isSaving {
                 Text("No tasks on this day.")
@@ -92,7 +94,17 @@ struct TasksView: View {
         dayState.show(day, today: services.today)
     }
 
-    private func newTask(on day: CivilDay) {}
+    private func newTask(on day: CivilDay) {
+        TaskEntryPanel.show(services.draft(on: day), on: screen)
+    }
+
+    private func edit(_ task: PlannedTask) {
+        TaskEntryPanel.show(TaskDraft(task), editing: task, on: screen)
+    }
+
+    private var screen: NSScreen? {
+        notch.screenUUID.flatMap(NSScreen.screen(withUUID:))
+    }
 }
 
 extension LocalizedStringKey {
@@ -104,6 +116,7 @@ private struct TaskList: View {
 
     let tasks: [PlannedTask]
     let services: PlannerServices
+    let edit: (PlannedTask) -> Void
     let onScrollAreaHover: (Bool) -> Void
 
     @State private var isScrollable = false
@@ -121,7 +134,8 @@ private struct TaskList: View {
                             time: "\(text.shortTime(interval.start)) – \(text.shortTime(interval.end))",
                             timeLeft: task.isRunning(at: services.now, in: calendar)
                                 ? text.timeLeft(interval.end.timeIntervalSince(services.now)) : nil,
-                            toggle: { services.setDone(!task.isDone, task.id) }
+                            toggle: { services.setDone(!task.isDone, task.id) },
+                            edit: { edit(task) }
                         )
                     }
                 }
@@ -144,6 +158,7 @@ private struct TaskRow: View {
     let time: String
     let timeLeft: String?
     let toggle: () -> Void
+    let edit: () -> Void
 
     var body: some View {
         let isRunning = timeLeft != nil
@@ -164,11 +179,15 @@ private struct TaskRow: View {
                     .monospacedDigit()
                     .foregroundStyle(isRunning ? Color.prayerGreen : Color.prayerSecondary)
                     .frame(width: 104, alignment: .leading)
-                Text(task.name)
-                    .font(.system(size: 12.5, weight: .medium))
-                    .foregroundStyle(task.isDone ? Color.prayerSecondary : .white)
-                    .help(task.name)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                Button(action: edit) {
+                    Text(task.name)
+                        .font(.system(size: 12.5, weight: .medium))
+                        .foregroundStyle(task.isDone ? Color.prayerSecondary : .white)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(task.name)
                 if let timeLeft {
                     Text("Now · \(timeLeft) left")
                         .font(.system(size: 11))

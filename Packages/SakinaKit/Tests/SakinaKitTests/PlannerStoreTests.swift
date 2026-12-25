@@ -114,6 +114,20 @@ final class PlannerStoreTests {
         #expect(PlannerStore(url: url).tasks(on: today) == [report])
     }
 
+    @Test func aTaskIsFoundAsItIsNow() {
+        var report = task("Report", on: today, at: 600)
+        PlannerStore(url: url).save(report)
+        let store = PlannerStore(url: url)
+        #expect(store.task(report.id) == report)
+        store.setDone(true, report.id)
+        report.isDone = true
+        #expect(store.task(report.id) == report)
+        store.delete(report.id)
+        #expect(store.task(report.id) == nil)
+        #expect(store.task(UUID()) == nil)
+        #expect(store.isSaving)
+    }
+
     @Test func anUnknownTaskChangesNothing() {
         let store = PlannerStore(url: url)
         let report = task("Report", on: today, at: 600)

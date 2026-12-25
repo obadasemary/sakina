@@ -1,4 +1,5 @@
 import AppKit
+import KeyboardShortcuts
 import Observation
 import SakinaKit
 
@@ -59,6 +60,10 @@ final class PlannerServices {
             TimeZone.ReferenceType.resetSystemTimeZone()
             $0.update()
         }
+        KeyboardShortcuts.onKeyDown(for: .newTask) { [weak self] in
+            guard let self else { return }
+            TaskEntryPanel.show(draft(), on: nil)
+        }
         update()
     }
 
@@ -71,6 +76,19 @@ final class PlannerServices {
         while case let delay = date.timeIntervalSince(currentDate()), delay > 0 {
             try await Task.sleep(for: .seconds(delay))
         }
+    }
+
+    func draft(on day: CivilDay? = nil) -> TaskDraft {
+        refresh()
+        return TaskDraft(on: day ?? today, at: now, in: calendar)
+    }
+
+    func save(_ task: PlannedTask) {
+        change { $0.save(task) }
+    }
+
+    func delete(_ id: UUID) {
+        change { $0.delete(id) }
     }
 
     func setDone(_ isDone: Bool, _ id: UUID) {

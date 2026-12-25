@@ -39,6 +39,15 @@ public final class PlannerStore {
         return self.tasks(on: day.adding(-1)).filter { $0.isRunning(at: now, in: calendar) } + tasks
     }
 
+    public func task(_ id: UUID) -> PlannedTask? {
+        do {
+            return try readTask(id)
+        } catch {
+            file.noteUnreadable()
+            return nil
+        }
+    }
+
     public func save(_ task: PlannedTask) {
         guard let task = TaskDraft(task).task(replacing: task) else { return }
         guard (try? readTasks(on: task.day)) != nil else {
@@ -49,23 +58,14 @@ public final class PlannerStore {
     }
 
     public func setDone(_ isDone: Bool, _ id: UUID) {
-        guard var task = savedTask(id) else { return }
+        guard var task = self.task(id) else { return }
         task.isDone = isDone
         save(task)
     }
 
     public func delete(_ id: UUID) {
-        guard savedTask(id) != nil else { return }
+        guard task(id) != nil else { return }
         change(id, to: nil)
-    }
-
-    private func savedTask(_ id: UUID) -> PlannedTask? {
-        do {
-            return try readTask(id)
-        } catch {
-            file.noteUnreadable()
-            return nil
-        }
     }
 
     private func canReadTask(_ id: UUID) -> Bool {
