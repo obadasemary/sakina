@@ -15,11 +15,12 @@ public enum SecretDetector {
 
     private static func isCardNumber(_ text: String) -> Bool {
         var digits: [Int] = []
-        for byte in text.utf8 {
-            switch byte {
-            case UInt8(ascii: "0")...UInt8(ascii: "9"): digits.append(Int(byte - UInt8(ascii: "0")))
-            case UInt8(ascii: " "), UInt8(ascii: "-"): continue
-            default: return false
+        for scalar in text.unicodeScalars {
+            let properties = scalar.properties
+            if properties.numericType == .decimal, let value = properties.numericValue {
+                digits.append(Int(value))
+            } else if !properties.isWhitespace, properties.generalCategory != .dashPunctuation {
+                return false
             }
         }
         guard cardLengths.contains(digits.count) else { return false }
@@ -32,12 +33,12 @@ public enum SecretDetector {
     }
 
     private static func isKey(_ text: String) -> Bool {
-        text.count >= shortestKey
-            && !text.unicodeScalars.contains(where: \.properties.isWhitespace)
-            && keyPrefixes.contains(where: text.hasPrefix)
+        guard let word = text.unicodeScalars.split(whereSeparator: \.properties.isWhitespace).first.map(String.init)
+        else { return false }
+        return word.count >= shortestKey && keyPrefixes.contains(where: word.hasPrefix)
     }
 
     private static func holdsPrivateKey(_ text: String) -> Bool {
-        text.range(of: "-----BEGIN [^\\r\\n]*PRIVATE KEY-----", options: .regularExpression) != nil
+        text.range(of: "-----BEGIN [^\\r\\n]*PRIVATE KEY( BLOCK)?-----", options: .regularExpression) != nil
     }
 }
