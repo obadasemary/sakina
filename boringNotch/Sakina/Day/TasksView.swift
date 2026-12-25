@@ -131,7 +131,7 @@ private struct TaskList: View {
                         let interval = task.interval(in: calendar)
                         TaskRow(
                             task: task,
-                            time: "\(text.shortTime(interval.start)) – \(text.shortTime(interval.end))",
+                            time: text.range(from: interval.start, to: interval.end),
                             timeLeft: task.isRunning(at: services.now, in: calendar)
                                 ? text.timeLeft(interval.end.timeIntervalSince(services.now)) : nil,
                             toggle: { services.setDone(!task.isDone, task.id) },

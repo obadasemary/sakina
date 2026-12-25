@@ -65,24 +65,16 @@ private struct AdhanDismissButton: View {
     let alert: PrayerAlert
 
     var body: some View {
-        Button {
+        NotchAlertButton(title: title) {
             AdhanController.shared.dismiss(alert)
-        } label: {
-            Group {
-                switch alert {
-                case .adhan: Text("Stop")
-                case .silent, .lateNotice: Text("OK")
-                }
-            }
-            .font(.system(size: 11))
-            .foregroundStyle(.white)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 3)
-            .background(Color.prayerControl, in: Capsule())
-            .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
-        .fixedSize()
+    }
+
+    private var title: Text {
+        switch alert {
+        case .adhan: Text("Stop")
+        case .silent, .lateNotice: Text("OK")
+        }
     }
 }
 

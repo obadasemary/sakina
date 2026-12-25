@@ -48,6 +48,9 @@ struct SettingsView: View {
                 NavigationLink(value: "Quran") {
                     Label("Quran and lyrics", systemImage: "book")
                 }
+                NavigationLink(value: "Today") {
+                    Label("Today", systemImage: "sun.max")
+                }
                 NavigationLink(value: "HUD") {
                     Label("HUDs", systemImage: "dial.medium.fill")
                 }
@@ -94,6 +97,8 @@ struct SettingsView: View {
                     WorshipSettingsView()
                 case "Quran":
                     QuranSettingsView()
+                case "Today":
+                    DaySettingsView()
                 case "HUD":
                     HUD()
                 case "Battery":

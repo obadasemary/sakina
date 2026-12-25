@@ -1,7 +1,9 @@
 import AppKit
+import Defaults
 import KeyboardShortcuts
 import Observation
 import SakinaKit
+import SwiftUI
 
 @MainActor
 @Observable
@@ -12,24 +14,25 @@ final class PlannerServices {
         #if DEBUG
         let clock = LaunchClock.shared
         let debugFile = folder.appending(path: "Planner-now.store")
-        let services = PlannerServices(
+        return PlannerServices(
             store: PlannerStore(url: clock == nil ? file : debugFile), now: { clock?.date(at: .now) ?? .now }
         )
         #else
-        let services = PlannerServices(store: PlannerStore(url: file))
+        return PlannerServices(store: PlannerStore(url: file))
         #endif
-        services.start()
-        return services
     }()
 
     let store: PlannerStore
     private(set) var now: Date
+    private(set) var alert: TaskAlert?
 
     private var timeZone = TimeZone.current
     private let currentDate: () -> Date
     @ObservationIgnored private var alertPlanner = TaskAlertPlanner()
+    @ObservationIgnored private var postedAlert: TaskAlert.ID?
     @ObservationIgnored private var isStarted = false
     @ObservationIgnored private var wakeTask: Task<Void, Never>?
+    @ObservationIgnored private var settingsTask: Task<Void, Never>?
 
     init(store: PlannerStore, now: @escaping () -> Date = { .now }) {
         self.store = store
@@ -64,6 +67,11 @@ final class PlannerServices {
             guard let self else { return }
             TaskEntryPanel.show(draft(), on: nil)
         }
+        settingsTask = Task { [weak self] in
+            for await _ in Defaults.updates(.taskAlert, initial: false) {
+                self?.update()
+            }
+        }
         update()
     }
 
@@ -95,6 +103,24 @@ final class PlannerServices {
         change { $0.setDone(isDone, id) }
     }
 
+    func alertShown() -> TaskAlert? {
+        let shown = alert?.id
+        update()
+        return alert?.id == shown ? alert : nil
+    }
+
+    func alertWaitedTooLong() {
+        postedAlert = nil
+        update()
+    }
+
+    func finishAlert(_ id: TaskAlert.ID) {
+        update()
+        guard alert?.id == id else { return }
+        alertPlanner.finishCurrent(at: now)
+        updateNotch()
+    }
+
     private func change(_ edit: (PlannerStore) -> Void) {
         update()
         edit(store)
@@ -104,7 +130,7 @@ final class PlannerServices {
     private func update() {
         refresh()
         let tasks = store.tasks(on: today.adding(-1)) + store.tasks(on: today)
-        alertPlanner.update(tasks, isOn: true, at: now, in: calendar)
+        alertPlanner.update(tasks, isOn: Defaults[.taskAlert], at: now, in: calendar)
         wakeTask?.cancel()
         let delay = alertPlanner.nextWake(after: now, in: calendar).timeIntervalSince(now)
         wakeTask = Task { [weak self] in
@@ -112,5 +138,29 @@ final class PlannerServices {
             guard !Task.isCancelled else { return }
             self?.update()
         }
+        updateNotch()
+    }
+
+    private func updateNotch() {
+        let current = alertPlanner.current
+        if alert != current {
+            withAnimation(NotchMotion.animation(.smooth)) {
+                alert = current
+            }
+        }
+        guard postedAlert != current?.id else { return }
+        postedAlert = current?.id
+        if let current {
+            let timeLeft = current.end.timeIntervalSince(now)
+            NotchSlotController.shared.post(.taskStart(until: .now.addingTimeInterval(timeLeft)))
+        } else {
+            NotchSlotController.shared.withdraw(.taskStart)
+        }
+    }
+}
+
+extension PrayerTimeText {
+    func range(from start: Date, to end: Date) -> String {
+        "\(shortTime(start)) – \(shortTime(end))"
     }
 }

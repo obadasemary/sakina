@@ -27,6 +27,8 @@ extension Defaults.Keys {
     static let defaultReciter = Key<Reciter.ID>("defaultReciter", default: "mahmoud-husary/r1")
     static let showsVerses = Key<Bool>("showsVerses", default: true)
     static let dhikrReminder = Key<ReminderSchedule>("dhikrReminder", default: ReminderSchedule())
+    static let taskAlert = Key<Bool>("taskAlert", default: true)
+    static let taskAlertSound = Key<Bool>("taskAlertSound", default: false)
 
     static func prayerAlertMode(for prayer: SakinaPrayer) -> Key<PrayerAlertMode> {
         Key("prayerAlertMode-\(prayer.rawValue)", default: .adhan)
