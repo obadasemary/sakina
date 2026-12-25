@@ -167,7 +167,7 @@ public struct TaskDraft: Equatable, Sendable {
 ```swift
 @Test func elevenStaysElevenInAnotherTimeZone()   // 11:00 in Cairo and in New York: hour 11 in both, day unchanged
 @Test func aTaskMayEndAfterMidnight()             // 23:30 + 90 min ends 01:00 the next day
-@Test func aTaskOnAClockChangeKeepsItsLength()    // New York 2027-03-14, 02:30 for 60 min: starts 03:00 or 03:30, lasts 3600 s
+@Test func aTaskOnAClockChangeKeepsItsLength()    // New York 2027-03-14, 02:30 for 60 min: starts 03:30, lasts 3600 s
 @Test func runningIncludesTheStartAndNotTheEnd()
 @Test func aDoneTaskIsNotRunning()
 @Test func daysCrossMonthsAndYears()              // 2026-12-31 + 1, 2027-03-01 - 1, 2028-02-28 + 1
@@ -319,7 +319,7 @@ extension KeyboardShortcuts.Name { static let newTask: Self }     // "newTask", 
 
 ### Task 8: Freeze version 1 and check the whole part
 
-- [ ] **Step 1: Write `Fixtures/Planner-1.0.0.store`** the same way as in Task 2: five tasks over three days, one done, one past midnight, one with an Arabic name. Add `opensThePlannerStoreOfPhase4b` to `StoreFixtureTests`. After the merge this file and `PlannerSchemaV1` are never changed.
+- [ ] **Step 1: Write `Fixtures/Planner-1.0.0.store`** the same way as in Task 2: five tasks over three days, one done, one past midnight, one with an Arabic name. Add `opensThePlannerStoreOfPhase4b` to `StoreFixtureTests`. From the first build that runs on the user's Mac, or the merge if that is earlier, this file and `PlannerSchemaV1` are never changed: a later change is a new version.
 - [ ] **Step 2: Run everything:** package tests, the Arabic check, Debug and Release builds.
 - [ ] **Step 3: Idle check in the harness.** With no task left today: one timer, set to midnight, and no redraw with the notch closed.
 - [ ] **Step 4: Update** the README's feature list and the roadmap. Whole-branch review, fixes, then push and open the PR against `main`.

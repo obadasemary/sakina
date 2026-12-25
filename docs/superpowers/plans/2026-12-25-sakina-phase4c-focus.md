@@ -146,11 +146,10 @@ extension WorshipClock { public func lastDays(_ count: Int, at now: Date) -> [Wo
 
 extension PlannerStore {
     public func focusSeconds(on day: WorshipDay) -> Int
-    func save(_ stretch: FocusSession.Stretch, on day: WorshipDay)          // replaces the same id; under 60 s nothing is written
-    func save(_ stretch: FocusSession.Stretch?, on day: WorshipDay?, session: FocusSession?)   // both in one save
+    func save(_ stretch: FocusSession.Stretch?, _ saved: SavedFocusSession?, on day: WorshipDay)
     var savedSession: SavedFocusSession? { get }
 }
-struct SavedFocusSession: Codable, Equatable { var session: FocusSession; var day: String; var savedAt: Date }
+struct SavedFocusSession: Codable, Equatable { var session: FocusSession; var day: String; var savedAt: Date }   // day of the running stretch
 
 @MainActor @Observable public final class FocusTracker {
     public private(set) var session: FocusSession?
@@ -188,7 +187,7 @@ struct SavedFocusSession: Codable, Equatable { var session: FocusSession; var da
 @Test func aFailedSaveIsRepeatedWithTheNextOne()
 ```
 - [ ] **Step 2: Run them.** Expected: FAIL.
-- [ ] **Step 3: Implement.** `PlannerSchemaV2` is 2.0.0: `PlannerSchemaV1.TaskRecord` unchanged, plus `FocusRecord` (`id` unique, `day`, `startedAt`, `seconds`, `taskName`) and `FocusStateRecord` (`id` unique and always 0, `data`). `PlannerMigrations` has one lightweight stage from V1 to V2; this shape was tried on 2026-12-25 and keeps the old rows. The task's name is stored, not its id, so deleting a task leaves its focus readable. While a session runs, the tracker saves the stretch and the session together once a minute.
+- [ ] **Step 3: Implement.** `PlannerSchemaV2` is 2.0.0: `PlannerSchemaV1.TaskRecord` unchanged, plus `FocusRecord` (`id` unique, `day`, `startedAt`, `seconds`, `taskName`) and `FocusStateRecord` (`id` unique and always 0, `data`). `PlannerMigrations` has one lightweight stage from V1 to V2; this shape was tried on 2026-12-25 and keeps the old rows. The task's name is stored, not its id, so deleting a task leaves its focus readable. While a session runs, the tracker saves the stretch and the session together, in one save, once a minute. A stretch replaces the one with the same id, and under 60 seconds it is not written. A nil session clears the saved one. The day is chosen when a stretch starts, and each focus phase of a Pomodoro is its own stretch.
 - [ ] **Step 4: Run all package tests.** Expected: PASS.
 - [ ] **Step 5: Commit** "Keep focus time through quitting and crashes".
 
@@ -263,7 +262,7 @@ Defaults: `focusLengths` (`FocusLengths()`), `focusSound` (`true`), `focusGoalMi
 
 ### Task 6: Freeze version 2 and check the whole part
 
-- [ ] **Step 1: Write `Fixtures/Planner-2.0.0.store`** as in 4b's Task 2: tasks, stretches on three days, and a paused Pomodoro in round 2. Add `opensThePlannerStoreOfPhase4c`. From the merge on, `PlannerSchemaV2` is never changed.
+- [ ] **Step 1: Write `Fixtures/Planner-2.0.0.store`** as in 4b's Task 2: tasks, stretches on three days, and a paused Pomodoro in round 2. Add `opensThePlannerStoreOfPhase4c`. Frozen from the first build that runs on the user's Mac, or the merge, as in 4b.
 - [ ] **Step 2: Run everything:** package tests, the Arabic check, Debug and Release builds.
 - [ ] **Step 3: Idle check in the harness.** With no session, and with one paused or waiting: `FocusController` has no timer. Running with the notch hidden: one wake a minute and no redraw.
 - [ ] **Step 4: Update** the README and roadmap. Tell phase 7's thread, through the coordinator, that the two ids and `FocusController.shared.tracker.session` are merged. Whole-branch review, fixes, push, PR against `main`.
