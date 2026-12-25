@@ -1,6 +1,6 @@
 # Sakina (سكينة)
 
-Sakina is a free, open-source macOS app that turns the MacBook notch into a calm, useful space, with prayer times and the adhan, adhkar and tasbeeh, Quran radio, music controls, calendar and reminders, a file shelf and system HUDs.
+Sakina is a free, open-source macOS app that turns the MacBook notch into a calm, useful space, with prayer times and the adhan, adhkar and tasbeeh, Quran radio, timed tasks, music controls, calendar and reminders, a file shelf and system HUDs.
 
 Sakina is in early development. The latest version is [0.1.1](https://github.com/obadasemary/sakina/releases/tag/v0.1.1).
 
@@ -78,9 +78,21 @@ The Prayer tab has a Quran page with two parts, Radio and Surahs. Nothing starts
 - The national Quran radio stations belong to their broadcasters. Sakina links to them, and does not record or relay them.
 - The lyrics come from [LRCLIB](https://lrclib.net), where users add them. If it has none for a song playing in Music, Sakina shows the lyrics saved in Music. Lyrics are not part of the app.
 
+## Today
+
+The Today tab has your tasks for the day. A task has a name, a date, a start time and a length of less than 24 hours. Tasks do not repeat.
+
+- **Tasks** lists one day's tasks by start time, with arrows to other days. Click the circle to mark a task as done, or its name to edit or delete it. A task whose time is now is highlighted and shows how long is left.
+- "New task" opens a small window under the notch to type in. Return saves and Escape closes. You can also set a shortcut that opens it from anywhere. None is set at first.
+- When a task starts, the notch shows its name and time for 30 seconds. It waits while an adhan alert is showing, and a task that is over by then is not announced. A task that started while the Mac was asleep is announced when it wakes, if it is still running.
+- The alert has no sound until you turn it on, is silent during the adhan, and never pauses your music. In Settings, the Today page has the alert, its sound and the shortcut.
+- Tasks follow your Mac's clock, so 11:00 stays 11:00 in another time zone.
+- The alerts work only while Sakina is open. They are not macOS notifications.
+- Tasks are saved on your Mac and are not sent anywhere.
+
 ## Languages
 
-Arabic is in progress. The prayer, worship and Quran screens are in English and Arabic, but many screens inherited from Boring Notch are not translated yet.
+Arabic is in progress. The prayer, worship, Quran and Today screens are in English and Arabic, but many screens inherited from Boring Notch are not translated yet.
 
 If Sakina is in Arabic but your Mac is not, the Settings window stays left to right. The notch itself is right to left.
 
@@ -91,10 +103,11 @@ Done:
 1. Prayer times and the adhan
 2. Worship: adhkar, tasbeeh, the dhikr reminder, and prayer and Quran marks
 3. Quran radio, with verses and lyrics beside what is playing
+4. Productivity, first part: one priority order for what the closed notch shows, and timed tasks with a start alert
 
 Next, in this order:
 
-4. One priority order for what the closed notch shows, and productivity: timed tasks, focus timers, habits, daily history and a Today view
+4. Productivity, the rest: focus timers, habits, daily history and an overview of the day
 5. Utilities: clipboard history and link cleaning, a system monitor, keep-awake, one-tap shortcuts and selective alerts
 6. Look: island and clock styles, a companion and a YouTube panel
 7. Lock screen: radio, timer, headphones and charging
