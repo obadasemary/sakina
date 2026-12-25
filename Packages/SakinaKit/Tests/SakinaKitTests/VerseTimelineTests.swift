@@ -57,7 +57,7 @@ struct VerseTimelineTests {
         #expect(mulk.nextChange(after: 646.29) == nil)
         #expect(mulk.startOfNextVerse(at: 10) == 23.88)
         #expect(mulk.startOfNextVerse(at: 646.29) == nil)
-        #expect(repeated.startOfNextVerse(at: 10) == 20)
+        #expect(repeated.nextChange(after: 10) == 20)
     }
 
     @Test func previousGoesToTheStartOfThisVerseFirst() throws {
@@ -68,9 +68,41 @@ struct VerseTimelineTests {
         #expect(mulk.startOfPreviousVerse(at: 2) == 0)
         #expect(mulk.startOfPreviousVerse(at: 0) == 0)
         #expect(repeated.startOfPreviousVerse(at: 8) == 1)
-        #expect(repeated.startOfPreviousVerse(at: 21) == 5)
-        #expect(repeated.startOfPreviousVerse(at: 23) == 5)
-        #expect(repeated.startOfPreviousVerse(at: 23.5) == 20)
+    }
+
+    @Test func aVerseTakenTwiceIsOneStop() throws {
+        let timeline = VerseTimeline(entries: try timing(surah: 37))
+        #expect(timeline.line(at: 1718) == .verse(151))
+        #expect(timeline.nextChange(after: 1707) == 1719.657)
+        for time in [1707.0, 1718, 1720] {
+            #expect(timeline.startOfNextVerse(at: time) == 1724.94)
+        }
+        #expect(timeline.startOfNextVerse(at: 1700) == 1706.69)
+        #expect(timeline.startOfPreviousVerse(at: 1709) == 1690.26)
+        #expect(timeline.startOfPreviousVerse(at: 1710) == 1706.69)
+        #expect(timeline.startOfPreviousVerse(at: 1720) == 1706.69)
+        #expect(timeline.startOfPreviousVerse(at: 1725) == 1706.69)
+    }
+
+    @Test func theBasmalahIsAStop() throws {
+        let mulk = try mulk()
+        #expect(mulk.startOfNextVerse(at: 0) == 0.297)
+        #expect(mulk.startOfNextVerse(at: 0.297) == 8.85)
+        #expect(mulk.startOfPreviousVerse(at: 10) == 0.297)
+        #expect(mulk.startOfPreviousVerse(at: 5) == 0.297)
+    }
+
+    @Test(arguments: [0, -1, 115])
+    func aSurahOutsideTheQuranHasNoText(surah: Int) throws {
+        let mulk = try mulk()
+        for line in [VerseTimeline.Line.surahName, .basmalah, .verse(1)] {
+            #expect(mulk.text(of: line, surah: surah, in: text) == nil)
+        }
+    }
+
+    @Test(arguments: [0, -1, 31])
+    func aVerseOutsideTheSurahHasNoText(verse: Int) throws {
+        #expect(try mulk().text(of: .verse(verse), surah: 67, in: text) == nil)
     }
 
     @Test func aLengthOneAndAHalfSecondsAwayGivesNil() throws {
@@ -93,7 +125,6 @@ struct VerseTimelineTests {
     @Test func seekingBackGivesTheEarlierVerse() throws {
         let mulk = try mulk()
         #expect(mulk.line(at: 50) == .verse(3))
-        #expect(mulk.line(at: 10) == .verse(1))
         #expect(mulk.line(at: 10) == .verse(1))
         #expect(mulk.line(at: 1) == .basmalah)
     }

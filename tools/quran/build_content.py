@@ -103,6 +103,11 @@ def timing_problem(entries: list[list[int]], verse_count: int, length: int) -> t
     return None
 
 
+def goes_back(entries: list[list[int]]) -> bool:
+    verses = [number for number, _, _ in entries if number > 0]
+    return any(following < number for number, following in zip(verses, verses[1:]))
+
+
 def https(address: str) -> str:
     if not address.startswith("https://"):
         raise ContentError(f"{address} is not an https address")
@@ -147,6 +152,11 @@ def read_reciter(entry: dict, inputs: Path, recitations: dict[str, dict], radios
         entries = times["ayah_timings"]["ayahs"]
         problem = timing_problem(entries, counts[surah - 1], length)
         if problem:
+            if not goes_back(entries):
+                raise ContentError(
+                    f"{code} fails surah {surah} for another reason than a jump back, "
+                    f"which the review page does not say: {problem}"
+                )
             problems[surah] = problem
         lengths.append(length)
         timings.append(None if problem else entries)

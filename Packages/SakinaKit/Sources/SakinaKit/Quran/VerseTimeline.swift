@@ -6,6 +6,7 @@ public struct VerseTimeline: Equatable, Sendable {
     }
 
     private let entries: [TimedVerse]
+    private let stops: [TimeInterval]
 
     public init?(reciter: Reciter.ID, surah: Int, audioLength: TimeInterval) {
         guard let entries = Recitations.timing(reciter: reciter, surah: surah),
@@ -17,6 +18,9 @@ public struct VerseTimeline: Equatable, Sendable {
 
     public init(entries: [TimedVerse]) {
         self.entries = entries
+        stops = entries.indices
+            .filter { $0 == 0 || entries[$0].verse != entries[$0 - 1].verse }
+            .map { entries[$0].start }
     }
 
     public func line(at time: TimeInterval) -> Line {
@@ -40,23 +44,25 @@ public struct VerseTimeline: Equatable, Sendable {
     }
 
     public func startOfPreviousVerse(at time: TimeInterval) -> TimeInterval {
-        guard let index = index(at: time) else { return 0 }
-        if time - entries[index].start > 3 { return entries[index].start }
-        return index > 0 ? entries[index - 1].start : 0
+        let begun = stops.prefix { $0 <= time }
+        guard let current = begun.last else { return 0 }
+        return time - current > 3 ? current : begun.dropLast().last ?? 0
     }
 
     public func startOfNextVerse(at time: TimeInterval) -> TimeInterval? {
-        nextChange(after: time)
+        stops.first { $0 > time }
     }
 
     public func text(of line: Line, surah: Int, in text: QuranText) -> String? {
+        guard (1...text.surahCount).contains(surah) else { return nil }
         switch line {
         case .surahName:
-            nil
+            return nil
         case .basmalah:
-            text.basmalah(of: surah)
+            return text.basmalah(of: surah)
         case .verse(let number):
-            entries.contains { $0.verse == 0 }
+            guard (1...text.verseCount(of: surah)).contains(number) else { return nil }
+            return entries.contains { $0.verse == 0 }
                 ? text.verseWithoutBasmalah(number, of: surah)
                 : text.verse(number, of: surah)
         }

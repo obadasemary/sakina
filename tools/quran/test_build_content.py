@@ -156,7 +156,7 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(self.build(), self.build())
 
     def test_a_failing_surah_keeps_its_length_and_loses_its_verses(self):
-        del self.timing["surahs"]["67"]["ayah_timings"]["ayahs"][3]
+        self.timing["surahs"]["67"]["ayah_timings"]["ayahs"][4][0] = 2
         files = self.build()
         reciter = json.loads(files[f"{bc.RESOURCES}/recitations.json"])[0]
         timing = json.loads(files[f"{bc.RESOURCES}/timing-some-reciter-r1.json"])
@@ -164,7 +164,16 @@ class BuildTests(unittest.TestCase):
         self.assertEqual(reciter["lengths"], [count * 1000 for count in self.counts])
         self.assertIsNone(timing[66])
         self.assertEqual(timing[67][0], [1, 0, 1000])
-        self.assertIn("بعد الآية 3 تأتي الآية 5", files[bc.REVIEW_PATH])
+        self.assertIn("بعد الآية 4 تأتي الآية 2", files[bc.REVIEW_PATH])
+
+    def test_a_surah_rejected_without_a_jump_back_stops_the_build(self):
+        del self.timing["surahs"]["67"]["ayah_timings"]["ayahs"][3]
+        self.fails("surah 67")
+
+    def test_a_jump_back_after_another_problem_passes(self):
+        entries = self.timing["surahs"]["67"]["ayah_timings"]["ayahs"]
+        entries[4][0], entries[5][0] = 6, 5
+        self.assertIn("بعد الآية 4 تأتي الآية 6", self.build()[bc.REVIEW_PATH])
 
     def test_stations_are_national_first_and_a_reciter_without_a_radio_has_none(self):
         config = self.config()
