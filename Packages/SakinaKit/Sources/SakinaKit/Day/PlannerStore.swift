@@ -1,0 +1,116 @@
+import Foundation
+import SwiftData
+
+@MainActor @Observable
+public final class PlannerStore {
+    private typealias TaskRecord = PlannerSchema.TaskRecord
+
+    private let file: StoreFile
+    @ObservationIgnored private var days: [CivilDay: [PlannedTask]] = [:]
+    @ObservationIgnored private var unreadDays: Set<CivilDay> = []
+    @ObservationIgnored private var unsaved: [UUID: PlannedTask?] = [:]
+
+    public init(url: URL) {
+        file = StoreFile(PlannerSchema.self, url: url) { context in
+            var first = FetchDescriptor<TaskRecord>()
+            first.fetchLimit = 1
+            _ = try context.fetch(first)
+        }
+    }
+
+    public var isSaving: Bool {
+        _ = file.revision
+        let days = unreadDays
+        return file.isSaving && days.allSatisfy { (try? readTasks(on: $0)) != nil }
+    }
+
+    public func tasks(on day: CivilDay) -> [PlannedTask] {
+        _ = file.revision
+        return (try? readTasks(on: day)) ?? []
+    }
+
+    public func shownTasks(on day: CivilDay, at now: Date, in calendar: Calendar) -> [PlannedTask] {
+        let tasks = tasks(on: day)
+        guard day == CivilDay(of: now, in: calendar) else { return tasks }
+        return self.tasks(on: day.adding(-1)).filter { $0.isRunning(at: now, in: calendar) } + tasks
+    }
+
+    public func save(_ task: PlannedTask) {
+        guard let task = TaskDraft(task).task(replacing: task) else { return }
+        guard (try? readTasks(on: task.day)) != nil else {
+            file.noteUnreadable()
+            return
+        }
+        change(task.id, to: task)
+    }
+
+    public func setDone(_ isDone: Bool, _ id: UUID) {
+        guard var task = savedTask(id) else { return }
+        task.isDone = isDone
+        save(task)
+    }
+
+    public func delete(_ id: UUID) {
+        guard savedTask(id) != nil else { return }
+        change(id, to: nil)
+    }
+
+    private func savedTask(_ id: UUID) -> PlannedTask? {
+        if let change = unsaved[id] { return change }
+        if let task = days.values.joined().first(where: { $0.id == id }) { return task }
+        do {
+            return try Self.record(of: id, in: ModelContext(file.container))?.task
+        } catch {
+            file.noteUnreadable()
+            return nil
+        }
+    }
+
+    private func readTasks(on day: CivilDay) throws -> [PlannedTask] {
+        if let tasks = days[day] { return tasks }
+        unreadDays.insert(day)
+        let id = day.id
+        let tasks = try ModelContext(file.container)
+            .fetch(FetchDescriptor<TaskRecord>(predicate: #Predicate { $0.day == id }))
+            .map(\.task)
+            .filter { unsaved[$0.id] == nil }
+            .inOrder
+        days[day] = tasks
+        unreadDays.remove(day)
+        return tasks
+    }
+
+    private func change(_ id: UUID, to task: PlannedTask?) {
+        for day in days.keys {
+            days[day]?.removeAll { $0.id == id }
+        }
+        if let task, let tasks = days[task.day] {
+            days[task.day] = (tasks + [task]).inOrder
+        }
+        unsaved.updateValue(task, forKey: id)
+        file.save({ context in
+            for (id, task) in unsaved {
+                let record = try Self.record(of: id, in: context)
+                if let task, let record {
+                    record.task = task
+                } else if let task {
+                    context.insert(TaskRecord(task))
+                } else if let record {
+                    context.delete(record)
+                }
+            }
+        }, onSaved: {
+            unsaved = [:]
+        })
+    }
+
+    private static func record(of id: UUID, in context: ModelContext) throws -> TaskRecord? {
+        try context.fetch(FetchDescriptor<TaskRecord>(predicate: #Predicate { $0.id == id })).first
+    }
+}
+
+private extension [PlannedTask] {
+    var inOrder: [PlannedTask] {
+        sorted { ($0.startMinute, $0.name, $0.id.uuidString) < ($1.startMinute, $1.name, $1.id.uuidString) }
+    }
+}
