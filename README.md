@@ -2,7 +2,7 @@
 
 Sakina is a free, open-source macOS app that turns the MacBook notch into a calm, useful space, with prayer times and the adhan, adhkar and tasbeeh, Quran radio, music controls, calendar and reminders, a file shelf and system HUDs.
 
-Sakina is in early development. The latest version is [0.1.0](https://github.com/obadasemary/sakina/releases/tag/v0.1.0).
+Sakina is in early development. The latest version is [0.1.1](https://github.com/obadasemary/sakina/releases/tag/v0.1.1).
 
 ## Install
 
@@ -56,8 +56,6 @@ The Prayer tab has five pages. Four are for worship, and the fifth is the [Quran
 - The adhkar are in Arabic in both languages of the app. There is no English translation yet, because the ones we found come from sites that do not state their terms of reuse. We will add one when we have permission.
 
 ## Quran
-
-This section describes the source code. The Quran page is not in 0.1.0 and will come in a later version. In 0.1.0, the lyrics setting is on the Media page in Settings.
 
 The Prayer tab has a Quran page with two parts, Radio and Surahs. Nothing starts playing by itself.
 
