@@ -8,13 +8,26 @@ The signed release workflow and in-app updates are done (`docs/release.md`). Fou
 
 **Goal:** a setting "Quiet the adhan during Focus", off by default. When it is on and a Focus is active, the adhan shows in the notch without sound.
 
-**What we know**
+**What we knew before the trial**
 - `INFocusStatusCenter` is available from macOS 12. It only says whether a Focus is on, not which one.
 - `isFocused` can be empty, for example when the user has not given permission.
 - The likely requirement is the Communication Notifications entitlement. Discord and ChatGPT, both signed with a Developer ID, carry it together with an embedded provisioning profile. So it is possible outside the App Store.
 - Developers report that macOS stops an app at launch if it has this entitlement without a matching profile, or if the profile names a different certificate.
 
 **Step 1: a trial before any interface work.** Build a small test app with its own bundle ID, signed with the Developer ID. Check three cases: no entitlement, the entitlement with a profile, and permission refused. Record what `authorizationStatus` and `isFocused` return with a Focus on and off. The user approves the test App ID and the window first, then turns Focus on and off and answers the permission question.
+
+**Result, 2026-12-25: it works, and the entitlement is required.** Tested on macOS 26 with a sandboxed app signed with the Developer ID.
+
+| Case | Permission | What the app read |
+|---|---|---|
+| Entitlement and profile, before asking | not asked | off |
+| Entitlement and profile, allowed | allowed | on within seconds of turning on Do Not Disturb, then off again |
+| No entitlement, allowed | allowed | off, and macOS logged "without Communication Notifications entitlement tried to get Focus Status" |
+
+- Only the Focus permission was needed. macOS refused the test app's notification permission, perhaps because it ran from a temporary folder, and the status was still right. Apple's documentation asks for both.
+- `isFocused` was off, not empty, when the app had no access. So trust it only when `authorizationStatus` is authorized. Without the entitlement even that is not enough, so `verify.sh` must check that the entitlement is there.
+- Xcode's export made the profile and enabled the capability for the App ID. The profile accepted the certificate that the release workflow uses, and lasts until 2044.
+- Not tested: refusing the permission, a Focus other than Do Not Disturb, and a Focus that lists the app as allowed. Apple says the last one reads as off.
 
 **Step 2, only if the trial works**
 1. The user approves registering the App ID `io.github.obadasemary.sakina` with Communication Notifications, and a Developer ID provisioning profile for it.
