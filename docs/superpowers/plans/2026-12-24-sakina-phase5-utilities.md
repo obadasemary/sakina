@@ -196,7 +196,7 @@ func leavesTheRestAlone(text: String)                     // clean(text) == nil
 func removesEveryListedName(name: String)
 ```
 - [ ] **Step 2: Run** `swift test --package-path Packages/SakinaKit --filter LinkCleanerTests`. Expected: FAIL, `LinkCleaner` not found.
-- [ ] **Step 3: Implement.** Split the raw string at the first `#`, then the first `?`, then `&`. Never rebuild it with `URLComponents`, which re-encodes. Names compare in lower case. `trackingNames` holds the spec's "any site" list, with `utm_` as a prefix rule beside it. A site matches its host or a subdomain of it: `youtube.com`, `youtu.be`, `spotify.com`, `instagram.com`, and `x.com` or `twitter.com` when the path contains `/status/`. A query with `signature`, `x-amz-signature`, `x-goog-signature`, `sig` or `hmac` is left alone. `original` is the trimmed text. A link has the scheme `http` or `https` in any case, a host, and no white space inside. The host is read without user info and port, in lower case. When no parameter is left, the `?` goes too. The per-site rules are provisional until Task 1 step 5 checks them on real links.
+- [ ] **Step 3: Implement.** Split the raw string at the first `#`, then the first `?`, then `&`. Never rebuild it with `URLComponents`, which re-encodes. Names compare in lower case. `trackingNames` holds the spec's "any site" list, with `utm_` as a prefix rule beside it. A site matches its host or a subdomain of it: `youtube.com`, `youtu.be`, `spotify.com`, `instagram.com`, and `x.com` or `twitter.com` when the path contains `/status/`. A query with `signature`, `x-amz-signature`, `x-goog-signature`, `sig` or `hmac`, or with any name that contains `signature`, is left alone. So is a link with a backslash before its query, which browsers read as `/`, and one where a parameter to remove contains `;`, which some servers split on. `original` is the trimmed text. A link has the scheme `http` or `https` in any case, a host, and no white space inside. The host is read without user info and port, in lower case. When no parameter is left, the `?` goes too. The per-site rules are provisional until Task 1 step 5 checks them on real links.
 - [ ] **Step 4: Run the tests.** Expected: PASS.
 - [ ] **Step 5: Commit** "Add link cleaning rules".
 
@@ -292,7 +292,7 @@ func ordinaryTextIsNotSecret(text: String)
 
   `canReplaceLink` is true when there is one item, every name is in `allowedLinkTypes`, the text is a whole link, `public.url` is absent or the same link, and `public.html` is absent or its visible text is the link or its title. Text is compared trimmed. A name outside the list gives `false` without a read.
 
-  `SecretDetector`: 13 to 19 digits in any script with optional white space or dashes, whole text, Luhn; any `-----BEGIN … PRIVATE KEY-----` or `… PRIVATE KEY BLOCK-----`; a first word of 20 characters or longer that starts with `sk-`, `sk_live_`, `rk_live_`, `ghp_`, `gho_`, `github_pat_`, `glpat-`, `xoxb-`, `xoxp-`, `AKIA`, `AIza` or `npm_`. Test values are joined from two pieces, so that GitHub's own scanner does not flag the repository. `HTMLText` strips tags and entities by hand: `NSAttributedString(html:)` can load remote content. `visibleText` drops `script`, `style`, `head` and comments, decodes the common named and the numeric entities, and collapses white space.
+  `SecretDetector`: 13 to 19 digits in any script with optional white space or dashes, whole text, Luhn; any `-----BEGIN … PRIVATE KEY-----` or `… PRIVATE KEY BLOCK-----`; a first word of 20 characters or longer that starts with `sk-`, `sk_live_`, `rk_live_`, `ghp_`, `gho_`, `github_pat_`, `glpat-`, `xoxb-`, `xoxp-`, `AKIA`, `AIza` or `npm_`. Test values are joined from two pieces, so that GitHub's own scanner does not flag the repository. `HTMLText` strips tags and entities by hand: `NSAttributedString(html:)` can load remote content. Invisible format characters are dropped before these checks, and every check takes linear time, because any page can put 200 KB on the clipboard. The size of the text is checked before anything else looks at it, and HTML over the same limit gives `false`. `visibleText` is `nil` for embedded media too. It drops `script`, `style`, `head` and comments, decodes the common named and the numeric entities, and collapses white space.
 - [ ] **Step 4: Run (PASS). Step 5: Commit** "Decide what the clipboard may record".
 
 ### Task 4: History and recorder
@@ -338,6 +338,9 @@ public struct ClipboardOptions: Equatable, Sendable {
     public func undoLastCleaning()
     public func remove(_ id: UUID)
     public func removeExpired(at now: Date, lifetime: ClipboardLifetime)
+    public func nextExpiry(lifetime: ClipboardLifetime) -> Date?        // items and the last cleaned link
+    public func eraseHistory()                             // history turned off: items only
+    public func forgetLastCleaning()                       // cleaning turned off
     public func clearAll()
 }
 ```
@@ -368,7 +371,7 @@ public struct ClipboardOptions: Equatable, Sendable {
 @Test func clearAllEmptiesTheClipboardOnlyIfItHoldsAHistoryItem()
 @Test func clearAllForgetsTheLastOriginalLink()
 ```
-- [ ] **Step 2: Run (FAIL). Step 3: Implement.** The recorder remembers the last `changeCount` it saw, from `init` on, and stores a new one before any other check, so that a copy skipped for any reason is never looked at again. It compares the count again after reading, because the content may belong to a newer copy: if it changed, the read content is dropped and nothing is written. It stores the count after its own writes. A replaced link keeps its title, also after Undo. The same text, link (title aside) or image is one item, and the newest replaces it. `copy` leaves the order alone. Limits: 20 items, 50,000,000 bytes of images. An item expires when its age reaches the lifetime. `clearAll` calls `clear()` only when the count is still the last one seen and that copy is an item in the history, in its clean or original form; it never reads the clipboard to find out. When several items match that copy, one of them left in the history is enough. Erasing covers the last cleaned link too: `remove` forgets it when the removed item holds its clean or original link, and `removeExpired` forgets it when its own age reaches the lifetime. Undo writes even after a newer copy, because it is a click. Public structs get public initializers. **Step 4: Run (PASS).**
+- [ ] **Step 2: Run (FAIL). Step 3: Implement.** The recorder remembers the last `changeCount` it saw, from `init` on, and stores a new one before any other check, so that a copy skipped for any reason is never looked at again. It compares the count again after reading, because the content may belong to a newer copy: if it changed, the read content is dropped and nothing is written. It stores the count after its own writes. A replaced link keeps its title, also after Undo. The same text, link (title aside) or image is one item, and the newest replaces it. `copy` leaves the order alone. Limits: 20 items, 50,000,000 bytes of images. An item expires when its age reaches the lifetime. `clearAll` calls `clear()` only when the count is still the last one seen and that copy is an item in the history, in its clean or original form; it never reads the clipboard to find out. When several items match that copy, one of them left in the history is enough. Erasing covers the last cleaned link too: `remove` forgets it when the removed item holds its clean or original link, and `removeExpired` forgets it when its own age reaches the lifetime. Undo writes even after a newer copy, because it is a click. With history off, a copy with a type outside `allowedLinkTypes` is not read. A test checks that the clipboard types are neither `Encodable` nor `CustomStringConvertible`. Public structs get public initializers. **Step 4: Run (PASS).**
 - [ ] **Step 5: Commit** "Add the in-memory clipboard history".
 
 ### Task 5: The clipboard controller
@@ -399,9 +402,15 @@ extension Defaults.Keys {
 }
 ```
 
+**From the review of the kit, 2026-12-25:**
+- The real clipboard's `typeNames` are the names of its `pasteboardItems`, plus `pasteboard.types` that are in `neverReadTypes`. `NSPasteboard.types` alone adds aliases, `dyn.…` ones too, and would block even plain links. The trial decodes a `dyn.…` name before allowing it.
+- `write` and `clear` return the count that `clearContents()` gives, never a `changeCount` read afterwards.
+- Turning history off calls `eraseHistory()`, not `clearAll()`. Turning cleaning off calls `forgetLastCleaning()`. The expiry task uses the recorder's `nextExpiry`.
+- `skipCurrentCopy()` on start, resume, wake and unlock. Right before `takeSinceLastCheck()`, pass the app in front to `activated` again, since its notice may be late.
+
 - [ ] **Step 1: Build the timer.** `DispatchSource`, every 1 s with 300 ms leeway. It exists only while a switch is on, access is not `.blocked`, and the Mac is not paused, asleep or locked. Every start calls `skipCurrentCopy()`.
 - [ ] **Step 2: Track the apps in front.** `didActivateApplicationNotification` feeds `FrontApps.activated`, and each check passes `takeSinceLastCheck()`.
-- [ ] **Step 3: Expire without the check.** One task sleeps until `nextExpiry`, and wake runs it again. Turning history off calls `clearAll()`. Pausing keeps the items.
+- [ ] **Step 3: Expire without the check.** One task sleeps until `nextExpiry`, and wake runs it again. Turning history off calls `eraseHistory()`. Pausing keeps the items.
 - [ ] **Step 4: Read the paste permission.** On macOS 15.4 and later `accessBehavior` `.alwaysDeny` is `.blocked`, `.ask` and `.default` are `.willAsk`, and `.alwaysAllow` is `.allowed`. Before 15.4 it is `.allowed`. It is read on start, on unlock and when the page opens.
 - [ ] **Step 5: Post the notice** when `check` returns a cleaned link and `alertLinkCleaned` is on: id `linkCleaned`, `.notice`, wings, 3 s, `skip`, `unlessNotchHidden`, no hover block. It shows "Link cleaned" and the number of trackers, never the link.
 - [ ] **Step 6: Check in the harness** with a uniquely named pasteboard and the text `sakina-leak-check-7431`: record it, clean one link, then search the harness's container, its defaults and `/usr/bin/log show --last 5m --process <harness>` for the text. Expected: no match, the link is replaced within 1.3 s, and with both switches off a counter in the harness's fake shows no `changeCount` read for 5 s.
@@ -437,7 +446,7 @@ struct SideRail<Page: Hashable>: View                      // the existing 32 ×
 - [ ] **Step 1: Build the Clipboard section** in the mockup's order. "Never record from" lists apps with icon and name, a remove button, and "Add…" with an open panel limited to applications; it saves the bundle identifier. "Clear history now" is disabled when there is nothing to clear.
 - [ ] **Step 2: Build Alerts** with three rows: adhan opens Prayer, dhikr reminder opens Worship, "Cleaned links" is a switch. There is no switch for the adhan here.
 - [ ] **Step 3: Build and render** ar and en. Expected: matches sections 6 and 7 for the rows that exist.
-- [ ] **Step 4: Check the whole part.** Package tests and a Release build. `git diff origin/main -- '*.swift' | grep -nE '^\+.*(URLSession|print\(|NSLog|Logger)'` shows nothing under `Clipboard/` or `Tools/`. The entitlements file has no change.
+- [ ] **Step 4: Check the whole part.** Package tests and a Release build. `git diff origin/main -- '*.swift' | grep -nE '^\+.*(URLSession|[pP]rint\(|dump\(|NSLog|Logger|os_log|Codable|UserDefaults)'` shows nothing under `Clipboard/`, and nothing that carries clipboard content under `Tools/`. The entitlements file has no change.
 - [ ] **Step 5: Measure the cost.** Run the harness for 60 s with both switches off, then on, notch closed, with `top -l 60 -stats pid,cpu,idlew`. Expected: about one more wake-up a second and no visible CPU. Put both numbers in the PR.
 - [ ] **Step 6: Describe it in the README:** what is recorded, what is not, and that no app can recognise every password. Commit, and open PR 5a against `main`.
 - [ ] **Step 7: The user's trial:** turn it on, copy from Passwords and from a browser's password extension, paste a cleaned link, hover, clear, quit and reopen (history empty).
@@ -480,7 +489,7 @@ public struct SystemReader: Sendable { func cpu() -> CPUTicks?; func memory() ->
 - [ ] **Step 2: Run (FAIL), implement, run (PASS).** CPU per core from `host_processor_info`, summed, with its buffer freed each time. Memory used = internal − purgeable + wired + compressed pages, pressure from `kern.memorystatus_vm_pressure_level`. Network from `NET_RT_IFLIST2`, for `en*` only. On macOS 26.7.3 its counters arrive cut to 32 bits, so `rate` carries over a wrap. Battery from the power sources, cycles from `AppleSmartBattery`; no battery gives `nil`.
 - [ ] **Commit Part A** "Add the system readings".
 
-**Part B, the app, later.** Not before the coordinator gives the turn.
+**Part B, the app, later.** Not before the coordinator gives the turn. Check all four readings inside the signed, sandboxed app first.
 
 - [ ] **Step 3: Build the page.** It samples every 2 s between `onAppear` and `onDisappear`, starts with an empty line, and shows a dash until the second sample. Rates are bytes in the app's language. The battery tile is absent when `nil`, and the other three widen.
 - [ ] **Step 4: Render** ar and en: normal, first second, no battery, critical pressure. Expected: matches section 3. In the harness, `stop()` ends all reads within one interval, and ten opens and closes leave one timer at most.
@@ -528,7 +537,7 @@ public struct KeepAwakeSession: Equatable, Sendable {
 - [ ] **Step 2: Run (FAIL), implement, run (PASS).**
 - [ ] **Commit Part A** "Add the keep awake rules".
 
-**Part B, the app, later.** Not before the coordinator gives the turn.
+**Part B, the app, later.** Not before the coordinator gives the turn. The assertion's timeout is `timeLeft(at:)`.
 
 - [ ] **Step 3: Hold the assertion.** `kIOPMAssertPreventUserIdleDisplaySleep` through `IOPMAssertionCreateWithDescription`, named "Sakina: keep awake", with a timeout equal to the length and the release action. The controller checks the end once at `endsAt`, on wake and on battery events. It keeps no repeating timer; the page redraws the time left once a minute while visible. Nothing is saved.
 - [ ] **Step 4: Post the notices.** While on: id `keepAwake`, `.status`, wings, `untilWithdrawn`, `wait(until: nil)`, cup icon. After `timeUp` or `lowBattery`, and with `alertKeepAwakeEnded` (Bool, true) on: id `keepAwakeEnded`, `.notice`, 3 s, waits 1 minute. Stopping by hand posts nothing.
@@ -587,7 +596,7 @@ public struct SystemShortcut: Equatable, Sendable {
 - [ ] **Step 2: Run (FAIL), implement, run (PASS).**
 - [ ] **Commit Part A** "Add the shortcut tile rules".
 
-**Part B, the app, later.** Not before the coordinator gives the turn.
+**Part B, the app, later.** Not before the coordinator gives the turn. The editor refuses a blank name and gives every tile a new id.
 
 - [ ] **Step 3: Build the runner** the way Task 1 settled. Shortcuts run by identifier, off the main thread, with output thrown away. A tile already `running` ignores clicks. A failure is kept until the tile is clicked again. Apps and links open with `NSWorkspace`. The notch closes right after the click.
 - [ ] **Step 4: Build the tiles and the editor.** Real app icons. A tile whose app or shortcut is gone is dimmed with "No longer exists"; that is checked when the page or Settings opens, never on a timer. "Add" opens Settings → Tools with its menu: shortcut (a list with search), app, link.
@@ -632,7 +641,7 @@ public struct PowerAlertSwitches: Equatable, Sendable {
 - [ ] **Step 2: Run (FAIL), implement, run (PASS).**
 - [ ] **Commit Part A** "Add the battery alert rules".
 
-**Part B, the app, later.** Not before the coordinator gives the turn.
+**Part B, the app, later.** Not before the coordinator gives the turn. Give `BatteryAlerts` real readings only: upstream's level starts at 0, and a first reading of 0 would silence the warnings.
 
 - [ ] **Step 3: Move the switch once,** at launch, when the new keys do not exist: read the stored `showPowerStatusNotifications`, write the three keys. The old key stays, unused, so that going back a version keeps the choice.
 - [ ] **Step 4: Post.** All power alerts share 4a's battery id, so the newest replaces the last. Charger and Low Power Mode follow `alertCharger` and `skip`; low battery waits 1 minute. Update 4a's table test if it reads the old key.
