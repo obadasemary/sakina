@@ -127,4 +127,40 @@ struct ShortcutTilesTests {
         let loaded = try JSONDecoder().decode(ShortcutTiles.self, from: data)
         #expect(loaded.tiles == Array(tiles.prefix(8)))
     }
+
+    @Test(arguments: ["file:///etc", "javascript:1", "shortcuts://run-shortcut?name=a", "http:a.com", "https:///x"])
+    func aTileWithAnotherLinkIsRefused(text: String) throws {
+        var list = ShortcutTiles()
+        let added = list.add(tile("l", .link(try #require(URL(string: text)))))
+        #expect(!added)
+        #expect(list.tiles.isEmpty)
+    }
+
+    @Test(arguments: ["HTTP://a.com", "https://localhost"])
+    func aTileWithAWebLinkIsAdded(text: String) throws {
+        var list = ShortcutTiles()
+        let added = list.add(tile("l", .link(try #require(URL(string: text)))))
+        #expect(added)
+    }
+
+    @Test(arguments: ["file:///etc", "javascript:1"])
+    func loadingDropsOtherLinksBeforeTheLimit(text: String) throws {
+        let bad = tile("bad", .link(try #require(URL(string: text))))
+        let good = (1...9).map { tile("\($0)") }
+        let data = try JSONEncoder().encode(["tiles": [bad] + good])
+        let loaded = try JSONDecoder().decode(ShortcutTiles.self, from: data)
+        #expect(loaded.tiles == Array(good.prefix(8)))
+    }
+
+    @Test(arguments: [
+        #"{"id":"11111111-2222-3333-4444-555555555555","name":"x","action":{"script":{}}}"#,
+        #"{"name":5}"#, "null", "7",
+    ])
+    func loadingSkipsABrokenTile(broken: String) throws {
+        let good = [tile("1"), tile("2")]
+        let encoded = try good.map { String(decoding: try JSONEncoder().encode($0), as: UTF8.self) }
+        let json = #"{"tiles":[\#(encoded[0]),\#(broken),\#(encoded[1])]}"#
+        let loaded = try JSONDecoder().decode(ShortcutTiles.self, from: Data(json.utf8))
+        #expect(loaded.tiles == good)
+    }
 }

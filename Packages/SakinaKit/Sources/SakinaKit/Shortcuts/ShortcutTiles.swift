@@ -27,11 +27,12 @@ public struct ShortcutTiles: Codable, Equatable, Sendable {
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        tiles = Array(try container.decode([ShortcutTile].self, forKey: .tiles).prefix(Self.limit))
+        let stored = try container.decode([StoredTile].self, forKey: .tiles)
+        tiles = Array(stored.compactMap(\.tile).filter(Self.isAllowed).prefix(Self.limit))
     }
 
     public mutating func add(_ tile: ShortcutTile) -> Bool {
-        guard tiles.count < Self.limit else { return false }
+        guard tiles.count < Self.limit, Self.isAllowed(tile) else { return false }
         tiles.append(tile)
         return true
     }
@@ -57,16 +58,35 @@ public struct ShortcutTiles: Codable, Equatable, Sendable {
         let scheme = URLComponents(string: text)?.scheme
         let isBare = scheme?.contains(".") ?? true
         guard let components = URLComponents(string: isBare ? "https://" + text : text),
-              ["http", "https"].contains(components.scheme?.lowercased()),
-              let host = components.host, !host.isEmpty
+              let url = components.url, isWebLink(url)
         else { return nil }
-        if isBare, host.split(separator: ".").count < 2 || components.user != nil { return nil }
+        if isBare, components.host?.split(separator: ".").count ?? 0 < 2 || components.user != nil { return nil }
         if isBare, scheme != nil, components.port == nil { return nil }
-        return components.url
+        return url
+    }
+
+    private static func isWebLink(_ url: URL) -> Bool {
+        guard let components = URLComponents(url: url, resolvingAgainstBaseURL: true),
+              ["http", "https"].contains(components.scheme?.lowercased())
+        else { return false }
+        return components.host?.isEmpty == false
+    }
+
+    private static func isAllowed(_ tile: ShortcutTile) -> Bool {
+        guard case .link(let url) = tile.action else { return true }
+        return isWebLink(url)
     }
 
     private func index(of id: UUID) -> Int? {
         tiles.firstIndex { $0.id == id }
+    }
+}
+
+private struct StoredTile: Decodable {
+    let tile: ShortcutTile?
+
+    init(from decoder: any Decoder) throws {
+        tile = try? ShortcutTile(from: decoder)
     }
 }
 
