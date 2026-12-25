@@ -53,17 +53,13 @@ public enum LRCLIB {
         let syncedLyrics: String?
         let plainLyrics: String?
 
-        var lyrics: TrackLyrics? {
-            guard instrumental != true else { return nil }
-            if let synced = syncedLyrics.flatMap(SyncedLyrics.init(lrc:)) { return .synced(synced) }
-            guard let plain = plainLyrics, !plain.allSatisfy(\.isWhitespace) else { return nil }
-            return .plain(plain)
-        }
-
-        var lines: [String] {
-            let synced = syncedLyrics.flatMap(SyncedLyrics.init(lrc:))?.all.map(\.text)
-                ?? rows(of: syncedLyrics)
-            return synced + rows(of: plainLyrics)
+        func read() -> (lines: [String], lyrics: TrackLyrics?) {
+            let synced = syncedLyrics.flatMap(SyncedLyrics.init(lrc:))
+            let lines = (synced?.all.map(\.text) ?? rows(of: syncedLyrics)) + rows(of: plainLyrics)
+            guard instrumental != true else { return (lines, nil) }
+            if let synced { return (lines, .synced(synced)) }
+            guard let plain = plainLyrics, !plain.allSatisfy(\.isWhitespace) else { return (lines, nil) }
+            return (lines, .plain(plain))
         }
 
         func distance(from track: TrackInfo) -> TimeInterval? {
@@ -79,6 +75,11 @@ public enum LRCLIB {
 
     private static let lengthLimit: TimeInterval = 2
     private static let defaultWait: TimeInterval = 60
+    private static let longestWait: TimeInterval = 3600
+
+    public static func canAsk(for track: TrackInfo) -> Bool {
+        track.length > 0 && [track.title, track.artist].allSatisfy { !$0.allSatisfy(\.isWhitespace) }
+    }
 
     public static func getRequest(for track: TrackInfo, version: String) -> URLRequest {
         var values = [("track_name", track.title), ("artist_name", track.artist)]
@@ -105,25 +106,27 @@ public enum LRCLIB {
     public static func retryDate(status: Int, retryAfter: String?, now: Date) -> Date? {
         guard status == 429 || status == 503 else { return nil }
         let value = retryAfter?.trimmingCharacters(in: .whitespaces) ?? ""
-        if let seconds = Int(value), seconds >= 0 { return now + TimeInterval(seconds) }
+        if let seconds = Int(value), seconds >= 0 { return now + min(TimeInterval(seconds), longestWait) }
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = TimeZone(identifier: "GMT")
         formatter.dateFormat = "EEE, dd MMM yyyy HH:mm:ss zzz"
         guard let date = formatter.date(from: value) else { return now + defaultWait }
-        return max(date, now)
+        return min(max(date, now), now + longestWait)
     }
 
     private static func lyrics(of records: [Record], track: TrackInfo, quranGuard: QuranTextGuard) -> TrackLyrics? {
-        let candidates = records.compactMap { record -> (record: Record, lyrics: TrackLyrics, rank: (Double, Int))? in
-            guard let distance = record.distance(from: track), let lyrics = record.lyrics else { return nil }
-            if case .synced = lyrics { return (record, lyrics, (distance, 0)) }
-            return (record, lyrics, (distance, 1))
+        var best: (lyrics: TrackLyrics, rank: (Int, Double))?
+        for record in records {
+            guard let distance = record.distance(from: track) else { continue }
+            let (lines, lyrics) = record.read()
+            if quranGuard.containsQuran(lines) { return nil }
+            guard let lyrics else { continue }
+            let kind = if case .synced = lyrics { 0 } else { 1 }
+            let rank = (kind, distance)
+            if best.map({ rank < $0.rank }) ?? true { best = (lyrics, rank) }
         }
-        guard let best = candidates.min(by: { $0.rank < $1.rank }),
-              !quranGuard.containsQuran(best.record.lines)
-        else { return nil }
-        return best.lyrics
+        return best?.lyrics
     }
 
     private static func request(_ endpoint: String, _ values: [(String, String)], version: String) -> URLRequest {

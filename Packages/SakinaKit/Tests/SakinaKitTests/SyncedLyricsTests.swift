@@ -101,16 +101,18 @@ struct SyncedLyricsTests {
         #expect(lyrics.nextChange(after: 5) == nil)
     }
 
-    @Test func searchTakesTheClosestLength() throws {
-        let result = try search([
-            record(202, synced: Self.synced), record(200.5, plain: "nearest"), record(198.5, plain: "farther")
+    @Test func searchTakesTheClosestLengthOfAKind() throws {
+        let plain = try search([record(202, plain: "farther"), record(200.5, plain: "nearest")])
+        let synced = try search([
+            record(202, synced: "[00:01.00]farther"), record(199, synced: Self.synced)
         ])
 
-        #expect(result == .plain("nearest"))
+        #expect(plain == .plain("nearest"))
+        #expect(try synced == parsed(Self.synced))
     }
 
-    @Test func searchPrefersSyncedAtTheSameDistance() throws {
-        let result = try search([record(199, plain: "plain only"), record(201, synced: Self.synced)])
+    @Test func searchTakesSyncedBeforeANearerPlain() throws {
+        let result = try search([record(200, plain: "nearer"), record(202, synced: Self.synced)])
 
         #expect(try result == parsed(Self.synced))
     }
@@ -153,10 +155,15 @@ struct SyncedLyricsTests {
         }
     }
 
-    @Test func searchDoesNotPassOverQuranToAnotherResult() throws {
-        let result = try search([record(200, plain: quranLine), record(201, plain: "words")])
+    @Test func quranInAnyResultWithinTheLimitGivesNothing() throws {
+        let clean = record(200, synced: Self.synced)
+        let beaten = try search([clean, record(202, plain: quranLine)])
+        let unused = try search([clean, record(201, plain: quranLine, instrumental: true)])
+        let tooFar = try search([clean, record(203, plain: quranLine)])
 
-        #expect(result == nil)
+        #expect(beaten == nil)
+        #expect(unused == nil)
+        #expect(try tooFar == parsed(Self.synced))
     }
 
     @Test func instrumentalGivesNothing() throws {
@@ -186,6 +193,16 @@ struct SyncedLyricsTests {
             + "&artist_name=A%3DB%3F&album_name=New%20Songs&duration=200")
     }
 
+    @Test(arguments: [
+        ("Title", "Artist", 1.0, true), ("Title", "Artist", 0, false), ("", "Artist", 200, false),
+        ("Title", "  ", 200, false)
+    ] as [(String, String, Double, Bool)])
+    func asksOnlyWhenAMatchIsPossible(title: String, artist: String, length: Double, possible: Bool) {
+        let track = TrackInfo(title: title, artist: artist, album: "", length: length)
+
+        #expect(LRCLIB.canAsk(for: track) == possible)
+    }
+
     @Test func requestsLeaveOutWhatLRCLIBRefuses() {
         let track = TrackInfo(title: "Title", artist: "Artist", album: "", length: 0)
 
@@ -202,7 +219,8 @@ struct SyncedLyricsTests {
 
     @Test(arguments: [
         (429, "30", 30.0), (503, " 1 ", 1), (429, nil, 60), (429, "soon", 60), (429, "-5", 60),
-        (503, "Fri, 25 Dec 2026 12:02:00 GMT", 120), (429, "Fri, 25 Dec 2026 11:00:00 GMT", 0)
+        (503, "Fri, 25 Dec 2026 12:02:00 GMT", 120), (429, "Fri, 25 Dec 2026 11:00:00 GMT", 0),
+        (429, "3600", 3600), (429, "86400", 3600), (503, "Sat, 26 Dec 2026 12:00:00 GMT", 3600)
     ] as [(Int, String?, TimeInterval)])
     func waitsAfterARefusal(status: Int, retryAfter: String?, wait: TimeInterval) throws {
         let now = try #require(ISO8601DateFormatter().date(from: "2026-12-25T12:00:00Z"))
