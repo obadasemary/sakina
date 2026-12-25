@@ -64,7 +64,7 @@ private struct StationTile: View {
                 }
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
-                Spacer(minLength: 0)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.horizontal, 10)
             .frame(height: 42)
@@ -74,6 +74,7 @@ private struct StationTile: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .help(name)
         .accessibilityLabel(Text(verbatim: "\(name), \(detail)"))
         .accessibilityValue(spokenState)
         .accessibilityAddTraits(state == .page ? .isLink : [])

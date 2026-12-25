@@ -38,12 +38,13 @@ struct VerseView: View {
     }
 
     var body: some View {
-        let line = timeline.line(at: place(.now))
+        let now = place(.now)
+        let line = timeline.line(at: now)
         ZStack {
             if let text = timeline.text(of: line, surah: surah, in: .bundled) {
                 VerseText(
                     text: text, size: size, timeline: timeline, place: place, isPlaying: isPlaying, jump: jump,
-                    onScrollAreaHover: onScrollAreaHover
+                    takeStart: timeline.time(ofProgress: 0, at: now), onScrollAreaHover: onScrollAreaHover
                 )
                 .id(text)
             } else {
@@ -77,6 +78,7 @@ private struct VerseText: View {
     private struct Follow: Equatable {
         let isPlaying, isScrollable: Bool
         let jump: Int
+        let takeStart: TimeInterval
     }
 
     private static let indicatorWidth: CGFloat = 12
@@ -89,6 +91,7 @@ private struct VerseText: View {
     let place: (Date) -> TimeInterval
     let isPlaying: Bool
     let jump: Int
+    let takeStart: TimeInterval
     let onScrollAreaHover: (Bool) -> Void
 
     @State private var scroller = VerseScroller()
@@ -115,7 +118,9 @@ private struct VerseText: View {
                 .accessibilityHidden(true)
             }
             .onScrollAreaHover(whileScrollable: isScrollable, onScrollAreaHover)
-            .task(id: Follow(isPlaying: isPlaying, isScrollable: isScrollable, jump: jump)) { await follow() }
+            .task(id: Follow(isPlaying: isPlaying, isScrollable: isScrollable, jump: jump, takeStart: takeStart)) {
+                await follow()
+            }
     }
 
     private var scrollingSize: CGFloat { size - 2 }
@@ -169,7 +174,7 @@ private final class VerseScroller {
     func follow(_ progress: Double, by line: CGFloat?) -> Double? {
         guard let scrollView = anchor?.enclosingScrollView, let document = scrollView.documentView else { return nil }
         let clip = scrollView.contentView
-        if let lastOffset, abs(clip.bounds.minY - lastOffset) > 1 { isMovedByHand = true }
+        if let lastOffset, abs(clip.bounds.minY - lastOffset) > 0.1 { isMovedByHand = true }
         let end = document.frame.height - clip.bounds.height
         guard !isMovedByHand, end > 0 else { return nil }
         let step = line ?? 1 / (scrollView.window?.backingScaleFactor ?? 2)
