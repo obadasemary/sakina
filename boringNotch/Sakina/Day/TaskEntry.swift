@@ -1,3 +1,4 @@
+import Foundation
 import Observation
 import SakinaKit
 
@@ -15,16 +16,18 @@ final class TaskEntry {
     @ObservationIgnored var onFinish: () -> Void = {}
     @ObservationIgnored private var isFinished = false
     private let original: TaskDraft
+    private let startedAsEdit: Bool
 
     init(_ draft: TaskDraft, editing task: PlannedTask?, services: PlannerServices) {
         self.draft = draft
         self.task = task
         self.services = services
         original = draft
+        startedAsEdit = task != nil
     }
 
     var hasChanges: Bool {
-        draft != original
+        draft != original || (startedAsEdit && task == nil)
     }
 
     func save() {
@@ -39,7 +42,8 @@ final class TaskEntry {
         }
         guard let new = draft.task(replacing: saved) else { return }
         services.save(new)
-        finishIfSaved(keeping: new)
+        isTaskGone = false
+        finish(new.id, ifStoredAs: new)
     }
 
     func delete() {
@@ -49,16 +53,18 @@ final class TaskEntry {
             return
         }
         services.delete(task.id)
-        finishIfSaved(keeping: task)
+        finish(task.id, ifStoredAs: nil)
     }
 
-    private func finishIfSaved(keeping task: PlannedTask) {
+    private func finish(_ id: UUID, ifStoredAs expected: PlannedTask?) {
         isDeleteAsked = false
-        if services.store.isSaving {
+        let isSaving = services.store.isSaving
+        let stored = services.store.task(id)
+        if isSaving, stored == expected {
             isFinished = true
             onFinish()
         } else {
-            self.task = services.store.task(task.id)
+            task = stored
         }
     }
 
