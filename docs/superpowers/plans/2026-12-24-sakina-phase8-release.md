@@ -30,9 +30,9 @@ The signed release workflow and in-app updates are done (`docs/release.md`). Fou
 - Not tested: refusing the permission, a Focus other than Do Not Disturb, and a Focus that lists the app as allowed. Apple says the last one reads as off. Step 2 tests all three before the setting ships.
 
 **Step 2, now that the trial has shown it works**
-1. The user approves registering the App ID `io.github.obadasemary.sakina` with Communication Notifications, and a Developer ID provisioning profile for it.
+1. Done on 2026-12-26, with the user's approval: `io.github.obadasemary.sakina` is registered on team `KM569NM77P` with Communication Notifications. Its profile, "Mac Team Direct Provisioning Profile: io.github.obadasemary.sakina", expires on 2044-12-20 and accepts the certificate the release workflow uses.
 2. Add the entitlement for release builds only, so ad-hoc local builds still open.
-3. Give the release workflow the profile as a sixth secret. `build.sh` signs with it, and `verify.sh` checks that the profile matches the app, the team and the certificate.
+3. The profile is stored as the sixth secret, `PROVISIONING_PROFILE_BASE64`. Nothing uses it yet, so releases work as before. Add the workflow step that installs it. `build.sh` signs with it, and `verify.sh` checks that the profile matches the app, the team and the certificate.
 4. Put the decision in SakinaKit, with tests: setting off, not allowed, unknown, Focus on, Focus off. Unknown means the adhan plays, so a prayer is never silenced by mistake.
 5. Read the status when the adhan starts, in `AdhanController.beginAdhan`. A Focus that starts during the adhan does not stop it.
 6. Show the setting in the adhan section, off by default. Ask for permission only when it is turned on, and say so if it was refused.
@@ -40,7 +40,7 @@ The signed release workflow and in-app updates are done (`docs/release.md`). Fou
 
 **If the trial fails:** leave the setting out of 1.0 and say so in the README. No private APIs and no reading of system Focus files.
 
-**Risk:** a wrong profile makes the released app fail to open. Before publishing, open the signed build once on the user's Mac.
+**Risk:** a wrong profile makes the released app fail to open. Before publishing, open the signed build once on the user's Mac. When the certificate is renewed, before 2028-01-23, make a new profile that lists the new certificate and replace the secret.
 
 ## B. Arabic and English pass
 
@@ -113,7 +113,7 @@ This starts only after 0.1.0 is published, because the cask needs a real downloa
 3. Homebrew: create `obadasemary/homebrew-sakina` after the first release is published.
 4. The performance limits are a start, and can be tightened after the first full measurement.
 
-Not approved yet: publishing or tagging a release, and registering the real App ID.
+Since then, the user approved publishing 0.1.0 and 0.1.1 on 2026-12-25, and registering the App ID on 2026-12-26. Each later release needs its own approval.
 
 ## Sources
 
