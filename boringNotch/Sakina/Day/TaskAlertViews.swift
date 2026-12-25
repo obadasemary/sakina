@@ -31,18 +31,21 @@ struct TimelyAlertRow<Buttons: View>: View {
                 .font(.system(size: 13.5, weight: .bold))
                 .foregroundStyle(.white)
                 .lineLimit(2)
+                .help(title)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if let detail {
                 Text(detail)
                     .font(.system(size: 12))
                     .foregroundStyle(Color.prayerSecondary)
                     .lineLimit(1)
+                    .help(detail)
             }
             buttons
         }
         .frame(width: 2 * TimelyAlertWings<Buttons>.sideWidth + gap)
         .padding(.top, 4)
         .padding(.bottom, 10)
+        .background(InactiveAppTooltips())
     }
 }
 

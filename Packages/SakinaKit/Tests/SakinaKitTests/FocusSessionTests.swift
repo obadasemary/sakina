@@ -391,6 +391,36 @@ struct FocusSessionTests {
         #expect(events == [.init(ending: .shortBreak, at: date(93), stretch: nil)])
     }
 
+    @Test(arguments: [
+        (.focus, ["shortBreak", "longBreak"]),
+        (.shortBreak, ["waiting"]),
+        (.longBreak, ["waiting"]),
+        (.timer, ["none", "over"]),
+    ] as [(FocusSession.Ending, Set<String>)])
+    func anEndIsNewsOnlyRightAfterIt(ending: FocusSession.Ending, expected: Set<String>) {
+        var sessions: [String: FocusSession?] = ["none": FocusSession?.none, "focus": pomodoro()]
+        var session = pomodoro()
+        _ = session.advance(to: at(26))
+        sessions["shortBreak"] = session
+        _ = session.advance(to: at(30))
+        sessions["waiting"] = session
+        for round in 1...3 {
+            session.startNextFocus(at: at(Double(round) * 30))
+            _ = session.advance(to: at(Double(round) * 30 + (round == 3 ? 26 : 30)))
+        }
+        sessions["longBreak"] = session
+        var timer = FocusSession(.timer(minutes: 5), at: at(0))
+        sessions["timer"] = timer
+        timer.pause(at: at(5))
+        sessions["over"] = timer
+        sessions["stopwatch"] = FocusSession(.stopwatch, at: at(0))
+        #expect(session.phase == .longBreak)
+        #expect(timer.isOver)
+
+        let event = FocusSession.Event(ending: ending, at: date(0), stretch: nil)
+        #expect(Set(sessions.filter { $0.value.isJustAfter(event) }.keys) == expected)
+    }
+
     @Test func whatMakesNoSenseChangesNothing() {
         func expectNoChange(_ session: FocusSession, _ changes: [(inout FocusSession) -> Void]) {
             for change in changes {

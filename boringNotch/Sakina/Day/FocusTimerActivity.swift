@@ -3,13 +3,15 @@ import SwiftUI
 
 @MainActor
 final class FocusTimerActivity: NotchActivityContent {
+    static let hour: TimeInterval = 3600
+
     let id = NotchActivityID.focusTimer
 
     func wings(in context: NotchContext) -> NotchWings? {
         let controller = FocusController.shared
         return controller.tracker.session.map { session in
             .sides(
-                width: session.shownSeconds(at: controller.now) < 3600 ? 54 : 74,
+                width: session.shownSeconds(at: controller.now) < Self.hour ? 54 : 74,
                 gap: context.vm.closedNotchSize.width + 10,
                 leading: AnyView(FocusTimerIcon(session: session)),
                 trailing: AnyView(FocusTimerTime(session: session, text: PlannerServices.shared.timeText))
@@ -48,7 +50,8 @@ private struct FocusTimerTime: View {
     }
 
     private var time: some View {
-        Text(text.playbackTime(session.shownSeconds(at: FocusController.shared.now)))
+        let time = text.playbackTime(session.shownSeconds(at: FocusController.shared.now))
+        return Text(time)
             .font(.system(size: 12, weight: .semibold))
             .monospacedDigit()
             .foregroundStyle(Color.dayFocus)
@@ -56,6 +59,9 @@ private struct FocusTimerTime: View {
             .fixedSize()
             .environment(\.layoutDirection, .leftToRight)
             .padding(.trailing, 4)
+            .accessibilityLabel(session.spokenName)
+            .accessibilityValue(time)
+            .accessibilityAddTraits(.updatesFrequently)
     }
 
     private var nextSecond: Date {
@@ -71,6 +77,17 @@ extension FocusSession.Phase {
         case .focus, .waiting: "timer"
         case .shortBreak, .longBreak: "cup.and.saucer.fill"
         }
+    }
+}
+
+extension FocusSession {
+    var spokenName: String {
+        let name = switch (mode, phase) {
+        case (_, .shortBreak), (_, .longBreak): String(localized: "Break")
+        case (.stopwatch, _): String(localized: "Stopwatch")
+        default: String(localized: "Focus")
+        }
+        return isPaused ? String(localized: "\(name), paused") : name
     }
 }
 

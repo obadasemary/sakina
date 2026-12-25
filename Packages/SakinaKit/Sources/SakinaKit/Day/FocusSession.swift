@@ -237,3 +237,13 @@ public struct FocusSession: Codable, Equatable, Sendable {
         current = nil
     }
 }
+
+extension FocusSession? {
+    public func isJustAfter(_ event: FocusSession.Event) -> Bool {
+        switch event.ending {
+        case .focus: self?.phase == .shortBreak || self?.phase == .longBreak
+        case .shortBreak, .longBreak: self?.phase == .waiting
+        case .timer: self?.isOver ?? true
+        }
+    }
+}

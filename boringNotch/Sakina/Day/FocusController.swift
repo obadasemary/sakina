@@ -23,8 +23,6 @@ final class FocusController {
     let tracker: FocusTracker
     private(set) var finished: FocusSession.Event?
 
-    private static let longestShortCountdown: TimeInterval = 3599
-
     private let currentMoment: () -> NotchMoment
     @ObservationIgnored private var isStarted = false
     @ObservationIgnored private var isAsleep = false
@@ -134,10 +132,11 @@ final class FocusController {
 
     private var nextDelay: TimeInterval? {
         guard let delay = tracker.nextWake else { return nil }
-        guard let remaining = tracker.session?.remaining(at: now), remaining > Self.longestShortCountdown else {
+        let longestShortCountdown = FocusTimerActivity.hour - 1
+        guard let remaining = tracker.session?.remaining(at: now), remaining > longestShortCountdown else {
             return delay
         }
-        return min(delay, remaining - Self.longestShortCountdown)
+        return min(delay, remaining - longestShortCountdown)
     }
 
     private func updateNotch() {
@@ -167,16 +166,6 @@ final class FocusController {
         } else {
             postedAlert = nil
             NotchSlotController.shared.withdraw(.focusFinished)
-        }
-    }
-}
-
-private extension FocusSession? {
-    func isJustAfter(_ event: FocusSession.Event) -> Bool {
-        switch event.ending {
-        case .focus: self?.phase == .shortBreak || self?.phase == .longBreak
-        case .shortBreak, .longBreak: self?.phase == .waiting
-        case .timer: self == nil
         }
     }
 }

@@ -35,7 +35,7 @@ struct PageRail<Page: RailPage>: View {
     }
 }
 
-private struct InactiveAppTooltips: NSViewRepresentable {
+struct InactiveAppTooltips: NSViewRepresentable {
     final class WindowConfigurator: NSView {
         override func viewWillMove(toWindow newWindow: NSWindow?) {
             super.viewWillMove(toWindow: newWindow)
