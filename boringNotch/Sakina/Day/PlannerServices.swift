@@ -31,6 +31,7 @@ final class PlannerServices {
     @ObservationIgnored private var alertPlanner = TaskAlertPlanner()
     @ObservationIgnored private var postedAlert: TaskAlert.ID?
     @ObservationIgnored private var isStarted = false
+    @ObservationIgnored private var isAsleep = false
     @ObservationIgnored private var wakeTask: Task<Void, Never>?
     @ObservationIgnored private var settingsTask: Task<Void, Never>?
 
@@ -57,7 +58,9 @@ final class PlannerServices {
     func start() {
         guard !isStarted else { return }
         isStarted = true
-        NSWorkspace.shared.notificationCenter.observe(NSWorkspace.didWakeNotification, for: self) { $0.update() }
+        let workspace = NSWorkspace.shared.notificationCenter
+        workspace.observe(NSWorkspace.willSleepNotification, for: self) { $0.willSleep() }
+        workspace.observe(NSWorkspace.didWakeNotification, for: self) { $0.didWake() }
         NotificationCenter.default.observe(.NSSystemClockDidChange, for: self) { $0.update() }
         NotificationCenter.default.observe(.NSSystemTimeZoneDidChange, for: self) {
             TimeZone.ReferenceType.resetSystemTimeZone()
@@ -121,6 +124,18 @@ final class PlannerServices {
         updateNotch()
     }
 
+    private func willSleep() {
+        isAsleep = true
+        wakeTask?.cancel()
+        updateNotch()
+    }
+
+    private func didWake() {
+        isAsleep = false
+        TimeZone.ReferenceType.resetSystemTimeZone()
+        update()
+    }
+
     private func change(_ edit: (PlannerStore) -> Void) {
         update()
         edit(store)
@@ -129,6 +144,7 @@ final class PlannerServices {
 
     private func update() {
         refresh()
+        guard !isAsleep else { return }
         let tasks = store.tasks(on: today.adding(-1)) + store.tasks(on: today)
         alertPlanner.update(tasks, isOn: Defaults[.taskAlert], at: now, in: calendar)
         wakeTask?.cancel()
@@ -142,7 +158,7 @@ final class PlannerServices {
     }
 
     private func updateNotch() {
-        let current = alertPlanner.current
+        let current = isAsleep ? nil : alertPlanner.current
         if alert != current {
             withAnimation(NotchMotion.animation(.smooth)) {
                 alert = current

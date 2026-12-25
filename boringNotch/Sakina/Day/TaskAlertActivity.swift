@@ -41,6 +41,10 @@ final class TaskAlertActivity: NotchActivityContent {
     }
 
     func shown() {
+        Task { announce() }
+    }
+
+    private func announce() {
         guard let alert = services.alertShown() else { return }
         shownAlert = alert.id
         let plays = soundRule.shouldPlay(
