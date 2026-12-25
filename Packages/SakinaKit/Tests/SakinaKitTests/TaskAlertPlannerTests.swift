@@ -274,18 +274,65 @@ struct TaskAlertPlannerTests {
         #expect(planner.current == nil)
     }
 
-    @Test func movingTheClockBackDoesNotAnnounceAgain() {
+    @Test func anAlertWhoseStartIsAheadAgainWaitsForIt() throws {
+        let rome = try calendar(in: "Europe/Rome")
         let first = task("A", at: 11 * 60), second = task("B", at: 11 * 60)
         var planner = planner([first, second], at: time(10))
         planner.update([first, second], isOn: true, at: time(11), in: cairo)
-        planner.update([first, second], isOn: true, at: time(10, 30), in: cairo)
         #expect(planner.current?.task == first)
-        planner.finishCurrent(at: time(10, 31))
+        planner.update([first, second], isOn: true, at: time(11, 5), in: rome)
+        #expect(planner.current == nil)
+        #expect(planner.nextWake(after: time(11, 5), in: rome) == time(12))
+        planner.update([first, second], isOn: true, at: time(12), in: rome)
+        #expect(planner.current?.task == first)
+        #expect(planner.current?.start == time(12))
+        planner.finishCurrent(at: time(12, 1))
+        #expect(planner.current?.task == second)
+        planner.finishCurrent(at: time(12, 2))
+        planner.update([first, second], isOn: true, at: time(12, 3), in: rome)
+        #expect(planner.current == nil)
+    }
+
+    @Test func aClockThatGoesBackAndForthKeepsTheAlert() {
+        let first = task("A", at: 11 * 60), second = task("B", at: 11 * 60)
+        let tasks = [first, second]
+        var planner = planner(tasks, at: time(10))
+        for _ in 0..<2 {
+            planner.update(tasks, isOn: true, at: time(11), in: cairo)
+            #expect(planner.current?.task == first)
+            planner.update(tasks, isOn: true, at: time(10, 30), in: cairo)
+            #expect(planner.current == nil)
+        }
+        planner.update(tasks, isOn: true, at: time(11, 5), in: cairo)
+        #expect(planner.current?.task == first)
+        #expect(planner.current?.start == time(11))
+    }
+
+    @Test func movingTheClockBackDoesNotAnnounceAFinishedAlertAgain() {
+        let first = task("A", at: 11 * 60), second = task("B", at: 11 * 60)
+        var planner = planner([first, second], at: time(10))
+        planner.update([first, second], isOn: true, at: time(11), in: cairo)
+        planner.finishCurrent(at: time(11, 0, 30))
+        #expect(planner.current?.task == second)
+        planner.update([first, second], isOn: true, at: time(10, 30), in: cairo)
         #expect(planner.current == nil)
         planner.update([first, second], isOn: true, at: time(11), in: cairo)
         #expect(planner.current?.task == second)
         planner.finishCurrent(at: time(11, 1))
         #expect(planner.current == nil)
+    }
+
+    @Test func anAlertMarkedDoneWhileItsStartIsAheadAgainCanStillCome() {
+        let report = task("Report", at: 11 * 60)
+        var done = report
+        done.isDone = true
+        var planner = planner([report], at: time(10))
+        planner.update([report], isOn: true, at: time(11), in: cairo)
+        planner.update([done], isOn: true, at: time(10, 30), in: cairo)
+        #expect(planner.current == nil)
+        planner.update([report], isOn: true, at: time(10, 40), in: cairo)
+        planner.update([report], isOn: true, at: time(11), in: cairo)
+        #expect(planner.current?.task == report)
     }
 
     @Test func movingTheClockBackADayDoesNotAnnounceAgain() {

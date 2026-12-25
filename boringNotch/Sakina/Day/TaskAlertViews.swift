@@ -45,21 +45,19 @@ struct TimelyAlertRow<Buttons: View>: View {
 
 struct TimelyAlertHeader<Buttons: View>: View {
     let icon: String
-    let text: String
     let title: String
     @ViewBuilder let buttons: Buttons
 
     var body: some View {
         HStack(spacing: 8) {
-            TimelyAlertLabel(icon: icon, text: text)
-                .fixedSize()
+            TimelyAlertIcon(name: icon)
             Text(title)
-                .font(.system(size: 12))
                 .foregroundStyle(.white)
                 .lineLimit(1)
                 .help(title)
             buttons
         }
+        .font(.system(size: 12))
     }
 }
 
@@ -69,14 +67,22 @@ private struct TimelyAlertLabel: View {
 
     var body: some View {
         HStack(spacing: 7) {
-            Image(systemName: icon)
-                .foregroundStyle(Color.prayerGreen)
-                .accessibilityHidden(true)
+            TimelyAlertIcon(name: icon)
             Text(text)
                 .fontWeight(.bold)
                 .foregroundStyle(.white)
         }
         .font(.system(size: 12))
         .lineLimit(1)
+    }
+}
+
+private struct TimelyAlertIcon: View {
+    let name: String
+
+    var body: some View {
+        Image(systemName: name)
+            .foregroundStyle(Color.prayerGreen)
+            .accessibilityHidden(true)
     }
 }

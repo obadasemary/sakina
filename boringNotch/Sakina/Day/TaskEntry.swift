@@ -7,11 +7,16 @@ import SakinaKit
 final class TaskEntry {
     let services: PlannerServices
     var draft: TaskDraft {
-        didSet { isDeleteAsked = false }
+        didSet {
+            guard draft != oldValue else { return }
+            isDeleteAsked = false
+            isRefused = false
+        }
     }
     private(set) var task: PlannedTask?
     private(set) var isDeleteAsked = false
     private(set) var isTaskGone = false
+    private(set) var isRefused = false
 
     @ObservationIgnored var onFinish: () -> Void = {}
     @ObservationIgnored private var isFinished = false
@@ -32,11 +37,12 @@ final class TaskEntry {
 
     func save() {
         guard !isFinished, draft.isValid else { return }
+        isRefused = false
         var saved: PlannedTask?
         if let task {
             saved = services.store.task(task.id)
             guard saved != nil else {
-                noteMissingTask()
+                noteMissing(task)
                 return
             }
         }
@@ -52,6 +58,7 @@ final class TaskEntry {
             isDeleteAsked = true
             return
         }
+        isRefused = false
         services.delete(task.id)
         finish(task.id, ifStoredAs: nil)
     }
@@ -65,11 +72,15 @@ final class TaskEntry {
             onFinish()
         } else {
             task = stored
+            isRefused = true
         }
     }
 
-    private func noteMissingTask() {
-        guard services.store.isSaving else { return }
+    private func noteMissing(_ missing: PlannedTask) {
+        guard services.store.isSaving, services.store.task(missing.id) == nil else {
+            isRefused = true
+            return
+        }
         task = nil
         isTaskGone = true
     }

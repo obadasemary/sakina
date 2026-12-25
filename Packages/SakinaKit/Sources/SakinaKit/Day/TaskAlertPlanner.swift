@@ -46,6 +46,7 @@ public struct TaskAlertPlanner: Sendable {
         let today = CivilDay(of: now, in: calendar)
         forgetStarts(before: today.adding(-Self.rememberedDays))
         checkedDay = today
+        withdrawCurrent(ifAheadIn: alerts, at: now)
 
         let open = alerts.filter { !$0.task.isDone && now < $0.end }
         current = open.first { $0.id == current?.id }
@@ -80,6 +81,12 @@ public struct TaskAlertPlanner: Sendable {
     private mutating func forgetStarts(before day: CivilDay) {
         expected = expected.filter { $0.value.day >= day }
         announced = announced.filter { $0.day >= day }
+    }
+
+    private mutating func withdrawCurrent(ifAheadIn alerts: [TaskAlert], at now: Date) {
+        guard let current, alerts.contains(where: { $0.id == current.id && now < $0.start }) else { return }
+        announced.remove(current.id)
+        self.current = nil
     }
 
     private mutating func announceNext(at now: Date) {

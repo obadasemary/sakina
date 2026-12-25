@@ -59,7 +59,7 @@ struct TaskEntryView: View {
     private var note: LocalizedStringKey? {
         if entry.isTaskGone {
             "This task was deleted. You can add it again."
-        } else if !services.store.isSaving {
+        } else if entry.isRefused || !services.store.isSaving {
             .tasksNotSaving
         } else if entry.draft.minutes == 0 {
             "The end can't be the same as the start."

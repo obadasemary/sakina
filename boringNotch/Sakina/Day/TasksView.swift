@@ -120,6 +120,7 @@ private struct TaskList: View {
     let onScrollAreaHover: (Bool) -> Void
 
     @State private var isScrollable = false
+    @State private var isInPlace = false
 
     var body: some View {
         let calendar = services.calendar
@@ -140,13 +141,22 @@ private struct TaskList: View {
                     }
                 }
             }
-            .onAppear { showRunningTask(with: proxy) }
+            .onAppear {
+                services.refresh()
+                showRunningTask(with: proxy)
+            }
+            .onGeometryChange(for: Bool.self) { page in
+                page.frame(in: .global).height > page.size.height - 0.01
+            } action: { isFullSize in
+                guard isFullSize, !isInPlace else { return }
+                isInPlace = true
+                showRunningTask(with: proxy)
+            }
         }
         .onScrollAreaHover(whileScrollable: isScrollable, onScrollAreaHover)
     }
 
     private func showRunningTask(with proxy: ScrollViewProxy) {
-        services.refresh()
         guard let index = tasks.firstIndex(where: { $0.isRunning(at: services.now, in: services.calendar) }),
               index >= Self.firstRows else { return }
         proxy.scrollTo(tasks[index].id, anchor: .center)

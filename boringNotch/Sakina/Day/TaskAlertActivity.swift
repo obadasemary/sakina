@@ -34,9 +34,7 @@ final class TaskAlertActivity: NotchActivityContent {
 
     func header(in context: NotchContext) -> AnyView? {
         services.alert.map { alert in
-            AnyView(TimelyAlertHeader(
-                icon: Self.icon, text: services.timeText.shortTime(alert.start), title: alert.task.name
-            ) {
+            AnyView(TimelyAlertHeader(icon: Self.icon, title: alert.task.name) {
                 okButton(for: alert)
             })
         }
