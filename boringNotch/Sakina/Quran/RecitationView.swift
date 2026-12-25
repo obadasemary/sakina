@@ -73,10 +73,10 @@ struct RecitationView: View {
         HStack(spacing: 12) {
             HStack(spacing: 12) {
                 control("backward.end.fill", label: "Previous verse", action: player.previousTrack)
-                    .disabled(player.timeline == nil)
+                    .disabled(!player.canGoBack)
                 playButton
                 control("forward.end.fill", label: "Next verse", action: player.nextTrack)
-                    .disabled(player.timeline == nil)
+                    .disabled(!player.canGoForward)
             }
             .environment(\.layoutDirection, .leftToRight)
             if player.phase == .failed {
@@ -85,10 +85,8 @@ struct RecitationView: View {
                     .font(.system(size: 11.5))
                     .foregroundStyle(Color.prayerGold)
                 Spacer()
-            } else if player.isAdvancing {
-                TimelineView(.periodic(from: .now, by: 1)) { _ in track }
             } else {
-                track
+                TimeBar(player: player, text: text, jump: jump)
             }
         }
     }
@@ -110,28 +108,6 @@ struct RecitationView: View {
         } else {
             control("play.fill", label: "Play", action: player.togglePlay)
         }
-    }
-
-    private var track: some View {
-        let place = min(player.playedPlace, player.length)
-        return HStack(spacing: 12) {
-            Text(text.playbackTime(place))
-            GeometryReader { proxy in
-                Rectangle()
-                    .fill(Color.prayerGold)
-                    .frame(width: player.length > 0 ? proxy.size.width * place / player.length : 0)
-            }
-            .background(Color.prayerSecondary.opacity(0.26))
-            .clipShape(Capsule())
-            .frame(height: 4)
-            Text(text.playbackTime(player.length))
-        }
-        .font(.system(size: 10.5))
-        .monospacedDigit()
-        .foregroundStyle(Color.prayerSecondary)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(text.playbackTime(place)) of \(text.playbackTime(player.length))")
-        .accessibilityAddTraits(.isStaticText)
     }
 
     private var title: String {
@@ -157,5 +133,44 @@ struct RecitationView: View {
 
     private func act(_ action: @escaping @MainActor () async -> Void) {
         Task { await action() }
+    }
+}
+
+private struct TimeBar: View {
+    let player: QuranPlayer
+    let text: PrayerTimeText
+    let jump: Int
+
+    var body: some View {
+        Group {
+            if player.isAdvancing {
+                TimelineView(.periodic(from: .now, by: 1)) { _ in track }
+            } else {
+                track
+            }
+        }
+        .id(jump)
+    }
+
+    private var track: some View {
+        let place = min(player.playedPlace, player.length)
+        return HStack(spacing: 12) {
+            Text(text.playbackTime(place))
+            GeometryReader { proxy in
+                Rectangle()
+                    .fill(Color.prayerGold)
+                    .frame(width: player.length > 0 ? proxy.size.width * place / player.length : 0)
+            }
+            .background(Color.prayerSecondary.opacity(0.26))
+            .clipShape(Capsule())
+            .frame(height: 4)
+            Text(text.playbackTime(player.length))
+        }
+        .font(.system(size: 10.5))
+        .monospacedDigit()
+        .foregroundStyle(Color.prayerSecondary)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(text.playbackTime(place)) of \(text.playbackTime(player.length))")
+        .accessibilityAddTraits(.isStaticText)
     }
 }

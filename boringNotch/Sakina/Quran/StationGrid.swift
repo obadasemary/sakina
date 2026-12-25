@@ -58,12 +58,13 @@ private struct StationTile: View {
                     Text(name)
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(.white)
+                        .minimumScaleFactor(0.65)
                     Text(detail)
                         .font(.system(size: 10.5))
                         .foregroundStyle(isOn ? Color.prayerGold : Color.prayerSecondary)
+                        .minimumScaleFactor(0.8)
                 }
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.horizontal, 10)
@@ -75,7 +76,7 @@ private struct StationTile: View {
         }
         .buttonStyle(.plain)
         .help(name)
-        .accessibilityLabel(Text(verbatim: "\(name), \(detail)"))
+        .accessibilityLabel(Text("\(name), \(detail)"))
         .accessibilityValue(spokenState)
         .accessibilityAddTraits(state == .page ? .isLink : [])
     }

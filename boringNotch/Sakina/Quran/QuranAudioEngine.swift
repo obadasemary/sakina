@@ -1,4 +1,5 @@
 import AVFoundation
+import SakinaKit
 
 @MainActor
 protocol QuranAudioEngine: AnyObject {
@@ -101,8 +102,7 @@ final class AVPlayerEngine: QuranAudioEngine {
         seeks += 1
         let seek = seeks
         pendingPlace = place
-        let time = CMTime(seconds: place, preferredTimescale: 1000)
-        player.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] _ in
+        player.seek(to: StreamTime.time(of: place), toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] _ in
             Task { @MainActor in
                 guard let self, seek == self.seeks else { return }
                 self.pendingPlace = nil

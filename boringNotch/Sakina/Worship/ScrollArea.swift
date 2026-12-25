@@ -4,10 +4,12 @@ import SwiftUI
 struct ScrollArea<Content: View>: View {
     private struct Overflow: Equatable {
         var scrolls = false
+        var hasMoreAbove = false
         var hasMoreBelow = false
     }
 
     var scrollsByDragging = false
+    var fadesTop = false
     var fadesBottom = true
     let onOverflowChange: (Bool) -> Void
     @ViewBuilder let content: Content
@@ -27,6 +29,7 @@ struct ScrollArea<Content: View>: View {
                     guard let visible = proxy.bounds(of: .scrollView) else { return Overflow() }
                     return Overflow(
                         scrolls: proxy.size.height > visible.height + 1,
+                        hasMoreAbove: visible.minY > 1,
                         hasMoreBelow: proxy.size.height > visible.maxY + 1
                     )
                 } action: {
@@ -35,6 +38,16 @@ struct ScrollArea<Content: View>: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .scrollIndicatorsFlash(onAppear: true)
+        .mask {
+            VStack(spacing: 0) {
+                LinearGradient(
+                    colors: [.black.opacity(fadesTop && overflow.hasMoreAbove ? 0 : 1), .black], startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: 8)
+                Color.black
+            }
+        }
         .overlay(alignment: .bottom) {
             LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
                 .frame(height: 12)

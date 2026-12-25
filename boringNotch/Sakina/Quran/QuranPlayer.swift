@@ -15,6 +15,7 @@ final class QuranPlayer: MediaControllerProtocol {
     private(set) var timeline: VerseTimeline?
     private(set) var lacksVerses = false
     private var isStalled = false
+    private var hasStarted = false
     private var session = QuranSession()
 
     @ObservationIgnored private let engine: any QuranAudioEngine
@@ -25,7 +26,6 @@ final class QuranPlayer: MediaControllerProtocol {
     @ObservationIgnored private var place: TimeInterval = 0
     @ObservationIgnored private var startPlace: TimeInterval = 0
     @ObservationIgnored private var isOpen = false
-    @ObservationIgnored private var hasStarted = false
     @ObservationIgnored private var isPausingSource = false
     @ObservationIgnored private var isSettling = false
     @ObservationIgnored private var slotTurn = 0
@@ -49,6 +49,10 @@ final class QuranPlayer: MediaControllerProtocol {
     var item: QuranItem? { session.item }
     var phase: QuranSession.Phase { session.phase }
     var isAdvancing: Bool { phase == .playing && !isStalled }
+
+    var canSeek: Bool { hasStarted && item?.isLive == false }
+    var canGoBack: Bool { item?.isLive == true || canSeek && timeline != nil }
+    var canGoForward: Bool { item?.isLive == true || canSeek && timeline?.startOfNextVerse(at: playedPlace) != nil }
 
     func choose(_ item: QuranItem) {
         guard Self.address(of: item) != nil else { return }

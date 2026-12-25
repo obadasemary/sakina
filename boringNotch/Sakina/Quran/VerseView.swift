@@ -14,6 +14,9 @@ struct VerseView: View {
     private let timeline: VerseTimeline
     private let surah: Int
     private let size: CGFloat
+    private let color: Color
+    private let alignment: TextAlignment
+    private let showsSurahName: Bool
     private let place: (Date) -> TimeInterval
     private let isPlaying: Bool
     private let jump: Int
@@ -23,13 +26,17 @@ struct VerseView: View {
     @State private var wakeUps = 0
 
     init(
-        timeline: VerseTimeline, surah: Int, size: CGFloat, place: @escaping (Date) -> TimeInterval, isPlaying: Bool,
-        jump: Int, onLineChange: @escaping (VerseTimeline.Line) -> Void = { _ in },
+        timeline: VerseTimeline, surah: Int, size: CGFloat, color: Color = .white, alignment: TextAlignment = .center,
+        showsSurahName: Bool = true, place: @escaping (Date) -> TimeInterval, isPlaying: Bool, jump: Int,
+        onLineChange: @escaping (VerseTimeline.Line) -> Void = { _ in },
         onScrollAreaHover: @escaping (Bool) -> Void = { _ in }
     ) {
         self.timeline = timeline
         self.surah = surah
         self.size = size
+        self.color = color
+        self.alignment = alignment
+        self.showsSurahName = showsSurahName
         self.place = place
         self.isPlaying = isPlaying
         self.jump = jump
@@ -43,11 +50,12 @@ struct VerseView: View {
         ZStack {
             if let text = timeline.text(of: line, surah: surah, in: .bundled) {
                 VerseText(
-                    text: text, size: size, timeline: timeline, place: place, isPlaying: isPlaying, jump: jump,
-                    takeStart: timeline.time(ofProgress: 0, at: now), onScrollAreaHover: onScrollAreaHover
+                    text: text, size: size, color: color, alignment: alignment, timeline: timeline, place: place,
+                    isPlaying: isPlaying, jump: jump, takeStart: timeline.time(ofProgress: 0, at: now),
+                    onScrollAreaHover: onScrollAreaHover
                 )
                 .id(text)
-            } else {
+            } else if showsSurahName {
                 SurahTitle(surah: surah, size: size)
             }
         }
@@ -87,6 +95,8 @@ private struct VerseText: View {
 
     let text: String
     let size: CGFloat
+    let color: Color
+    let alignment: TextAlignment
     let timeline: VerseTimeline
     let place: (Date) -> TimeInterval
     let isPlaying: Bool
@@ -108,12 +118,16 @@ private struct VerseText: View {
                         verse(size: size, lineSpacing: lineSpacing)
                             .padding(.vertical, lineSpacing / 2)
                     }
-                    ScrollArea(scrollsByDragging: true, fadesBottom: false, onOverflowChange: { isScrollable = $0 }) {
+                    ScrollArea(
+                        scrollsByDragging: true, fadesTop: true, fadesBottom: false,
+                        onOverflowChange: { isScrollable = $0 }
+                    ) {
                         verse(size: scrollingSize, lineSpacing: Self.scrollingLineSpacing)
-                            .padding(.horizontal, Self.indicatorWidth)
+                            .padding(.horizontal, alignment == .center ? Self.indicatorWidth : 0)
                             .padding(.vertical, Self.edge)
                             .background(VerseScroller.Anchor(scroller: scroller))
                     }
+                    .scrollIndicators(alignment == .center ? .automatic : .hidden)
                 }
                 .accessibilityHidden(true)
             }
@@ -129,11 +143,11 @@ private struct VerseText: View {
         Text(text)
             .font(.dhikr(size: size))
             .lineSpacing(lineSpacing)
-            .foregroundStyle(.white)
-            .multilineTextAlignment(.center)
-            .environment(\.layoutDirection, .rightToLeft)
+            .foregroundStyle(color)
+            .multilineTextAlignment(alignment)
             .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, alignment: alignment == .leading ? .leading : .center)
+            .environment(\.layoutDirection, .rightToLeft)
     }
 
     private func follow() async {
