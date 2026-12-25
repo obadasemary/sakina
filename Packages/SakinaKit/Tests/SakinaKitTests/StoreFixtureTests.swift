@@ -63,6 +63,36 @@ final class StoreFixtureTests {
         try expectFixture(in: WorshipStore(url: url), todayPrayers: [.dhuhr, .asr])
     }
 
+    @Test(.enabled(if: fixtureFolder != nil))
+    func writesPlannerFixture() throws {
+        let url = URL(filePath: try #require(fixtureFolder)).appending(path: "Planner-1.0.0.store")
+        try #require(!FileManager.default.fileExists(atPath: url.path))
+        let store = PlannerStore(url: url)
+        try plannedTasks().forEach(store.save)
+        #expect(store.isSaving)
+    }
+
+    @Test func opensThePlannerStoreOfPhase4b() throws {
+        let url = try copy(of: "Planner-1.0.0")
+        var tasks = try plannedTasks()
+        do {
+            let store = PlannerStore(url: url)
+            expectTasks(tasks, in: store)
+            store.setDone(true, tasks[2].id)
+            tasks[2].isDone = true
+            #expect(store.isSaving)
+        }
+        let added = PlannedTask(
+            id: UUID(), name: "Call", day: CivilDay(id: "2027-01-16"), startMinute: 600, minutes: 15, isDone: false
+        )
+        let store = PlannerStore(url: url)
+        expectTasks(tasks, in: store)
+        store.delete(tasks[4].id)
+        store.save(added)
+        tasks[4] = added
+        expectTasks(tasks, in: PlannerStore(url: url))
+    }
+
     @Test func aStoreWhoseSecondListCannotBeReadShowsNeither() throws {
         let url = try copy(of: "Worship-1.0.0")
         try runSQL("ALTER TABLE ZCUSTOMDHIKRRECORD RENAME TO ZHIDDEN", on: url)
@@ -99,6 +129,28 @@ final class StoreFixtureTests {
         #expect(store.counts(in: .afterPrayer, after: .dhuhr, on: today) == ["p1": 3])
         #expect(store.counts(in: .evening, after: nil, on: today) == ["e1": 1, "e2": 4])
         #expect(store.summary(of: tomorrow) == DaySummary())
+    }
+
+    private func expectTasks(_ tasks: [PlannedTask], in store: PlannerStore) {
+        for day in ["2027-01-13", "2027-01-14", "2027-01-15", "2027-01-16", "2027-01-17"].map(CivilDay.init(id:)) {
+            #expect(store.tasks(on: day) == tasks.filter { $0.day == day })
+        }
+        #expect(store.isSaving)
+    }
+
+    private func plannedTasks() throws -> [PlannedTask] {
+        try [
+            ("Team meeting", "2027-01-14", 600, 45, true),
+            ("Reading", "2027-01-14", 1410, 90, false),
+            ("كتابة التقرير", "2027-01-15", 660, 90, false),
+            ("Code review", "2027-01-15", 810, 60, false),
+            ("Workout", "2027-01-16", 0, 1439, false),
+        ].enumerated().map { index, task in
+            PlannedTask(
+                id: try #require(UUID(uuidString: "00000000-0000-0000-0000-00000000000\(index + 1)")),
+                name: task.0, day: CivilDay(id: task.1), startMinute: task.2, minutes: task.3, isDone: task.4
+            )
+        }
     }
 
     private func customAdhkar() throws -> [CustomDhikr] {
