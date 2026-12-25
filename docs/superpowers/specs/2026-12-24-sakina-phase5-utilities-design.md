@@ -95,6 +95,12 @@ only if every check passes:
    (Luhn check), a private key block, or starts with a known secret-key prefix
    is dropped. Settings say that no app can recognise every password.
 
+**When in doubt, no.** A copy that Sakina cannot identify is not read: one with a
+type name that is not on its list of known types, one with several items, or one
+made while the app in front is unknown. This skips some harmless rich copies. The
+list is widened only after the trial with the user, and history and cleaning
+stay off by default until then.
+
 These checks protect link cleaning too. A skipped copy is never changed.
 
 **The page.** Two columns, newest first, scrolling. Each item shows its text on

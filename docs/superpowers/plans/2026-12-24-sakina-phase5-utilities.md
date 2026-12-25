@@ -1,6 +1,6 @@
 # Sakina Phase 5: Utilities Implementation Plan
 
-Status: approved by the user on 2026-12-24. Waiting for the coordinator's turn, after phases 4a, 3 and 4b to 4e.
+Status: approved by the user on 2026-12-24. On 2026-12-25 the coordinator started the parts that only add files to `SakinaKit`: Tasks 2, 3 and 4, and Part A of Tasks 8 to 11. Everything else waits for its turn, after phases 3 and 4b to 4e, and for the trial with the user in Task 1.
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -23,10 +23,11 @@ Each leaves a working app. While only one page exists the side icons are hidden.
 
 ## Global Constraints
 
-- Start only on the coordinator's word, after phases 4a, 3 and 4b to 4e. First rebase the unpushed branch on `origin/main`, then compare every path, name and signature here with the code. Correct the plan in its own commit before Task 1.
+- App code starts only on the coordinator's word, after phases 3 and 4b to 4e. The kit parts named in the status line start on 2026-12-25: new files only, `swift test` only, no `xcodebuild`, no persistent store. Before the app code, first rebase the unpushed branch on `origin/main`, then compare every path, name and signature here with the code. Correct the plan in its own commit before Task 1.
 - Clipboard content never reaches a file, Defaults, a log, a crash message or the network. No `print`, `NSLog` or `Logger` in `SakinaKit/Clipboard` or `boringNotch/Sakina/Tools`. Clipboard types have no `Codable` and no custom `description`.
 - Tests and harnesses never read or write the general clipboard. They use a fake or `NSPasteboard(name:)` with a unique name. Task 1 is the one exception, with the user present.
-- History and cleaning are off until the user turns them on. With both off there is no clipboard timer. With the monitor page closed there is no sampling.
+- Fail closed. A copy is read only when every one of its type names is known, it holds exactly one item, and the app in front is known. Anything else is not read, recorded or cleaned. The trial in Task 1 may widen the lists in `ClipboardFilter`, and nothing else does.
+- History and cleaning are off until the user turns them on, and stay off by default until the user has done the trial. With both off there is no clipboard timer. With the monitor page closed there is no sampling.
 - No new entitlement, no new permission, no network request, no new package.
 - The notch never takes the keyboard. No auto-paste.
 - `en` and `ar` values for every string in `boringNotch/Localizable.xcstrings`. The app uses formal Arabic, so the table below replaces the mockup's wording. In Arabic no middle dot stands beside a digit.
@@ -139,7 +140,7 @@ The user is asked for fifteen minutes first, because this uses their clipboard a
 - Produces: the final allowed-type list for Task 3, the final per-site list for Task 2, the way to run a shortcut for Task 10, and the tab width for Task 6.
 
 - [ ] **Step 1: Shortcut run.** The user makes a shortcut named "Sakina Test" with one Text action. A throwaway app, sandboxed and signed with the hardened runtime (`codesign -o runtime`), opened with `open`, runs `/usr/bin/shortcuts run <identifier>` and `/usr/bin/shortcuts list --show-identifiers`, and opens an app and a web link with `NSWorkspace`. Expected: exit code 0, and no dialog. If `run` fails, Task 10 uses the XPC helper; if that fails too, `shortcuts://run-shortcut?name=`.
-- [ ] **Step 2: Browser types.** On a local test page the user copies, in Safari, Chrome and Firefox: the address bar, a link's address, and an image. A script records type names, and content only when it equals the test page's own link. Expected: a table in the spec. Correct `allowedLinkTypes` and the text-or-image rule in Task 3 if it disagrees.
+- [ ] **Step 2: Browser types.** On a local test page the user copies, in Safari, Chrome and Firefox: the address bar, a link's address, and an image. A script records type names, and content only when it equals the test page's own link. Expected: a table in the spec. Correct `knownTypes`, `allowedLinkTypes` and the text-or-image rule in Task 3 if it disagrees.
 - [ ] **Step 3: Password apps.** With a dummy entry the user makes, copy its password from Passwords, from the Passwords menu bar item, from Safari's AutoFill settings, from Bitwarden, and from a browser's password extension. Record type names and the app in front, never content. Expected: a table in the spec saying which are caught by a marker, which only by the app in front, and which by neither. If Passwords is caught by neither, stop and tell the user before any clipboard code. `com.apple.Passwords`, `com.apple.keychainaccess` and `com.bitwarden.desktop` were read from the installed apps. The two 1Password identifiers are from memory, because it is not installed here: confirm them from its own documentation or leave them out, since its marker already covers it.
 - [ ] **Step 4: The paste permission.** `defaults write <throwaway id> EnablePasteboardPrivacyDeveloperPreview -bool yes` made a test app report `.default` on macOS 26.7.3, so the "ask" state can be tried here. With the user answering the dialogs, find whether reading type names or `org.nspasteboard.source` asks, and what a read returns after "Don't Allow". If type names ask, the first-time page must say so before "Turn on". Never set this key for Sakina itself or globally.
 - [ ] **Step 5: Per-site rules.** For five public links each of YouTube, Spotify, Instagram and X, open the link with and without the parameters. Expected: the same page. A rule that fails is removed from Task 2.
@@ -195,7 +196,7 @@ func leavesTheRestAlone(text: String)                     // clean(text) == nil
 func removesEveryListedName(name: String)
 ```
 - [ ] **Step 2: Run** `swift test --package-path Packages/SakinaKit --filter LinkCleanerTests`. Expected: FAIL, `LinkCleaner` not found.
-- [ ] **Step 3: Implement.** Split the raw string at the first `#`, then the first `?`, then `&`. Never rebuild it with `URLComponents`, which re-encodes. Names compare in lower case. `trackingNames` holds the spec's "any site" list, with `utm_` as a prefix rule beside it. A site matches its host or a subdomain of it: `youtube.com`, `youtu.be`, `spotify.com`, `instagram.com`, and `x.com` or `twitter.com` when the path contains `/status/`. A query with `signature`, `x-amz-signature`, `x-goog-signature`, `sig` or `hmac` is left alone.
+- [ ] **Step 3: Implement.** Split the raw string at the first `#`, then the first `?`, then `&`. Never rebuild it with `URLComponents`, which re-encodes. Names compare in lower case. `trackingNames` holds the spec's "any site" list, with `utm_` as a prefix rule beside it. A site matches its host or a subdomain of it: `youtube.com`, `youtu.be`, `spotify.com`, `instagram.com`, and `x.com` or `twitter.com` when the path contains `/status/`. A query with `signature`, `x-amz-signature`, `x-goog-signature`, `sig` or `hmac` is left alone. `original` is the trimmed text. A link has the scheme `http` or `https` in any case, a host, and no white space inside. The host is read without user info and port, in lower case. When no parameter is left, the `?` goes too. The per-site rules are provisional until Task 1 step 5 checks them on real links.
 - [ ] **Step 4: Run the tests.** Expected: PASS.
 - [ ] **Step 5: Commit** "Add link cleaning rules".
 
@@ -211,10 +212,11 @@ func removesEveryListedName(name: String)
 @MainActor public protocol ClipboardAccess: AnyObject {
     var changeCount: Int { get }
     var itemCount: Int { get }
-    var typeNames: Set<String> { get }                     // names only, reads no content
+    var typeNames: Set<String> { get }                     // the items' own type names, reads no content
     func string(forType name: String) -> String?
     func data(forType name: String) -> Data?
     func write(_ content: ClipboardContent)                // clears, then writes
+    func clear()
 }
 public enum ClipboardContent: Equatable, Sendable {
     case text(String)
@@ -224,6 +226,10 @@ public enum ClipboardContent: Equatable, Sendable {
 public struct ClipboardFilter: Equatable, Sendable {
     public var neverRecord: Set<String>                    // bundle identifiers
     public var skipsSecrets: Bool
+    public init(neverRecord: Set<String> = defaultNeverRecord, skipsSecrets: Bool = true)
+    public static let neverReadTypes: Set<String>          // the ten names in the first test below
+    public static let knownTypes: Set<String>              // anything outside it means: do not read
+    public static let allowedLinkTypes: Set<String>        // a subset of knownTypes
     public static let defaultNeverRecord: Set<String>      // com.apple.Passwords, com.apple.keychainaccess,
                                                            // com.1password.1password, com.agilebits.onepassword7, com.bitwarden.desktop
     @MainActor public func content(of clipboard: any ClipboardAccess, appsInFront: Set<String>) -> ClipboardContent?
@@ -246,12 +252,19 @@ enum HTMLText { static func visibleText(in html: String) -> String? }   // nil w
     "com.typeit4me.clipping", "Pasteboard generator type", "net.antelle.keeweb",
     "com.apple.is-remote-clipboard", "public.file-url"])
 func aMarkedCopyIsNeverRead(marker: String)                // content == nil, clipboard.reads.isEmpty
+@Test(arguments: ["dyn.ah62d4rv4gu8yc6durvwwaznwmuuha2pxsvw0e55bsmwca7d3sbwu", "com.example.unknown"])
+func aCopyWithAnUnknownTypeIsNeverRead(type: String)       // beside plain text; reads.isEmpty
+@Test func aCopyWhileTheAppInFrontIsUnknownIsNeverRead()   // appsInFront is empty; reads.isEmpty
+@Test func aCopyOfSeveralItemsIsNeverRead()                // also zero items
+@Test func noMarkerIsEverAKnownType()                      // neverReadTypes and knownTypes share nothing
+@Test func bundleIdentifiersCompareWithoutCase()
 @Test func aCopyWhileAPasswordAppWasInFrontIsNeverRead()   // reads.isEmpty
 @Test func anAppLeftWithinTheSameSecondStillCounts()       // Passwords, then Safari: both are in the set
 @Test func theAppInFrontCountsInEveryCheck()
 @Test func aCopyWhoseSourceIsAPasswordAppIsNotRecorded()   // reads == ["org.nspasteboard.source"]
 @Test func plainTextIsRecordedWithoutItsFormatting()       // rtf + text gives .text
 @Test func aWholeLinkIsALinkAndKeepsItsTitle()
+@Test func aLinkWithoutPlainTextIsReadFromItsURL()         // only public.url
 @Test func textWinsOverAnImage()                           // spreadsheet cells
 @Test func aCopiedImageWhoseTextIsItsAddressIsAnImage()
 @Test func textOver200KBAndImagesOver10MBAreSkipped()
@@ -265,7 +278,21 @@ func aMarkedCopyIsNeverRead(marker: String)                // content == nil, cl
 func ordinaryTextIsNotSecret(text: String)
 ```
 - [ ] **Step 2: Run (FAIL).**
-- [ ] **Step 3: Implement** in this order: marker names, `appsInFront`, `org.nspasteboard.source`, content, secrets. `SecretDetector`: 13 to 19 digits with optional spaces or dashes, whole text, Luhn; any `-----BEGIN … PRIVATE KEY-----`; one token without spaces, 20 characters or longer, starting with `sk-`, `sk_live_`, `rk_live_`, `ghp_`, `gho_`, `github_pat_`, `glpat-`, `xoxb-`, `xoxp-`, `AKIA`, `AIza` or `npm_`. Test values are joined from two pieces, so that GitHub's own scanner does not flag the repository. `HTMLText` strips tags and entities by hand: `NSAttributedString(html:)` can load remote content. `allowedLinkTypes` is the list from Task 1.
+- [ ] **Step 3: Implement** `content` in this order. The first four checks read nothing.
+  1. Any name in `neverReadTypes`: `nil`.
+  2. Any name outside `knownTypes`, or no names: `nil`.
+  3. `itemCount` is not 1: `nil`.
+  4. `appsInFront` is empty, or holds a `neverRecord` identifier: `nil`.
+  5. `org.nspasteboard.source`, when present, is read and names a `neverRecord` app: `nil`.
+  6. The content: the first plain text type present, in the order below. Without one, `public.url` if it is a link. An image type together with no text, blank text or text that is a whole link (`LinkCleaner.isLink`) gives the image, PNG before TIFF. Otherwise the text wins: `.link` with its title from `public.url-name` (`nil` when blank or equal to the link), or `.text` unchanged. A link is stored trimmed. Blank text is `nil`.
+  7. Over 200,000 UTF-8 bytes of text or 10,000,000 bytes of image: `nil`. The other content is not tried instead.
+  8. `skipsSecrets` is on and the text or link looks secret: `nil`.
+
+  `knownTypes`: plain text `public.utf8-plain-text`, `public.utf16-plain-text`, `public.utf16-external-plain-text`, `NSStringPboardType`; links `public.url`, `public.url-name`, `Apple URL pasteboard type`, `WebURLsWithTitlesPboardType`, `org.chromium.source-url`; rich text `public.html`, `public.rtf`, `com.apple.flat-rtfd`, `com.apple.webarchive`; tables `public.utf8-tab-separated-values-text`; images `public.png`, `public.tiff`; and `org.nspasteboard.source`. `allowedLinkTypes`: the plain text and link names, `public.html` and `org.nspasteboard.source`. Both are provisional until Task 1.
+
+  `canReplaceLink` is true when there is one item, every name is in `allowedLinkTypes`, the text is a whole link, `public.url` is absent or the same link, and `public.html` is absent or its visible text is the link or its title. Text is compared trimmed. A name outside the list gives `false` without a read.
+
+  `SecretDetector`: 13 to 19 digits with optional spaces or dashes, whole text, Luhn; any `-----BEGIN … PRIVATE KEY-----`; one token without spaces, 20 characters or longer, starting with `sk-`, `sk_live_`, `rk_live_`, `ghp_`, `gho_`, `github_pat_`, `glpat-`, `xoxb-`, `xoxp-`, `AKIA`, `AIza` or `npm_`. Test values are joined from two pieces, so that GitHub's own scanner does not flag the repository. `HTMLText` strips tags and entities by hand: `NSAttributedString(html:)` can load remote content. `visibleText` drops `script`, `style`, `head` and comments, decodes the common named and the numeric entities, and collapses white space.
 - [ ] **Step 4: Run (PASS). Step 5: Commit** "Decide what the clipboard may record".
 
 ### Task 4: History and recorder
@@ -297,6 +324,7 @@ public struct ClipboardHistory: Equatable, Sendable {      // 20 items, 50 MB of
 public struct ClipboardOptions: Equatable, Sendable {
     public var recordsHistory, cleansLinks: Bool
     public var filter: ClipboardFilter
+    public init(recordsHistory: Bool = false, cleansLinks: Bool = false, filter: ClipboardFilter = ClipboardFilter())
 }
 @MainActor @Observable public final class ClipboardRecorder {
     public init(clipboard: any ClipboardAccess)
@@ -325,6 +353,11 @@ public struct ClipboardOptions: Equatable, Sendable {
 
 @Test func nothingIsReadWhenTheCountHasNotChanged()
 @Test func whatWasOnTheClipboardBeforeTurningOnIsNotRecorded()
+@Test func bothAreOffByDefault()                                        // ClipboardOptions(); a check then reads nothing
+@Test func aSkippedCopyIsNeverPickedUpLater()                           // password app in front, then the same count with Safari in front
+@Test func aCopyMadeWhileBothAreOffIsNeverPickedUpLater()
+@Test func aCopyThatChangesWhileBeingReadIsDropped()                    // not recorded; the new count is looked at by the next check
+@Test func aLinkThatCannotBeReplacedIsRecordedAsItIs()
 @Test func aTrackedLinkIsReplacedAndItsOriginalKept()
 @Test func aNewCopyDuringCleaningIsNotOverwritten()                     // the fake changes on read; no write happens
 @Test func sakinasOwnWritesAreNotRecordedAgain()                        // clean, copy(id), undo
@@ -335,7 +368,7 @@ public struct ClipboardOptions: Equatable, Sendable {
 @Test func clearAllEmptiesTheClipboardOnlyIfItHoldsAHistoryItem()
 @Test func clearAllForgetsTheLastOriginalLink()
 ```
-- [ ] **Step 2: Run (FAIL). Step 3: Implement.** The recorder remembers the last `changeCount` it saw, compares it again right before `write`, and stores the count after its own writes. A replaced link keeps its title. **Step 4: Run (PASS).**
+- [ ] **Step 2: Run (FAIL). Step 3: Implement.** The recorder remembers the last `changeCount` it saw, from `init` on, and stores a new one before any other check, so that a copy skipped for any reason is never looked at again. It compares the count again after reading, because the content may belong to a newer copy: if it changed, the read content is dropped and nothing is written. It stores the count after its own writes. A replaced link keeps its title, also after Undo. The same text, link (title aside) or image is one item, and the newest replaces it. `copy` leaves the order alone. Limits: 20 items, 50,000,000 bytes of images. An item expires when its age reaches the lifetime. `clearAll` calls `clear()` only when the count is still the last one seen and that copy is an item in the history, in its clean or original form; it never reads the clipboard to find out. Public structs get public initializers. **Step 4: Run (PASS).**
 - [ ] **Step 5: Commit** "Add the in-memory clipboard history".
 
 ### Task 5: The clipboard controller
@@ -432,6 +465,8 @@ public struct SystemReader: Sendable { func cpu() -> CPUTicks?; func memory() ->
 @MainActor @Observable final class SystemMonitor { func start(); func stop(); var points: [SystemRates] }   // last 30
 ```
 
+**Part A, the kit, now.** Only the `SakinaKit` types above, their file and their test file. `SystemReader`, its `init()` and its four methods are public, and so are the initializers of the sample structs. `rate` adds up the interfaces present in both samples; one that went back counts as zero, and no time passed gives zero. `cpu` stays between 0 and 1. `theRealReadingsAreSane` passes on a machine without a battery or a network. `SystemMonitor` is Part B.
+
 - [ ] **Step 1: Write the failing tests.**
 
 ```swift
@@ -443,6 +478,10 @@ public struct SystemReader: Sendable { func cpu() -> CPUTicks?; func memory() ->
 @Test func theRealReadingsAreSane()                        // used <= total, total == physicalMemory, names start with "en"
 ```
 - [ ] **Step 2: Run (FAIL), implement, run (PASS).** CPU per core from `host_processor_info`, summed, with its buffer freed each time. Memory used = internal − purgeable + wired + compressed pages, pressure from `kern.memorystatus_vm_pressure_level`. Network from `NET_RT_IFLIST2`, whose counters are 64-bit, for `en*` only. Battery from the power sources, cycles from `AppleSmartBattery`; no battery gives `nil`.
+- [ ] **Commit Part A** "Add the system readings".
+
+**Part B, the app, later.** Not before the coordinator gives the turn.
+
 - [ ] **Step 3: Build the page.** It samples every 2 s between `onAppear` and `onDisappear`, starts with an empty line, and shows a dash until the second sample. Rates are bytes in the app's language. The battery tile is absent when `nil`, and the other three widen.
 - [ ] **Step 4: Render** ar and en: normal, first second, no battery, critical pressure. Expected: matches section 3. In the harness, `stop()` ends all reads within one interval, and ten opens and closes leave one timer at most.
 - [ ] **Step 5: Commit** "Add the system monitor page".
@@ -474,6 +513,8 @@ public struct KeepAwakeSession: Equatable, Sendable {
 }
 ```
 
+**Part A, the kit, now.** Only the `SakinaKit` types above, their file and their test file. Pure rules: no power assertion and no timer. Time up wins over low battery. `timeLeft` is never negative, and `nil` without an end. `KeepAwake` is Part B.
+
 - [ ] **Step 1: Write the failing tests.**
 
 ```swift
@@ -485,6 +526,10 @@ public struct KeepAwakeSession: Equatable, Sendable {
 @Test func afterSleepingPastTheEndItIsOver()
 ```
 - [ ] **Step 2: Run (FAIL), implement, run (PASS).**
+- [ ] **Commit Part A** "Add the keep awake rules".
+
+**Part B, the app, later.** Not before the coordinator gives the turn.
+
 - [ ] **Step 3: Hold the assertion.** `kIOPMAssertPreventUserIdleDisplaySleep` through `IOPMAssertionCreateWithDescription`, named "Sakina: keep awake", with a timeout equal to the length and the release action. The controller checks the end once at `endsAt`, on wake and on battery events. It keeps no repeating timer; the page redraws the time left once a minute while visible. Nothing is saved.
 - [ ] **Step 4: Post the notices.** While on: id `keepAwake`, `.status`, wings, `untilWithdrawn`, `wait(until: nil)`, cup icon. After `timeUp` or `lowBattery`, and with `alertKeepAwakeEnded` (Bool, true) on: id `keepAwakeEnded`, `.notice`, 3 s, waits 1 minute. Stopping by hand posts nothing.
 - [ ] **Step 5: Build the row** from section 4, with the battery line from the copy table while it is on. Lengths are disabled when `canStart` is false.
@@ -526,6 +571,8 @@ public struct SystemShortcut: Equatable, Sendable {
 }
 ```
 
+**Part A, the kit, now.** Only the `SakinaKit` types above, their file and their test file. `list(from:)` is tested with fixed strings; nothing runs `shortcuts`. A line ends with an identifier in brackets that is a valid UUID, or it is skipped. `link(from:)` trims, puts `https://` before text without a scheme if its host has a dot, and accepts only `http` and `https` with a host. `rename` trims. `move` past an end stops at it. Public structs get public initializers. `ShortcutRunner` is Part B.
+
 - [ ] **Step 1: Write the failing tests.**
 
 ```swift
@@ -538,6 +585,10 @@ public struct SystemShortcut: Equatable, Sendable {
 @Test func survivesSavingAndLoading()
 ```
 - [ ] **Step 2: Run (FAIL), implement, run (PASS).**
+- [ ] **Commit Part A** "Add the shortcut tile rules".
+
+**Part B, the app, later.** Not before the coordinator gives the turn.
+
 - [ ] **Step 3: Build the runner** the way Task 1 settled. Shortcuts run by identifier, off the main thread, with output thrown away. A tile already `running` ignores clicks. A failure is kept until the tile is clicked again. Apps and links open with `NSWorkspace`. The notch closes right after the click.
 - [ ] **Step 4: Build the tiles and the editor.** Real app icons. A tile whose app or shortcut is gone is dimmed with "No longer exists"; that is checked when the page or Settings opens, never on a timer. "Add" opens Settings → Tools with its menu: shortcut (a list with search), app, link.
 - [ ] **Step 5: Check the runner** in the harness with a stand-in executable: one that sleeps 5 s (a second click starts nothing, the main thread stays free), and one that exits 1 (the tile says "Couldn't run"). Render ar and en: empty, eight tiles, a long name, failed, missing. Expected: matches sections 4 and 6.
@@ -564,6 +615,8 @@ public struct PowerAlertSwitches: Equatable, Sendable {
 // Defaults: alertCharger, alertLowBattery, alertFullyCharged
 ```
 
+**Part A, the kit, now.** Only the `SakinaKit` types above, their file and their test file. `BatteryAlerts` gets a public `init()`. Each level warns once until a charger is connected. After that, the first reading without a charger at or under a level warns again, with the lowest level reached. The first reading only marks the levels already passed. Full is announced once when a plugged-in Mac reaches 100, and again only after a reading under 100 without a charger, so 99 and 100 taking turns stay quiet. `PowerAlertSwitches` with `true` or `nil` gives true, true, false.
+
 - [ ] **Step 1: Write the failing tests.**
 
 ```swift
@@ -577,6 +630,10 @@ public struct PowerAlertSwitches: Equatable, Sendable {
 @Test func noOldValueUsesTheDefaults()
 ```
 - [ ] **Step 2: Run (FAIL), implement, run (PASS).**
+- [ ] **Commit Part A** "Add the battery alert rules".
+
+**Part B, the app, later.** Not before the coordinator gives the turn.
+
 - [ ] **Step 3: Move the switch once,** at launch, when the new keys do not exist: read the stored `showPowerStatusNotifications`, write the three keys. The old key stays, unused, so that going back a version keeps the choice.
 - [ ] **Step 4: Post.** All power alerts share 4a's battery id, so the newest replaces the last. Charger and Low Power Mode follow `alertCharger` and `skip`; low battery waits 1 minute. Update 4a's table test if it reads the old key.
 - [ ] **Step 5: Render** ar and en: charger, low 20, low 10, full, and Settings → Battery without the switch. **Step 6: Commit** "Split the power alerts and warn on low battery".
