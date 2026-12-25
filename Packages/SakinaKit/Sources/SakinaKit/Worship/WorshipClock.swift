@@ -6,6 +6,10 @@ public struct WorshipDay: Hashable, Comparable, Sendable {
     public static func < (lhs: WorshipDay, rhs: WorshipDay) -> Bool {
         lhs.id < rhs.id
     }
+
+    public func adding(_ days: Int) -> WorshipDay {
+        WorshipDay(id: CivilDay(id: id).adding(days).id)
+    }
 }
 
 public enum AdhkarSetID: String, CaseIterable, Codable, Sendable {
@@ -29,6 +33,11 @@ public struct WorshipClock: Sendable {
     public func day(at now: Date) -> WorshipDay {
         let parts = times(at: now)?.day ?? calendar.dateComponents([.year, .month, .day], from: now)
         return WorshipDay(id: String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0))
+    }
+
+    public func lastDays(_ count: Int, at now: Date) -> [WorshipDay] {
+        let today = day(at: now)
+        return (0..<max(0, count)).reversed().map { today.adding(-$0) }
     }
 
     public func times(at now: Date) -> DayPrayerTimes? {
