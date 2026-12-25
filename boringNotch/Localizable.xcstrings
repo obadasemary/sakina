@@ -24383,6 +24383,22 @@
         }
       }
     },
+    "Tasks aren't being saved right now." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "المهام لا تُحفظ الآن."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tasks aren't being saved right now."
+          }
+        }
+      }
+    },
     "Today" : {
       "localizations" : {
         "ar" : {

@@ -10,6 +10,7 @@ struct TasksView: View {
         let day = dayState.chosenDay ?? services.today
         let tasks = services.store.shownTasks(on: day, at: services.now, in: services.calendar)
         let isSaving = services.store.isSaving
+        let nextRedraw = nextRedraw(for: tasks)
         VStack(spacing: 6) {
             header(day, isSaving: isSaving)
             if !tasks.isEmpty {
@@ -24,13 +25,19 @@ struct TasksView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .onAppear { services.refresh() }
-        .task {
-            while !Task.isCancelled {
-                let second = services.now.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 60)
-                try? await Task.sleep(for: .seconds(60 - second))
-                services.refresh()
-            }
+        .task(id: nextRedraw) {
+            guard let nextRedraw, (try? await services.wait(until: nextRedraw)) != nil else { return }
+            services.refresh()
         }
+    }
+
+    private func nextRedraw(for tasks: [PlannedTask]) -> Date? {
+        let now = services.now
+        if tasks.contains(where: { $0.isRunning(at: now, in: services.calendar) }) {
+            let seconds = now.timeIntervalSinceReferenceDate
+            return Date(timeIntervalSinceReferenceDate: (seconds / 60).rounded(.down) * 60 + 60)
+        }
+        return tasks.filter { !$0.isDone }.map { $0.interval(in: services.calendar).start }.filter { $0 > now }.min()
     }
 
     private func header(_ day: CivilDay, isSaving: Bool) -> some View {
@@ -45,7 +52,7 @@ struct TasksView: View {
             }
             Spacer(minLength: 0)
             if !isSaving {
-                NotSavingText()
+                NotSavingText(text: .tasksNotSaving)
             }
             Button {
                 newTask(on: day)
@@ -88,7 +95,13 @@ struct TasksView: View {
     private func newTask(on day: CivilDay) {}
 }
 
+extension LocalizedStringKey {
+    static var tasksNotSaving: LocalizedStringKey { "Tasks aren't being saved right now." }
+}
+
 private struct TaskList: View {
+    private static let firstRows = 3
+
     let tasks: [PlannedTask]
     let services: PlannerServices
     let onScrollAreaHover: (Bool) -> Void
@@ -98,21 +111,31 @@ private struct TaskList: View {
     var body: some View {
         let calendar = services.calendar
         let text = services.timeText
-        ScrollArea(onOverflowChange: { isScrollable = $0 }) {
-            VStack(spacing: 6) {
-                ForEach(tasks) { task in
-                    let interval = task.interval(in: calendar)
-                    TaskRow(
-                        task: task,
-                        time: "\(text.shortTime(interval.start)) – \(text.shortTime(interval.end))",
-                        timeLeft: task.isRunning(at: services.now, in: calendar)
-                            ? text.timeLeft(interval.end.timeIntervalSince(services.now)) : nil,
-                        toggle: { services.setDone(!task.isDone, task.id) }
-                    )
+        ScrollViewReader { proxy in
+            ScrollArea(fadesTop: true, onOverflowChange: { isScrollable = $0 }) {
+                VStack(spacing: 6) {
+                    ForEach(tasks) { task in
+                        let interval = task.interval(in: calendar)
+                        TaskRow(
+                            task: task,
+                            time: "\(text.shortTime(interval.start)) – \(text.shortTime(interval.end))",
+                            timeLeft: task.isRunning(at: services.now, in: calendar)
+                                ? text.timeLeft(interval.end.timeIntervalSince(services.now)) : nil,
+                            toggle: { services.setDone(!task.isDone, task.id) }
+                        )
+                    }
                 }
             }
+            .onAppear { showRunningTask(with: proxy) }
         }
         .onScrollAreaHover(whileScrollable: isScrollable, onScrollAreaHover)
+    }
+
+    private func showRunningTask(with proxy: ScrollViewProxy) {
+        services.refresh()
+        guard let index = tasks.firstIndex(where: { $0.isRunning(at: services.now, in: services.calendar) }),
+              index >= Self.firstRows else { return }
+        proxy.scrollTo(tasks[index].id, anchor: .center)
     }
 }
 

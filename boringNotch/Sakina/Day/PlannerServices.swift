@@ -67,6 +67,12 @@ final class PlannerServices {
         timeZone = .current
     }
 
+    func wait(until date: Date) async throws {
+        while case let delay = date.timeIntervalSince(currentDate()), delay > 0 {
+            try await Task.sleep(for: .seconds(delay))
+        }
+    }
+
     func setDone(_ isDone: Bool, _ id: UUID) {
         change { $0.setDone(isDone, id) }
     }
