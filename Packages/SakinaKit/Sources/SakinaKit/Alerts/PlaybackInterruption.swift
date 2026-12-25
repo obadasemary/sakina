@@ -1,14 +1,15 @@
 public struct PlaybackInterruption: Sendable {
-    private let wasPlaying: Bool
+    private var wasPlaying: Bool
     private var hasPaused = false
     private var wasRestartedByUser = false
+    private var startsSakina = false
 
     public init(wasPlaying: Bool) {
         self.wasPlaying = wasPlaying
     }
 
     public func shouldResume(playerHasQuit: Bool) -> Bool {
-        wasPlaying && !wasRestartedByUser && !playerHasQuit
+        wasPlaying && !wasRestartedByUser && (startsSakina || !playerHasQuit)
     }
 
     public mutating func playbackChanged(isPlaying: Bool) {
@@ -17,5 +18,16 @@ public struct PlaybackInterruption: Sendable {
         } else if hasPaused {
             wasRestartedByUser = true
         }
+    }
+
+    public mutating func stoppedByUser() {
+        wasPlaying = false
+        startsSakina = false
+    }
+
+    public mutating func startAfterwards() {
+        wasPlaying = true
+        wasRestartedByUser = false
+        startsSakina = true
     }
 }

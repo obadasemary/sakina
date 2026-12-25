@@ -28,6 +28,15 @@ public struct AdhanSoundSession: Sendable {
         interruption?.playbackChanged(isPlaying: isPlaying)
     }
 
+    public mutating func stoppedByUser() {
+        interruption?.stoppedByUser()
+        resumedAt = nil
+    }
+
+    public mutating func startAfterwards() {
+        interruption?.startAfterwards()
+    }
+
     public mutating func end(resumesPlayback: Bool, playerHasQuit: Bool, at now: Date) -> Bool {
         let resumes = resumesPlayback && interruption?.shouldResume(playerHasQuit: playerHasQuit) == true
         sound = nil
