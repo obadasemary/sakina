@@ -5,11 +5,14 @@ public enum SecretDetector {
         "sk-", "sk_live_", "rk_live_", "ghp_", "gho_", "github_pat_", "glpat-", "xoxb-", "xoxp-", "AKIA", "AIza",
         "npm_",
     ]
+    private static let privateKeyStart = "-----BEGIN "
+    private static let privateKeyEnds = ["PRIVATE KEY-----", "PRIVATE KEY BLOCK-----"]
     private static let shortestKey = 20
     private static let cardLengths = 13...19
 
     public static func looksSecret(_ text: String) -> Bool {
-        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let visible = text.unicodeScalars.filter { $0.properties.generalCategory != .format }
+        let text = String(visible).trimmingCharacters(in: .whitespacesAndNewlines)
         return isCardNumber(text) || isKey(text) || holdsPrivateKey(text)
     }
 
@@ -39,6 +42,11 @@ public enum SecretDetector {
     }
 
     private static func holdsPrivateKey(_ text: String) -> Bool {
-        text.range(of: "-----BEGIN [^\\r\\n]*PRIVATE KEY( BLOCK)?-----", options: .regularExpression) != nil
+        let lines = text.utf8.split { $0 == UInt8(ascii: "\r") || $0 == UInt8(ascii: "\n") }
+        return lines.contains { line in
+            guard let start = line.firstRange(of: privateKeyStart.utf8) else { return false }
+            let rest = line.suffix(from: start.upperBound)
+            return privateKeyEnds.contains { rest.firstRange(of: $0.utf8) != nil }
+        }
     }
 }

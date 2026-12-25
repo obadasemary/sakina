@@ -87,4 +87,17 @@ struct LinkCleanerTests {
     func rejectsWhatIsNotOneLink(text: String) {
         #expect(!LinkCleaner.isLink(text))
     }
+
+    @Test(arguments: [
+        "?", "=", "&", "&utm_source=x", ";", "\\", "\u{0301}\u{0316}", " ",
+    ])
+    func hostileLinksAreCleanedInTime(part: String) {
+        let long = hostileText(part)
+        #expect(
+            finishesInTime {
+                for link in ["https://a.com/?utm_source=x\(long)", "https://\(long)?utm_source=x", "\(long)a"] {
+                    _ = LinkCleaner.clean(link)
+                }
+            })
+    }
 }

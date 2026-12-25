@@ -85,7 +85,14 @@ public struct ClipboardFilter: Equatable, Sendable {
         }
         guard !trimmed(text).isEmpty else { return nil }
 
-        let title = link.flatMap { self.title(of: $0, on: clipboard, types: types) }
+        var title: String?
+        if let link {
+            switch self.title(of: link, on: clipboard, types: types) {
+            case .unreadable: return nil
+            case .absent: break
+            case .found(let found): title = found
+            }
+        }
         let recorded = [link ?? text] + (title.map { [$0] } ?? [])
         guard recorded.reduce(0, { $0 + $1.utf8.count }) <= Self.longestText,
             !(skipsSecrets && recorded.contains(where: SecretDetector.looksSecret))
@@ -102,18 +109,19 @@ public struct ClipboardFilter: Equatable, Sendable {
 
         let link = trimmed(text)
         if types.contains(Self.urlType) {
-            guard let url = clipboard.string(forType: Self.urlType), trimmed(url) == link else { return false }
+            guard let url = clipboard.string(forType: Self.urlType), !isTooLong(url), trimmed(url) == link
+            else { return false }
         }
         if types.contains(Self.htmlType) {
-            guard let html = clipboard.string(forType: Self.htmlType),
+            guard let html = clipboard.string(forType: Self.htmlType), !isTooLong(html),
                 let visible = HTMLText.visibleText(in: html),
-                visible == link || visible == title(of: link, on: clipboard, types: types)
+                visible == link || title(of: link, on: clipboard, types: types) == .found(visible)
             else { return false }
         }
         return true
     }
 
-    private enum CopiedText {
+    private enum CopiedText: Equatable {
         case found(String)
         case absent
         case unreadable
@@ -122,20 +130,26 @@ public struct ClipboardFilter: Equatable, Sendable {
     @MainActor
     private func copiedText(on clipboard: any ClipboardAccess, types: Set<String>) -> CopiedText {
         if let type = Self.plainTextTypes.first(where: types.contains) {
-            return clipboard.string(forType: type).map { .found($0) } ?? .unreadable
+            guard let text = clipboard.string(forType: type), !isTooLong(text) else { return .unreadable }
+            return .found(text)
         }
-        guard types.contains(Self.urlType), let url = clipboard.string(forType: Self.urlType),
-            LinkCleaner.isLink(url)
-        else { return .absent }
-        return .found(url)
+        guard types.contains(Self.urlType), let url = clipboard.string(forType: Self.urlType) else { return .absent }
+        guard !isTooLong(url) else { return .unreadable }
+        return LinkCleaner.isLink(url) ? .found(url) : .absent
     }
 
     @MainActor
-    private func title(of link: String, on clipboard: any ClipboardAccess, types: Set<String>) -> String? {
-        guard types.contains(Self.titleType), let title = clipboard.string(forType: Self.titleType).map(trimmed),
-            !title.isEmpty, title != link
-        else { return nil }
-        return title
+    private func title(of link: String, on clipboard: any ClipboardAccess, types: Set<String>) -> CopiedText {
+        guard types.contains(Self.titleType), let copied = clipboard.string(forType: Self.titleType) else {
+            return .absent
+        }
+        guard !isTooLong(copied) else { return .unreadable }
+        let title = trimmed(copied)
+        return title.isEmpty || title == link ? .absent : .found(title)
+    }
+
+    private func isTooLong(_ text: String) -> Bool {
+        text.utf8.count > Self.longestText
     }
 
     private func isNeverRecorded(_ bundleIdentifier: String) -> Bool {

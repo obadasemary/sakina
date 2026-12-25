@@ -1,5 +1,19 @@
+import Foundation
 import SakinaKit
 import Testing
+
+func finishesInTime(_ work: @escaping @Sendable () -> Void) -> Bool {
+    let finished = DispatchSemaphore(value: 0)
+    Thread.detachNewThread {
+        work()
+        finished.signal()
+    }
+    return finished.wait(timeout: .now() + 10) == .success
+}
+
+func hostileText(_ part: String, bytes: Int = 199_000) -> String {
+    String(repeating: part, count: bytes / part.utf8.count)
+}
 
 struct SecretDetectorTests {
     @Test(arguments: [
@@ -45,5 +59,38 @@ struct SecretDetectorTests {
     ])
     func ordinaryTextIsNotSecret(text: String) {
         #expect(!SecretDetector.looksSecret(text))
+    }
+
+    @Test(arguments: [
+        "\u{200E}4111 1111 1111 1111", "\u{202A}4111 1111 1111 1111\u{202C}", "4111 11\u{200B}11 1111 1111",
+        "\u{FEFF}gh" + "p_aB3dE5fG7hJ9kL1mN3pQ5rS7tU9vW1xY3zA5",
+        "\u{FEFF} gh" + "p_aB3dE5fG7hJ9kL1mN3pQ5rS7tU9vW1xY3zA5",
+        "gh\u{200D}" + "p_aB3dE5fG7hJ9kL1mN3pQ5rS7tU9vW1xY3zA5",
+        "-----BEGIN\u{200B} PRIV\u{2060}" + "ATE KEY-----",
+    ])
+    func invisibleCharactersHideNoSecret(text: String) {
+        #expect(SecretDetector.looksSecret(text))
+    }
+
+    @Test
+    func aPrivateKeyNeedsItsWholeMarkOnOneLine() {
+        let end = "PRIV" + "ATE KEY-----"
+        #expect(SecretDetector.looksSecret("-----BEGIN a -----BEGIN \(end)"))
+        #expect(SecretDetector.looksSecret("-----BEGIN a\r\n-----BEGIN \(end)"))
+        #expect(!SecretDetector.looksSecret("-----BEGIN a\r\(end)"))
+        #expect(!SecretDetector.looksSecret("\(end) -----BEGIN "))
+        #expect(!SecretDetector.looksSecret("-----BEGIN PRIV" + "ATE KEY----"))
+    }
+
+    @Test(arguments: [
+        "-----BEGIN ", "-----BEGIN  PRIV" + "ATE KEY ", "-----BEGIN \n", "-----BEGIN PRIV" + "ATE KEY\n", "-", " ",
+        "\n", "4", "4 ", "\u{200B}", "\u{0301}\u{0316}",
+    ])
+    func hostileTextIsCheckedInTime(part: String) {
+        let text = hostileText(part)
+        #expect(
+            finishesInTime {
+                for hostile in [text, "a" + text + "a"] { _ = SecretDetector.looksSecret(hostile) }
+            })
     }
 }

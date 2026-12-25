@@ -240,6 +240,30 @@ struct ClipboardFilterTests {
     }
 
     @Test
+    func theSizeOfTheTextIsCheckedBeforeAnythingElse() {
+        let space = String(repeating: " ", count: 200_000)
+        for strings in [[Self.text: space + "a"], [Self.text: space + " "], [Self.url: space + "a"]] {
+            let clipboard = FakeClipboard(strings, images: [Self.png: image], otherTypes: [Self.title])
+            #expect(content(of: clipboard) == nil)
+            #expect(clipboard.reads == Array(strings.keys))
+        }
+
+        let longLink = FakeClipboard([Self.text: Self.link + space, Self.title: "A page"])
+        #expect(content(of: longLink) == nil)
+        #expect(!filter.canReplaceLink(on: longLink))
+        #expect(longLink.reads == [Self.text, Self.text])
+        #expect(content(of: FakeClipboard([Self.text: Self.link, Self.title: space + " "])) == nil)
+        #expect(!filter.canReplaceLink(on: FakeClipboard([Self.text: Self.link, Self.url: Self.link + space])))
+    }
+
+    @Test
+    func aLinkBesideHTMLOver200KBCannotBeReplaced() {
+        let room = String(repeating: " ", count: 200_000 - Self.link.utf8.count)
+        #expect(filter.canReplaceLink(on: FakeClipboard([Self.text: Self.link, Self.html: Self.link + room])))
+        #expect(!filter.canReplaceLink(on: FakeClipboard([Self.text: Self.link, Self.html: Self.link + room + " "])))
+    }
+
+    @Test
     func aLinkAndItsTitleShareTheTextLimit() {
         let room = 200_000 - Self.link.utf8.count
         let title = String(repeating: "a", count: room)
@@ -341,5 +365,16 @@ struct ClipboardFilterTests {
     ])
     func htmlWithAnImageOrCutShortHasNoVisibleText(html: String) {
         #expect(HTMLText.visibleText(in: html) == nil)
+    }
+
+    @Test(arguments: [
+        "<", "<!--", "<!---->", "&", "&amp", "?", "=", "<a", "<a>", "<script></script>", "<a title='", " ",
+    ])
+    nonisolated func hostileHTMLIsReadInTime(part: String) {
+        let html = hostileText(part)
+        #expect(
+            finishesInTime {
+                for text in [html, "<" + html, "<script>" + html] { _ = HTMLText.visibleText(in: text) }
+            })
     }
 }
