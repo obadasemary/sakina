@@ -11,7 +11,7 @@ public struct PlannedTask: Identifiable, Equatable, Sendable {
     public var isDone: Bool
 
     public func interval(in calendar: Calendar) -> DateInterval {
-        DateInterval(start: day.date(atMinute: startMinute, in: calendar), duration: TimeInterval(minutes * 60))
+        DateInterval(start: day.date(atMinute: startMinute, in: calendar), duration: TimeInterval(max(0, minutes) * 60))
     }
 
     public func isRunning(at now: Date, in calendar: Calendar) -> Bool {

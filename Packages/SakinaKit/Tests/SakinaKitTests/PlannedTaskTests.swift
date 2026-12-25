@@ -34,6 +34,14 @@ struct PlannedTaskTests {
         #expect(interval.duration == 3600)
     }
 
+    @Test func aNegativeLengthCountsAsNone() throws {
+        let calendar = try calendar(in: "Africa/Cairo")
+        let task = task(on: "2027-01-15", at: 11 * 60, for: -5)
+        let interval = task.interval(in: calendar)
+        #expect(interval.duration == 0)
+        #expect(!task.isRunning(at: interval.start, in: calendar))
+    }
+
     @Test func runningIncludesTheStartAndNotTheEnd() throws {
         let calendar = try calendar(in: "Africa/Cairo")
         let task = task(on: "2027-01-15", at: 11 * 60)

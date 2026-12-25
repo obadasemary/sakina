@@ -203,6 +203,21 @@ final class PlannerStoreTests {
         #expect(PlannerStore(url: url).tasks(on: today) == [report])
     }
 
+    @Test(arguments: [PlannerChange.done, .delete])
+    func aChangeToATaskThatCannotBeFoundIsReported(change: PlannerChange) throws {
+        let report = task("Report", on: today, at: 600)
+        PlannerStore(url: url).save(report)
+        let store = PlannerStore(url: url)
+        try runSQL("ALTER TABLE ZTASKRECORD RENAME TO ZHIDDEN", on: url)
+        #expect(isNotified { store.isSaving } when: { _ = apply(change, to: report, in: store) })
+        #expect(!store.isSaving)
+        #expect(!store.isSaving)
+
+        try runSQL("ALTER TABLE ZHIDDEN RENAME TO ZTASKRECORD", on: url)
+        #expect(store.isSaving)
+        #expect(store.tasks(on: today) == [report])
+    }
+
     @Test func aTaskStaysWhereItWasWhenItsNewDayCannotBeRead() throws {
         let report = task("Report", on: today, at: 600)
         let store = PlannerStore(url: url)

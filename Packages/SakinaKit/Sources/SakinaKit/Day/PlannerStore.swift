@@ -8,6 +8,7 @@ public final class PlannerStore {
     private let file: StoreFile
     @ObservationIgnored private var days: [CivilDay: [PlannedTask]] = [:]
     @ObservationIgnored private var unreadDays: Set<CivilDay> = []
+    @ObservationIgnored private var unreadTasks: Set<UUID> = []
     @ObservationIgnored private var unsaved: [UUID: PlannedTask?] = [:]
 
     public init(url: URL) {
@@ -21,7 +22,10 @@ public final class PlannerStore {
     public var isSaving: Bool {
         _ = file.revision
         let days = unreadDays
-        return file.isSaving && days.allSatisfy { (try? readTasks(on: $0)) != nil }
+        let ids = unreadTasks
+        return file.isSaving
+            && days.allSatisfy { (try? readTasks(on: $0)) != nil }
+            && ids.allSatisfy(canReadTask)
     }
 
     public func tasks(on day: CivilDay) -> [PlannedTask] {
@@ -56,14 +60,30 @@ public final class PlannerStore {
     }
 
     private func savedTask(_ id: UUID) -> PlannedTask? {
-        if let change = unsaved[id] { return change }
-        if let task = days.values.joined().first(where: { $0.id == id }) { return task }
         do {
-            return try Self.record(of: id, in: ModelContext(file.container))?.task
+            return try readTask(id)
         } catch {
             file.noteUnreadable()
             return nil
         }
+    }
+
+    private func canReadTask(_ id: UUID) -> Bool {
+        do {
+            _ = try readTask(id)
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    private func readTask(_ id: UUID) throws -> PlannedTask? {
+        if let change = unsaved[id] { return change }
+        if let task = days.values.joined().first(where: { $0.id == id }) { return task }
+        unreadTasks.insert(id)
+        let task = try Self.record(of: id, in: ModelContext(file.container))?.task
+        unreadTasks.remove(id)
+        return task
     }
 
     private func readTasks(on day: CivilDay) throws -> [PlannedTask] {
