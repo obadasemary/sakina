@@ -23,6 +23,9 @@ struct LinkCleanerTests {
         ("https://a.com/p?utm_source=x&", "https://a.com/p", 1),
         ("https://a.com/p?q=1&\u{064E}&utm_source=x", "https://a.com/p?q=1&\u{064E}", 1),
         ("https://a.com/p?\u{064E}=1&utm_source=x", "https://a.com/p?\u{064E}=1", 1),
+        ("https://a.com/p?id=4;b=1&utm_source=x", "https://a.com/p?id=4;b=1", 1),
+        ("https://a.com/p?b=\\&utm_source=x#\\", "https://a.com/p?b=\\#\\", 1),
+        ("https://a.com/p?q=signature&design=1&utm_source=x", "https://a.com/p?q=signature&design=1", 1),
     ])
     func removesTrackingOnly(link: String, clean: String, removed: Int) throws {
         let result = try #require(LinkCleaner.clean(link))
@@ -45,6 +48,11 @@ struct LinkCleanerTests {
         "https://x.com/search?q=/status/&t=1", "https://open.spotify.com/track/1?feature=share",
         "https://www.instagram.com/p/1/?si=1", "https://a.com/?utm=1", "https:///p?utm_source=x",
         "https://a.com/p#s?utm_source=x", "https://a.com/p?",
+        #"https://evil.com\@youtube.com/w?si=1&a=2"#, #"https://evil.com\.youtube.com/?si=1"#,
+        #"https://a.com\b?utm_source=x"#, "https://a.com/p?utm_source=x;id=4", "https://a.com/p?utm_source;id=4&b=1",
+        "https://youtu.be/abc?si=Q1;t=42", "https://a.com/f?x-oss-signature=1&utm_source=x",
+        "https://a.com/f?utm_source=x&q-signature=1", "https://a.com/f?X-Signature-V2=1&utm_source=x",
+        "\u{200F}https://a.com/?utm_source=x",
     ])
     func leavesTheRestAlone(text: String) {
         #expect(LinkCleaner.clean(text) == nil)
@@ -66,7 +74,7 @@ struct LinkCleanerTests {
 
     @Test(arguments: [
         "https://a.com", "HTTP://a.com/p?id=4", "  https://a.com/p#s\n", "https://[::1]:8080/p",
-        "https://user@a.com:80",
+        "https://user@a.com:80", #"https://a.com\b"#, "https://a.com/f?x-oss-signature=1",
     ])
     func recognisesALink(text: String) {
         #expect(LinkCleaner.isLink(text))

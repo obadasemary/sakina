@@ -13,34 +13,32 @@ public enum LinkCleaner {
     ]
 
     private static let trackingPrefix = "utm_"
-    private static let signatureNames: Set<String> = [
-        "signature", "x-amz-signature", "x-goog-signature", "sig", "hmac",
-    ]
+    private static let signatureNames: Set<String> = ["sig", "hmac"]
 
     public static func isLink(_ text: String) -> Bool {
         parse(text) != nil
     }
 
     public static func clean(_ text: String) -> CleanedLink? {
-        guard let link = parse(text), let query = link.query else { return nil }
+        guard let link = parse(text), let query = link.query, !link.base.utf8.contains(UInt8(ascii: "\\"))
+        else { return nil }
         let parameters = split(query, at: "&")
         let names = parameters.map { String(split($0[...], at: "=")[0]).lowercased() }
-        guard signatureNames.isDisjoint(with: names) else { return nil }
+        guard !names.contains(where: { $0.contains("signature") || signatureNames.contains($0) }) else { return nil }
 
         let siteNames = siteNames(host: link.host, path: link.path)
-        let kept = zip(parameters, names)
-            .filter { _, name in
-                !(name.hasPrefix(trackingPrefix) || trackingNames.contains(name) || siteNames.contains(name))
-            }
-            .map(\.0)
-        let removedCount = parameters.count - kept.count
-        guard removedCount > 0 else { return nil }
+        func isTracking(_ name: String) -> Bool {
+            name.hasPrefix(trackingPrefix) || trackingNames.contains(name) || siteNames.contains(name)
+        }
+        let removed = zip(parameters, names).filter { isTracking($1) }.map(\.0)
+        let kept = zip(parameters, names).filter { !isTracking($1) }.map(\.0)
+        guard !removed.isEmpty, !removed.contains(where: { $0.utf8.contains(UInt8(ascii: ";")) }) else { return nil }
 
         let newQuery = kept.allSatisfy(\.isEmpty) ? "" : "?" + kept.joined(separator: "&")
         return CleanedLink(
             link: String(link.base) + newQuery + String(link.fragment),
             original: link.text,
-            removedCount: removedCount
+            removedCount: removed.count
         )
     }
 
