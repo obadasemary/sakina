@@ -71,7 +71,8 @@
 - Produces:
 ```swift
 public struct FocusLengths: Codable, Equatable, Sendable {
-    public var focus = 25, shortBreak = 5, longBreak = 15          // minutes
+    public var focus, shortBreak, longBreak: Int                   // minutes
+    public init(focus: Int = 25, shortBreak: Int = 5, longBreak: Int = 15)
 }
 public struct FocusSession: Codable, Equatable, Sendable {
     public enum Mode: Codable, Equatable, Sendable { case pomodoro(FocusLengths), timer(minutes: Int), stopwatch }
@@ -189,7 +190,7 @@ struct SavedFocusSession: Codable, Equatable { var session: FocusSession; var da
 @Test func aFailedSaveIsRepeatedWithTheNextOne()
 ```
 - [ ] **Step 2: Run them.** Expected: FAIL.
-- [ ] **Step 3: Implement.** `PlannerSchemaV2` is 2.0.0: `PlannerSchemaV1.TaskRecord` unchanged, plus `FocusRecord` (`id` unique, `day`, `startedAt`, `seconds`, `taskName`) and `FocusStateRecord` (`id` unique and always 0, `data`). `PlannerMigrations` has one lightweight stage from V1 to V2; this shape was tried on 2026-12-25 and keeps the old rows. The task's name is stored, not its id, so deleting a task leaves its focus readable. While a session runs, the tracker saves the stretch and the session together, in one save, once a minute. A stretch replaces the one with the same id, and under 60 seconds it is not written. A nil session clears the saved one. `advance` and `restore` both leave out an event older than ten minutes. `restore` counts from the new `awakeTime`, never from the saved one. The day is chosen when a stretch starts, and each focus phase of a Pomodoro is its own stretch.
+- [ ] **Step 3: Implement.** `PlannerSchemaV2` is 2.0.0: `PlannerSchemaV1.TaskRecord` unchanged, plus `FocusRecord` (`id` unique, `day`, `startedAt`, `seconds`, `taskName`) and `FocusStateRecord` (`id` unique and always 0, `data`). `PlannerMigrations` has one lightweight stage from V1 to V2; this shape was tried on 2026-12-25 and keeps the old rows. The task's name is stored, not its id, so deleting a task leaves its focus readable. While a session runs, the tracker saves the stretch and the session together, in one save, once a minute. A stretch replaces the one with the same id, and under 60 seconds it is not written. A nil session clears the saved one. `advance` and `restore` both leave out an event older than ten minutes. `restore` counts from the new `awakeTime`, never from the saved one. The day is chosen when a stretch starts, and each focus phase of a Pomodoro is its own stretch: one that starts after Fajr belongs to the new day.
 - [ ] **Step 4: Run all package tests.** Expected: PASS.
 - [ ] **Step 5: Commit** "Keep focus time through quitting and crashes".
 
@@ -241,7 +242,7 @@ extension NotchRequest {
 ```
 Defaults: `focusLengths` (`FocusLengths()`), `focusSound` (`true`), `focusGoalMinutes` (`120`), `focusMode` (last used), `focusTimerMinutes` (`25`).
 
-- [ ] **Step 1: Build the controller.** One timer, set to `tracker.nextWake`, none when that is nil. It listens for sleep, wake, a clock change and `NSApplication.willTerminateNotification`, which calls `quit()`. After every change it posts or withdraws `focusTimer`; for an event it sets `finished` and posts `focusFinished`. Clicking something in either alert, or a new session, withdraws the alert. It starts in `NotchActivities.start()` after registration, and calls `restore()` first.
+- [ ] **Step 1: Build the controller.** One timer, set to `tracker.nextWake`, none when that is nil. It listens for sleep, wake, a clock change and `NSApplication.willTerminateNotification`, which calls `quit()`. After every change it posts or withdraws `focusTimer`; for an event it sets `finished` and posts `focusFinished`; a newer event replaces one that still waits, since only the newest says what to do now. Clicking something in either alert, or a new session, withdraws the alert. It starts in `NotchActivities.start()` after registration, and calls `restore()` first.
 - [ ] **Step 2: Build the timer wings.** `.sides`, width 54, or 74 from one hour up. Leading: timer icon, a cup during a break. Trailing: `shortCountdown`, left to right in both languages. Paused: dimmed. The second-by-second redraw is inside the visible view only.
 - [ ] **Step 3: Build the time-is-up alert.** Focus ended: "Time for a break", with "OK". Break ended: "Break is over", with "Start focus" and "OK". Timer ended: "Time is up", with the task's name if it has one, and "OK".
 - [ ] **Step 4: Give the task alert its "Start focus" button.** It shows only while `tracker.canStartFocus`, starts a Pomodoro named after the task and closes the alert.

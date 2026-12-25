@@ -58,7 +58,7 @@
 - Test: `DayOverviewTests.swift`, `DayHistoryTests.swift`
 
 **Interfaces:**
-- Consumes: `PlannerStore.shownTasks`, `tasks(on:)`, `habits(on:)`, `markedHabits(on:)`, `focusSeconds(on:)`; `WorshipStore.summary(of:)`, `extras(on:)`; `PrayerScheduler.next(after:)`.
+- Consumes: `PlannerStore.shownTasks`, `tasks(on:)`, `habits(on:)`, `markedHabits(on:)`, `focusSeconds(on:)`; `WorshipStore.summary(of:)`, and a new `extra(_ id:)` that finds an extra worship by id whether or not the day still lists it; `PrayerScheduler.next(after:)`.
 - Produces:
 ```swift
 extension WorshipStore { public var firstDay: WorshipDay? { get } }
@@ -98,7 +98,7 @@ public struct DayHistory: Equatable, Sendable {
 @Test func atHalfPastMidnightTheTaskIsTheRunningOne()   // 23:30–01:00 yesterday: running, 30 min left; the page's day is still the ending one
 
 @Test func aDayGathersBothStores()                      // every field
-@Test func removedItemsKeepTheirNamesOnOldDays()        // extra worship and habit, removed later
+@Test func removedItemsKeepTheirNamesOnOldDays()        // extra worship and habit, removed later and on the same day
 @Test func historyBeginsWithTheFirstRecord()            // the earlier of the two stores
 @Test func futureTasksDoNotExtendHistory()              // only a task next week: firstDay == today
 @Test func aNewUserHasNoEarlierDay()                    // firstDay == today
@@ -107,7 +107,7 @@ public struct DayHistory: Equatable, Sendable {
 @Test func oneBrokenStoreLeavesTheOther()               // each way round
 ```
 - [ ] **Step 2: Run them.** Expected: FAIL.
-- [ ] **Step 3: Implement.** A `WorshipDay` and the `CivilDay` with the same id are the same date for a past day's tasks. `firstDay` reads one record, sorted by day.
+- [ ] **Step 3: Implement.** A `WorshipDay` and the `CivilDay` with the same id are the same date for a past day's tasks. `firstDay` reads one record, sorted by day, and counts changes that are not saved yet.
 - [ ] **Step 4: Run all package tests.** Expected: PASS.
 - [ ] **Step 5: Commit** "Gather a day from worship and planner".
 

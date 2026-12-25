@@ -112,7 +112,7 @@ extension PlannerStore {
     public func saveHabit(_ habit: Habit)                        // name and color
     public func moveHabit(_ id: UUID, by places: Int, on day: WorshipDay)
     public func removeHabit(_ id: UUID, from day: WorshipDay)
-    public func toggleHabit(_ id: UUID, on day: WorshipDay, today: WorshipDay)   // the last seven days only
+    public func toggleHabit(_ id: UUID, on day: WorshipDay, today: WorshipDay)   // the last seven days, and the one just before them for a click that crosses Fajr
     public func markedHabits(on day: WorshipDay) -> Set<UUID>
     public func history(of id: UUID, today: WorshipDay) -> HabitHistory?
 }
@@ -153,7 +153,7 @@ extension PlannerStore {
 - Consumes: Tasks 1 and 2, `WorshipServices.shared` (`clock`, `now`, `refresh()`), `PageMessage`.
 - Produces: `HabitColor.color: Color` and `HabitCircle(habit:isDone:action:)`, which 4e uses.
 
-- [ ] **Step 1: Build the page** like section 8: weekday letters, then a row per habit with color, name, seven cells and streak. Today is last in reading order, so on the left in Arabic, and has the mockup's outline. Each cell is built from its `WorshipDay` and passes that day to `toggleHabit`, with today read after `refresh()`. Days before the habit was added are empty outlines. More than four rows scroll and report `onScrollAreaHover`. VoiceOver reads the habit, the date, and done or not done.
+- [ ] **Step 1: Build the page** like section 8: weekday letters, then a row per habit with color, name, seven cells and streak. Today is last in reading order, so on the left in Arabic, and has the mockup's outline. Each cell is built from its `WorshipDay` and passes that day to `toggleHabit`, with today read after `refresh()`. Days before the habit was added are empty outlines unless they are marked: then they look done. More than four rows scroll and report `onScrollAreaHover`. VoiceOver reads the habit, the date, and done or not done.
 - [ ] **Step 2: Build the detail** that a click on the name opens: back arrow, current streak, longest streak, how many of the last 30 days, and 30 cells that cannot be clicked. It closes with the notch.
 - [ ] **Step 3: Without habits,** one line and "Add a habit", which opens Settings → Today.
 - [ ] **Step 4: Check.** Render ar and en: none, 1, 4 and 9 habits, a long name, a habit added today, streaks of 0, 1, 2, 3, 11 and 100 days (the Arabic plural forms), 00:30 before Fajr, the detail, not saving. In the harness, let Fajr pass between drawing and clicking. Then the Arabic check and the build. Expected: matches section 8.
