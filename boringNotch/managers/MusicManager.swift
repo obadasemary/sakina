@@ -191,7 +191,6 @@ class MusicManager: ObservableObject {
 
         quranPlayer?.sourceChanged(isRunning: controller.isActive())
 
-        // Get current state from the new controller
         update(controller)
     }
 

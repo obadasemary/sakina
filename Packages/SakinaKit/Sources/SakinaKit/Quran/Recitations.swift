@@ -21,7 +21,7 @@ public struct Reciter: Identifiable, Equatable, Sendable, Decodable {
         lengths.indices.contains(surah - 1) && abs(length - self.length(ofSurah: surah)) <= 1
     }
 
-    public func hasVerses(inSurah surah: Int) -> Bool {
+    func hasVerses(inSurah surah: Int) -> Bool {
         lengths.indices.contains(surah - 1) && !withoutVerses.contains(surah)
     }
 }
