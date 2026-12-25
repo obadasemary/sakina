@@ -25,7 +25,7 @@ public final class ClipboardRecorder {
     private let clipboard: any ClipboardAccess
     @ObservationIgnored private var lastCount: Int
     @ObservationIgnored private var lastCleanedTitle: String?
-    @ObservationIgnored private var lastCleanedAt: Date?
+    private var lastCleanedAt: Date?
     @ObservationIgnored private var knownCopy: KnownCopy?
 
     public init(clipboard: any ClipboardAccess) {
@@ -45,6 +45,7 @@ public final class ClipboardRecorder {
         guard count != lastCount else { return nil }
         lastCount = count
         guard options.recordsHistory || options.cleansLinks,
+            options.recordsHistory || clipboard.typeNames.isSubset(of: ClipboardFilter.allowedLinkTypes),
             var content = options.filter.content(of: clipboard, appsInFront: appsInFront),
             clipboard.changeCount == count
         else { return nil }
@@ -107,6 +108,20 @@ public final class ClipboardRecorder {
         }
     }
 
+    public func nextExpiry(lifetime: ClipboardLifetime) -> Date? {
+        [history.nextExpiry(lifetime: lifetime), lastCleanedAt.flatMap(lifetime.expiry)].compactMap { $0 }.min()
+    }
+
+    public func eraseHistory() {
+        history.removeAll()
+    }
+
+    public func forgetLastCleaning() {
+        lastCleaned = nil
+        lastCleanedTitle = nil
+        lastCleanedAt = nil
+    }
+
     public func clearAll() {
         if let knownCopy, knownCopy.changeCount == clipboard.changeCount,
             history.items.contains(where: { knownCopy.itemIDs.contains($0.id) })
@@ -129,11 +144,5 @@ public final class ClipboardRecorder {
     private func rememberCopy(of content: ClipboardContent) {
         let itemIDs = history.items.filter { $0.holds(content) }.map(\.id)
         knownCopy = KnownCopy(changeCount: lastCount, itemIDs: Set(itemIDs))
-    }
-
-    private func forgetLastCleaning() {
-        lastCleaned = nil
-        lastCleanedTitle = nil
-        lastCleanedAt = nil
     }
 }

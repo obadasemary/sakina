@@ -30,7 +30,7 @@ public struct ClipboardItem: Identifiable, Equatable, Sendable {
 public enum ClipboardLifetime: String, CaseIterable, Sendable {
     case hour, day, untilQuit
 
-    fileprivate var duration: TimeInterval? {
+    private var duration: TimeInterval? {
         switch self {
         case .hour: 3600
         case .day: 86400
@@ -39,8 +39,12 @@ public enum ClipboardLifetime: String, CaseIterable, Sendable {
     }
 
     func hasPassed(since start: Date, at now: Date) -> Bool {
-        guard let duration else { return false }
-        return start.addingTimeInterval(duration) <= now
+        guard let expiry = expiry(from: start) else { return false }
+        return expiry <= now
+    }
+
+    func expiry(from start: Date) -> Date? {
+        duration.map(start.addingTimeInterval)
     }
 }
 
@@ -76,8 +80,7 @@ public struct ClipboardHistory: Equatable, Sendable {
     }
 
     public func nextExpiry(lifetime: ClipboardLifetime) -> Date? {
-        guard let duration = lifetime.duration else { return nil }
-        return items.map(\.copiedAt).min()?.addingTimeInterval(duration)
+        items.map(\.copiedAt).min().flatMap(lifetime.expiry)
     }
 }
 

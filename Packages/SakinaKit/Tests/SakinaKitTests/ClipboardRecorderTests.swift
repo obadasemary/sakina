@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 import Testing
 
 @testable import SakinaKit
@@ -398,5 +399,81 @@ struct ClipboardRecorderTests {
         #expect(recorded.count == 1)
         recorder.removeExpired(at: now.addingTimeInterval(3600), lifetime: .hour)
         #expect(recorded.isEmpty)
+    }
+
+    @Test(arguments: ["public.rtf", "public.png", "public.utf8-tab-separated-values-text"])
+    func cleaningAloneReadsNoCopyItCouldNotReplace(type: String) {
+        clipboard.replace([Self.text: Self.tracked, "org.nspasteboard.source": "com.apple.Notes"], otherTypes: [type])
+        #expect(check(cleaningOnly) == nil)
+        #expect(clipboard.reads.isEmpty)
+        check(both)
+        #expect(clipboard.reads.isEmpty)
+        #expect(recorded.isEmpty)
+    }
+
+    @Test(arguments: [(ClipboardLifetime.hour, 3600.0), (.day, 86400)])
+    func theNextExpiryCoversTheLastCleaning(lifetime: ClipboardLifetime, seconds: TimeInterval) {
+        #expect(recorder.nextExpiry(lifetime: lifetime) == nil)
+        copyAndCheck([Self.text: Self.tracked], cleaningOnly)
+        #expect(recorder.nextExpiry(lifetime: lifetime) == now.addingTimeInterval(seconds))
+        #expect(recorder.nextExpiry(lifetime: .untilQuit) == nil)
+        recorder.undoLastCleaning()
+        #expect(recorder.nextExpiry(lifetime: lifetime) == nil)
+    }
+
+    @Test(arguments: [true, false])
+    func theNextExpiryIsTheEarlierOfItemsAndTheLastCleaning(cleansFirst: Bool) {
+        let copies = [([Self.text: Self.tracked], cleaningOnly), ([Self.text: "a"], both)]
+        for (index, copy) in (cleansFirst ? copies : copies.reversed()).enumerated() {
+            clipboard.replace(copy.0)
+            recorder.check(
+                copy.1, appsInFront: ["com.apple.Safari"], appName: nil, now: now.addingTimeInterval(Double(index) * 10))
+        }
+        #expect(recorder.lastCleaned != nil)
+        #expect(recorded == [.text("a")])
+        #expect(recorder.nextExpiry(lifetime: .hour) == now.addingTimeInterval(3600))
+        recorder.removeExpired(at: now.addingTimeInterval(3600), lifetime: .hour)
+        #expect((recorder.lastCleaned == nil) == cleansFirst)
+        #expect(recorder.nextExpiry(lifetime: .hour) == now.addingTimeInterval(3610))
+        #expect(recorder.nextExpiry(lifetime: .untilQuit) == nil)
+    }
+
+    @Test
+    func aNewCleaningTellsWhoeverWatchesTheNextExpiry() async {
+        await confirmation { changed in
+            withObservationTracking {
+                _ = recorder.nextExpiry(lifetime: .hour)
+            } onChange: {
+                changed()
+            }
+            copyAndCheck([Self.text: Self.tracked], cleaningOnly)
+        }
+    }
+
+    @Test
+    func erasingTheHistoryKeepsTheClipboardAndTheLastCleaning() {
+        let cleaned = copyAndCheck([Self.text: Self.tracked, Self.title: "A page"], both)
+        let reads = clipboard.reads
+        recorder.eraseHistory()
+        #expect(recorded.isEmpty)
+        #expect(clipboard.clearCount == 0)
+        #expect(clipboard.writes == [.link(Self.clean, title: "A page")])
+        #expect(clipboard.reads == reads)
+        #expect(cleaned != nil)
+        #expect(recorder.lastCleaned == cleaned)
+        recorder.undoLastCleaning()
+        #expect(clipboard.writes.last == .link(Self.tracked, title: "A page"))
+    }
+
+    @Test
+    func forgettingTheLastCleaningKeepsTheHistoryAndTheClipboard() {
+        copyAndCheck([Self.text: Self.tracked], both)
+        let items = recorder.history.items
+        recorder.forgetLastCleaning()
+        #expect(recorder.lastCleaned == nil)
+        #expect(recorder.history.items == items)
+        recorder.undoLastCleaning()
+        #expect(clipboard.writes.count == 1)
+        #expect(clipboard.clearCount == 0)
     }
 }
