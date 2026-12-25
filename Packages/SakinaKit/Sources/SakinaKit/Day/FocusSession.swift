@@ -149,7 +149,7 @@ public struct FocusSession: Codable, Equatable, Sendable {
         return unreported
     }
 
-    private var isRunning: Bool {
+    var isRunning: Bool {
         !isPaused && !isOver && phase != .waiting
     }
 

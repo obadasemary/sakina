@@ -25,6 +25,7 @@ public final class PlannerStore {
     @ObservationIgnored private var unreadFocusDays: Set<WorshipDay> = []
     @ObservationIgnored private var unsavedStretches: [UUID: (stretch: FocusSession.Stretch, day: WorshipDay)] = [:]
     @ObservationIgnored private var unsavedSession: SavedFocusSession??
+    @ObservationIgnored private var isSessionUnread = false
 
     public init(url: URL) {
         file = StoreFile(PlannerSchema.self, migrations: PlannerMigrations.self, url: url) { context in
@@ -43,6 +44,7 @@ public final class PlannerStore {
             && days.allSatisfy { (try? readTasks(on: $0)) != nil }
             && ids.allSatisfy(canReadTask)
             && focusDays.allSatisfy { (try? readFocus(on: $0)) != nil }
+            && (!isSessionUnread || canReadSession())
     }
 
     public func tasks(on day: CivilDay) -> [PlannedTask] {
@@ -100,9 +102,12 @@ public final class PlannerStore {
     }
 
     var savedSession: SavedFocusSession? {
-        if let unsavedSession { return unsavedSession }
-        guard let record = try? Self.sessionRecord(in: ModelContext(file.container)) else { return nil }
-        return try? JSONDecoder().decode(SavedFocusSession.self, from: record.data)
+        do {
+            return try readSession()
+        } catch {
+            file.noteUnreadable()
+            return nil
+        }
     }
 
     func save(_ stretch: FocusSession.Stretch?, _ saved: SavedFocusSession?, on day: WorshipDay) {
@@ -111,6 +116,11 @@ public final class PlannerStore {
             unsavedStretches[stretch.id] = (stretch, day)
         }
         unsavedSession = .some(saved)
+        writeChanges()
+    }
+
+    func saveWaitingChanges() {
+        guard !unsaved.isEmpty || !unsavedStretches.isEmpty || unsavedSession != nil else { return }
         writeChanges()
     }
 
@@ -176,6 +186,23 @@ public final class PlannerStore {
         self.focus[day] = focus
         unreadFocusDays.remove(day)
         return focus
+    }
+
+    private func canReadSession() -> Bool {
+        do {
+            _ = try readSession()
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    private func readSession() throws -> SavedFocusSession? {
+        if let unsavedSession { return unsavedSession }
+        isSessionUnread = true
+        let data = try Self.sessionRecord(in: ModelContext(file.container))?.data
+        isSessionUnread = false
+        return data.flatMap { try? JSONDecoder().decode(SavedFocusSession.self, from: $0) }
     }
 
     private func writeChanges() {

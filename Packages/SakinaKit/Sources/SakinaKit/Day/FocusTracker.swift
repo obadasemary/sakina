@@ -27,7 +27,7 @@ public final class FocusTracker {
         guard let session else { return nil }
         let now = now()
         guard session.settled(at: now).events.isEmpty else { return 0 }
-        guard session.isCounting else { return nil }
+        guard session.isRunning else { return nil }
         let sinceSave = session.elapsed(at: now).truncatingRemainder(dividingBy: Self.saveInterval)
         return min(session.nextChange(at: now) ?? .infinity, Self.saveInterval - sinceSave)
     }
@@ -67,6 +67,7 @@ public final class FocusTracker {
 
     public func quit() {
         sleep()
+        store.saveWaitingChanges()
     }
 
     public func end() {
@@ -122,10 +123,6 @@ public final class FocusTracker {
 }
 
 private extension FocusSession {
-    var isCounting: Bool {
-        !isPaused && !isOver && phase != .waiting
-    }
-
     func settled(at now: NotchMoment) -> (session: FocusSession, events: [Event]) {
         var session = self
         let events = session.advance(to: now)

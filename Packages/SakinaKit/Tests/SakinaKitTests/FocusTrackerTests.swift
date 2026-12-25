@@ -123,6 +123,52 @@ final class FocusTrackerTests {
         #expect(PlannerStore(url: url).focusSeconds(on: today) == 720)
     }
 
+    @Test func aCrashInTheThirdFocusKeepsTheEarlierOnes() {
+        let first = tracker(on: PlannerStore(url: url))
+        first.start(.pomodoro(FocusLengths()), taskName: nil)
+        run(first, minutes: 30)
+        first.startNextFocus()
+        run(first, minutes: 30)
+        first.startNextFocus()
+        run(first, minutes: 10.5)
+        time.pass(7200)
+        time.awakeTime = 5
+
+        let second = tracker(on: PlannerStore(url: url))
+        #expect(second.restore().isEmpty)
+        #expect(second.session?.round == 3)
+        #expect(second.session?.phase == .focus)
+        #expect(second.session?.isPaused == true)
+        #expect(second.focusSeconds(on: today) == 3600)
+        #expect(PlannerStore(url: url).focusSeconds(on: today) == 3600)
+
+        second.resume()
+        #expect(run(second, minutes: 15).map(\.ending) == [.focus])
+        #expect(second.session?.phase == .shortBreak)
+        #expect(second.focusSeconds(on: today) == 4500)
+        #expect(PlannerStore(url: url).focusSeconds(on: today) == 4500)
+    }
+
+    @Test(arguments: [FocusSession.Mode.timer(minutes: 25), .pomodoro(FocusLengths())])
+    func aClockMovedBackWhileClosedChangesNothing(mode: FocusSession.Mode) {
+        let first = tracker(on: PlannerStore(url: url))
+        first.start(mode, taskName: nil)
+        run(first, minutes: 10)
+        time.date -= 86_400
+        time.awakeTime = 5
+
+        let second = tracker(on: PlannerStore(url: url))
+        #expect(second.restore().isEmpty)
+        #expect(second.session?.remaining(at: time.now) == 900)
+        #expect(second.focusSeconds(on: today) == 600)
+        #expect(second.focusSeconds(on: yesterday) == 0)
+
+        second.resume()
+        #expect(run(second, minutes: 15).count == 1)
+        #expect(PlannerStore(url: url).focusSeconds(on: today) == 1500)
+        #expect(PlannerStore(url: url).focusSeconds(on: yesterday) == 0)
+    }
+
     @Test func aSavedSessionThatCannotBeReadIsDropped() throws {
         let first = tracker(on: PlannerStore(url: url))
         first.start(.stopwatch, taskName: nil)
@@ -342,6 +388,26 @@ final class FocusTrackerTests {
         let reopened = PlannerStore(url: url)
         #expect(reopened.focusSeconds(on: today) == 300)
         #expect(reopened.savedSession == nil)
+    }
+
+    @Test func quittingRepeatsAFailedSaveWithoutASession() throws {
+        let store = PlannerStore(url: url)
+        let tracker = tracker(on: store)
+        tracker.start(.stopwatch, taskName: nil)
+        run(tracker, minutes: 4)
+        time.pass(30)
+        try runSQL("ALTER TABLE ATRANSACTION RENAME TO AHIDDEN", on: url)
+        tracker.end()
+        #expect(!store.isSaving)
+        try runSQL("ALTER TABLE AHIDDEN RENAME TO ATRANSACTION", on: url)
+        #expect(PlannerStore(url: url).focusSeconds(on: today) == 240)
+
+        tracker.quit()
+        #expect(store.isSaving)
+        let reopened = PlannerStore(url: url)
+        #expect(reopened.focusSeconds(on: today) == 270)
+        #expect(reopened.savedSession == nil)
+        #expect(!isNotified { store.isSaving } when: { tracker.quit() })
     }
 
     @Test func aStretchAndItsSessionAreSavedTogetherOrNotAtAll() throws {

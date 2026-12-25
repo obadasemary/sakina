@@ -80,6 +80,22 @@ final class PlannerStoreTests {
         #expect(store.focusSeconds(on: day) == 60)
     }
 
+    @Test func aSessionThatCannotBeReadIsReported() throws {
+        let now = NotchMoment(date: .now, awakeTime: 0)
+        let saved = SavedFocusSession(
+            session: FocusSession(.stopwatch, at: now), day: today.id, savedAt: now.date, awakeTime: 0
+        )
+        PlannerStore(url: url).save(nil, saved, on: WorshipDay(id: today.id))
+        let store = PlannerStore(url: url)
+        try runSQL("ALTER TABLE ZFOCUSSTATERECORD RENAME TO ZHIDDEN", on: url)
+        #expect(isNotified { store.isSaving } when: { _ = store.savedSession })
+        #expect(store.savedSession == nil)
+        #expect(!store.isSaving)
+        try runSQL("ALTER TABLE ZHIDDEN RENAME TO ZFOCUSSTATERECORD", on: url)
+        #expect(store.isSaving)
+        #expect(store.savedSession == saved)
+    }
+
     @Test func tasksComeByStartThenName() {
         let tasks = [
             task("C", on: today, at: 600), task("B", on: today, at: 600),
