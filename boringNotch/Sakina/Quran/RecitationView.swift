@@ -1,7 +1,10 @@
+import Defaults
 import SakinaKit
 import SwiftUI
 
 struct RecitationView: View {
+    @Default(.showsVerses) private var showsVerses
+
     let player: QuranPlayer
     let reciter: Reciter.ID
     let surah: Int
@@ -50,7 +53,7 @@ struct RecitationView: View {
 
     @ViewBuilder
     private var verse: some View {
-        if let timeline = player.timeline {
+        if showsVerses, let timeline = player.timeline {
             VerseView(
                 timeline: timeline, surah: surah, size: 20, place: { _ in player.playedPlace },
                 isPlaying: player.isAdvancing, jump: jump, onLineChange: { line = $0 },
@@ -59,7 +62,7 @@ struct RecitationView: View {
         } else {
             VStack(spacing: 6) {
                 SurahTitle(surah: surah, size: 20)
-                if player.lacksVerses {
+                if showsVerses, player.lacksVerses {
                     Text("No verse times for this recording")
                         .font(.system(size: 11.5))
                         .foregroundStyle(Color.prayerSecondary)
@@ -114,7 +117,7 @@ struct RecitationView: View {
 
     private var title: String {
         let name = QuranPages.surahNames[surah - 1].text(in: CityCatalog.language)
-        guard case .verse(let number) = line, player.timeline != nil else { return name }
+        guard showsVerses, case .verse(let number) = line, player.timeline != nil else { return name }
         let count = QuranText.bundled.verseCount(of: surah)
         return String(localized: "\(name) · verse \(text.number(number)) of \(text.number(count))")
     }
