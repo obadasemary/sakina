@@ -1,6 +1,6 @@
 [
 {"id":"cairo","name":{"ar":"القاهرة","en":"Cairo"},"detail":{"ar":"إذاعة القرآن الكريم","en":"Quran radio"},"stream":"https://stream.radiojar.com/8s5u5tpdtwzuv"},
-{"id":"jordan","name":{"ar":"الأردن","en":"Jordan"},"detail":{"ar":"إذاعة القرآن الكريم","en":"Quran radio"},"stream":"https://jrtv-live.ercdn.net/jrradio/quranradio.m3u8"},
+{"id":"jordan","name":{"ar":"الأردن","en":"Jordan"},"detail":{"ar":"إذاعة القرآن الكريم","en":"Quran radio"},"stream":"https://jrtv-live.ercdn.net/jrradio/quranradiovideo.m3u8"},
 {"id":"algeria","name":{"ar":"الجزائر","en":"Algeria"},"detail":{"ar":"إذاعة القرآن الكريم","en":"Quran radio"},"stream":"https://webradio1.tda.dz:8001/Coran_64K.mp3"},
 {"id":"sharjah","name":{"ar":"الشارقة","en":"Sharjah"},"detail":{"ar":"إذاعة القرآن الكريم","en":"Quran radio"},"stream":"https://live.kwikmotion.com/smcquranlive/quranradiolive/playlist.m3u8"},
 {"id":"qatar","name":{"ar":"قطر","en":"Qatar"},"detail":{"ar":"إذاعة القرآن الكريم","en":"Quran radio"},"stream":"https://live.kwikmotion.com/qmcquranradiolive/quranradio/playlist.m3u8"},

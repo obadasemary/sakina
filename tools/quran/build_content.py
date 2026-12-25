@@ -349,6 +349,8 @@ def national_card(station: dict) -> str:
     if plays:
         pairs.append(("نتيجة المقارنة مع المشغّل الرسمي", html.escape(station["score"])))
     pairs.append(("الشروط", html.escape(station["terms"])))
+    if "usage" in station:
+        pairs.append(("استهلاك الإنترنت", html.escape(station["usage"])))
     warning = f'<p class="warning">{html.escape(station["warning"])}</p>' if "warning" in station else ""
     return (
         f'<article class="card{" point" if warning else ""}" id="{station["id"]}"><div class="head">{title(station["name"])}'

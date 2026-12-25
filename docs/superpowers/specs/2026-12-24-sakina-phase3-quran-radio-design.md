@@ -103,7 +103,7 @@ upstream's existing key, moved here from Media), default reciter, credits.
 | Station | In Sakina | Source |
 |---|---|---|
 | Cairo | plays | `stream.radiojar.com/8s5u5tpdtwzuv` |
-| Jordan | plays | `jrtv-live.ercdn.net/jrradio/quranradio.m3u8` |
+| Jordan | plays | `jrtv-live.ercdn.net/jrradio/quranradiovideo.m3u8` |
 | Algeria | plays | `webradio1.tda.dz:8001/Coran_64K.mp3` |
 | Sharjah | plays | `live.kwikmotion.com/smcquranlive/quranradiolive/playlist.m3u8` |
 | Qatar | plays | `live.kwikmotion.com/qmcquranradiolive/quranradio/playlist.m3u8` |
@@ -116,7 +116,7 @@ upstream's existing key, moved here from Media), default reciter, credits.
 - We found no published terms for the five that play. **The user accepted this
   on 24 December 2026.** We link straight to the stream, name the station, and
   never record or relay it. A station that objects is removed in an update.
-- Cairo's and Jordan's addresses were not found on the broadcasters' own pages.
+- Cairo's address was not found on the broadcaster's own pages.
   Cairo's audio partly matched the official feed (0.63). The user confirms each
   station by ear in the trial; one that is not confirmed is left out.
 - Cairo's address redirects to plain http. The app already allows this. Store
