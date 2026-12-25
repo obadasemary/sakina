@@ -88,16 +88,28 @@ struct LinkCleanerTests {
         #expect(!LinkCleaner.isLink(text))
     }
 
+    @Test
+    func aLinkMayHoldUpTo8192Bytes() throws {
+        let start = "https://a.com/?utm_source=x&b="
+        let longest = start + String(repeating: "س", count: (8_192 - start.utf8.count) / 2)
+        #expect(longest.utf8.count == 8_192)
+        #expect(LinkCleaner.isLink(" \(longest)\n"))
+        let cleaned = try #require(LinkCleaner.clean(longest))
+        #expect(cleaned.removedCount == 1)
+        #expect(!LinkCleaner.isLink(longest + "a"))
+        #expect(LinkCleaner.clean(longest + "a") == nil)
+    }
+
     @Test(arguments: [
-        "?", "=", "&", "&utm_source=x", ";", "\\", "\u{0301}\u{0316}", " ",
-    ])
-    func hostileLinksAreCleanedInTime(part: String) {
-        let long = hostileText(part)
-        #expect(
-            finishesInTime {
-                for link in ["https://a.com/?utm_source=x\(long)", "https://\(long)?utm_source=x", "\(long)a"] {
-                    _ = LinkCleaner.clean(link)
-                }
-            })
+        ("https://a.com/?a", "\u{0301}\u{0316}", "=1"), ("https://a", "\u{0301}\u{0316}", "?utm_source=x"),
+        ("https://x.com/", "🇪🇬", "?s=20"), ("https://a.com/?utm_source=x", "&", ""),
+        ("https://a.com/?utm_source=x", "=", ""), ("https://", "@", "a.com?utm_source=x"),
+    ], [199_000, 8_192])
+    func hostileLinksAreCheckedInTime(shape: (start: String, part: String, end: String), bytes: Int) {
+        let room = bytes - shape.start.utf8.count - shape.end.utf8.count
+        let padding = String(repeating: "a", count: room % shape.part.utf8.count)
+        let link = shape.start + hostileText(shape.part, bytes: room) + padding + shape.end
+        #expect(link.utf8.count == bytes)
+        #expect(finishesInTime { _ = LinkCleaner.clean(link) })
     }
 }

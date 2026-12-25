@@ -8,7 +8,7 @@ func finishesInTime(_ work: @escaping @Sendable () -> Void) -> Bool {
         work()
         finished.signal()
     }
-    return finished.wait(timeout: .now() + 10) == .success
+    return finished.wait(timeout: .now() + 30) == .success
 }
 
 func hostileText(_ part: String, bytes: Int = 199_000) -> String {

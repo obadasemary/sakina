@@ -14,6 +14,7 @@ public enum LinkCleaner {
 
     private static let trackingPrefix = "utm_"
     private static let signatureNames: Set<String> = ["sig", "hmac"]
+    private static let longestLink = 8_192
 
     public static func isLink(_ text: String) -> Bool {
         parse(text) != nil
@@ -53,7 +54,8 @@ public enum LinkCleaner {
 
     private static func parse(_ text: String) -> Link? {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.unicodeScalars.contains(where: \.properties.isWhitespace) else { return nil }
+        guard text.utf8.count <= longestLink, !text.unicodeScalars.contains(where: \.properties.isWhitespace)
+        else { return nil }
 
         let fragmentStart = text.unicodeScalars.firstIndex(of: "#") ?? text.endIndex
         let beforeFragment = text[..<fragmentStart]
