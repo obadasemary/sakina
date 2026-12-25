@@ -1,0 +1,209 @@
+import CoreData
+import Foundation
+import SwiftData
+import Testing
+@testable import SakinaKit
+
+private let fixtureFolder = ProcessInfo.processInfo.environment["STORE_FIXTURE_FOLDER"]
+
+@MainActor
+final class StoreFixtureTests {
+    private let folder = FileManager.default.temporaryDirectory
+        .appending(path: "StoreFixtureTests-\(UUID().uuidString)")
+    private let yesterday = WorshipDay(id: "2027-01-14")
+    private let today = WorshipDay(id: "2027-01-15")
+    private let tomorrow = WorshipDay(id: "2027-01-16")
+
+    deinit {
+        try? FileManager.default.removeItem(at: folder)
+    }
+
+    @Test(.enabled(if: fixtureFolder != nil))
+    func writesWorshipFixture() throws {
+        let url = URL(filePath: try #require(fixtureFolder)).appending(path: "Worship-1.0.0.store")
+        try #require(!FileManager.default.fileExists(atPath: url.path))
+        let adhkar = try customAdhkar()
+        let store = WorshipStore(url: url)
+
+        store.addExtra(name: "Charity", on: yesterday)
+        store.addExtra(name: "Fasting", on: yesterday)
+        let extras = store.extras(on: yesterday)
+        try #require(extras.count == 2)
+        store.removeExtra(extras[0].id, from: today)
+        store.saveCustomDhikr(adhkar[1], on: yesterday)
+        store.saveCustomDhikr(adhkar[0], on: yesterday)
+        store.moveCustomDhikr(adhkar[0].id, by: -1, on: yesterday)
+        store.removeCustomDhikr(adhkar[1].id, from: tomorrow)
+
+        store.toggle(.fajr, on: yesterday)
+        store.toggle(.isha, on: yesterday)
+        store.toggle(.witr, on: yesterday)
+        store.toggle(extra: extras[0].id, on: yesterday)
+        store.setQuranPages(7, on: yesterday)
+        store.setTasbeeh(tasbeeh(.hundred, tapsBeforeReset: 1, tapsAfter: 2), on: yesterday)
+        store.setCounts(["m1": 2], in: .morning, after: nil, on: yesterday)
+
+        store.toggle(.dhuhr, on: today)
+        store.toggle(.beforeFajr, on: today)
+        store.toggle(.duha, on: today)
+        store.toggle(extra: extras[1].id, on: today)
+        store.setQuranPages(3, on: today)
+        store.setTasbeeh(tasbeeh(.thirtyThree, tapsBeforeReset: 0, tapsAfter: 5), on: today)
+        store.setCounts(["p1": 3], in: .afterPrayer, after: .dhuhr, on: today)
+        store.setCounts(["e1": 1, "e2": 4], in: .evening, after: nil, on: today)
+        #expect(store.isSaving)
+    }
+
+    @Test func opensTheWorshipStoreOfPhase2() throws {
+        let url = try copy(of: "Worship-1.0.0")
+        do {
+            let store = WorshipStore(url: url)
+            try expectFixture(in: store, todayPrayers: [.dhuhr])
+            store.toggle(.asr, on: today)
+            #expect(store.isSaving)
+        }
+        try expectFixture(in: WorshipStore(url: url), todayPrayers: [.dhuhr, .asr])
+    }
+
+    @Test(.enabled(if: fixtureFolder != nil))
+    func writesPlannerFixture() throws {
+        let url = URL(filePath: try #require(fixtureFolder)).appending(path: "Planner-1.0.0.store")
+        try #require(!FileManager.default.fileExists(atPath: url.path))
+        let store = PlannerStore(url: url)
+        try plannedTasks().forEach(store.save)
+        #expect(store.isSaving)
+    }
+
+    @Test func opensThePlannerStoreOfPhase4b() throws {
+        let url = try copy(of: "Planner-1.0.0")
+        var tasks = try plannedTasks()
+        do {
+            let store = PlannerStore(url: url)
+            expectTasks(tasks, in: store)
+            store.setDone(true, tasks[2].id)
+            tasks[2].isDone = true
+            #expect(store.isSaving)
+        }
+        let added = PlannedTask(
+            id: UUID(), name: "Call", day: CivilDay(id: "2027-01-16"), startMinute: 600, minutes: 15, isDone: false
+        )
+        let store = PlannerStore(url: url)
+        expectTasks(tasks, in: store)
+        store.delete(tasks[4].id)
+        store.save(added)
+        tasks[4] = added
+        expectTasks(tasks, in: PlannerStore(url: url))
+    }
+
+    @Test func aStoreWhoseSecondListCannotBeReadShowsNeither() throws {
+        let url = try copy(of: "Worship-1.0.0")
+        try runSQL("ALTER TABLE ZCUSTOMDHIKRRECORD RENAME TO ZHIDDEN", on: url)
+        let store = WorshipStore(url: url)
+        #expect(store.extras(on: yesterday).isEmpty)
+        #expect(store.customAdhkar(on: yesterday).isEmpty)
+        #expect(!store.isSaving)
+    }
+
+    @Test(arguments: [
+        ("Worship-1.0.0", WorshipSchemaV1.self as any VersionedSchema.Type),
+        ("Planner-1.0.0", PlannerSchemaV1.self),
+    ])
+    func theFrozenSchemaStillMatchesItsFixture(name: String, version: any VersionedSchema.Type) throws {
+        let fixture = try copy(of: name)
+        let new = folder.appending(path: "New.store")
+        let schema = Schema(versionedSchema: version)
+        _ = try ModelContainer(
+            for: schema, configurations: ModelConfiguration(schema: schema, url: new, cloudKitDatabase: .none)
+        )
+        let frozen = try modelHashes(of: fixture)
+        #expect(frozen.count == version.models.count)
+        #expect(try modelHashes(of: new) == frozen)
+    }
+
+    private func modelHashes(of url: URL) throws -> [String: Data] {
+        let metadata = try NSPersistentStoreCoordinator.metadataForPersistentStore(type: .sqlite, at: url)
+        return try #require(metadata[NSStoreModelVersionHashesKey] as? [String: Data])
+    }
+
+    private func expectFixture(in store: WorshipStore, todayPrayers: Set<SakinaPrayer>) throws {
+        #expect(store.isSaving)
+        #expect(store.isSaving(on: yesterday))
+        #expect(store.isSaving(on: today))
+
+        let extras = store.extras(on: yesterday)
+        #expect(extras.map(\.name) == ["Charity", "Fasting"])
+        let charity = try #require(extras.first)
+        let fasting = try #require(extras.last)
+        #expect(store.extras(on: today) == [fasting])
+        let adhkar = try customAdhkar()
+        #expect(store.customAdhkar(on: yesterday) == adhkar)
+        #expect(store.customAdhkar(on: today) == adhkar)
+        #expect(store.customAdhkar(on: tomorrow) == [adhkar[0]])
+
+        #expect(store.summary(of: yesterday) == DaySummary(
+            prayers: [.fajr, .isha], sunnah: [.witr], extras: [charity.id], quranPages: 7,
+            tasbeeh: tasbeeh(.hundred, tapsBeforeReset: 1, tapsAfter: 2)
+        ))
+        #expect(store.counts(in: .morning, after: nil, on: yesterday) == ["m1": 2])
+        #expect(store.summary(of: today) == DaySummary(
+            prayers: todayPrayers, sunnah: [.beforeFajr, .duha], extras: [fasting.id], quranPages: 3,
+            tasbeeh: tasbeeh(.thirtyThree, tapsBeforeReset: 0, tapsAfter: 5)
+        ))
+        #expect(store.counts(in: .afterPrayer, after: .dhuhr, on: today) == ["p1": 3])
+        #expect(store.counts(in: .evening, after: nil, on: today) == ["e1": 1, "e2": 4])
+        #expect(store.summary(of: tomorrow) == DaySummary())
+    }
+
+    private func expectTasks(_ tasks: [PlannedTask], in store: PlannerStore) {
+        for day in ["2027-01-13", "2027-01-14", "2027-01-15", "2027-01-16", "2027-01-17"].map(CivilDay.init(id:)) {
+            #expect(store.tasks(on: day) == tasks.filter { $0.day == day })
+        }
+        #expect(store.isSaving)
+    }
+
+    private func plannedTasks() throws -> [PlannedTask] {
+        try [
+            ("Team meeting", "2027-01-14", 600, 45, true),
+            ("Reading", "2027-01-14", 1410, 90, false),
+            ("كتابة التقرير", "2027-01-15", 660, 90, false),
+            ("Code review", "2027-01-15", 810, 60, false),
+            ("Workout", "2027-01-16", 0, 1439, false),
+        ].enumerated().map { index, task in
+            PlannedTask(
+                id: try #require(UUID(uuidString: "00000000-0000-0000-0000-00000000000\(index + 1)")),
+                name: task.0, day: CivilDay(id: task.1), startMinute: task.2, minutes: task.3, isDone: task.4
+            )
+        }
+    }
+
+    private func customAdhkar() throws -> [CustomDhikr] {
+        [
+            CustomDhikr(
+                id: try #require(UUID(uuidString: "00000000-0000-0000-0000-000000000001")),
+                text: "الحمد لله", count: 33
+            ),
+            CustomDhikr(
+                id: try #require(UUID(uuidString: "00000000-0000-0000-0000-000000000002")),
+                text: "سبحان الله", count: 100
+            ),
+        ]
+    }
+
+    private func tasbeeh(_ target: TasbeehTarget, tapsBeforeReset: Int, tapsAfter: Int) -> Tasbeeh {
+        var tasbeeh = Tasbeeh(target: target)
+        for _ in 0..<tapsBeforeReset { tasbeeh.tap() }
+        tasbeeh.reset()
+        for _ in 0..<tapsAfter { tasbeeh.tap() }
+        return tasbeeh
+    }
+
+    private func copy(of name: String) throws -> URL {
+        let fixture = try #require(Bundle.module.url(
+            forResource: name, withExtension: "store", subdirectory: "Fixtures"
+        ))
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = folder.appending(path: "Copy.store")
+        try FileManager.default.copyItem(at: fixture, to: url)
+        return url
+    }
+}

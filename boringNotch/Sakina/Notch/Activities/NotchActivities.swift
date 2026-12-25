@@ -7,9 +7,11 @@ enum NotchActivities {
         let face = FaceActivity()
         let contents: [any NotchActivityContent] = [
             PowerActivity(), HUDActivity(), AdhanActivity(), music, SongTitleActivity(), face, DhikrActivity(),
+            TaskAlertActivity(),
         ]
         contents.forEach(NotchSlotController.shared.register)
         music.start()
         face.start()
+        PlannerServices.shared.start()
     }
 }

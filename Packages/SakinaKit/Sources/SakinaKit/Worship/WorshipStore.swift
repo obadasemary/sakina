@@ -1,4 +1,3 @@
-import CoreData
 import Foundation
 import SwiftData
 
@@ -45,13 +44,9 @@ public final class WorshipStore {
     private typealias ExtraWorshipRecord = WorshipSchema.ExtraWorshipRecord
     private typealias CustomDhikrRecord = WorshipSchema.CustomDhikrRecord
 
-    private static let schema = Schema(versionedSchema: WorshipSchema.self)
+    public var isSaving: Bool { file.isSaving }
 
-    public private(set) var isSaving: Bool
-
-    private let container: ModelContainer
-    private let isOnDisk: Bool
-    private var revision = 0
+    private let file: StoreFile
     @ObservationIgnored private var days: [String: DayMarks] = [:]
     @ObservationIgnored private var extraEntries: [ListEntry<ExtraWorship>]
     @ObservationIgnored private var dhikrEntries: [ListEntry<CustomDhikr>]
@@ -59,23 +54,19 @@ public final class WorshipStore {
     @ObservationIgnored private var unsavedEntries: Set<UUID> = []
 
     public init(url: URL) {
-        do {
-            let container = try Self.container(at: url)
-            extraEntries = try Self.entries(of: ExtraWorshipRecord.self, in: container)
-            dhikrEntries = try Self.entries(of: CustomDhikrRecord.self, in: container)
-            self.container = container
-            isOnDisk = true
-        } catch {
-            extraEntries = []
-            dhikrEntries = []
-            container = Self.temporaryContainer()
-            isOnDisk = false
+        var extras: [ListEntry<ExtraWorship>] = []
+        var adhkar: [ListEntry<CustomDhikr>] = []
+        file = StoreFile(WorshipSchema.self, url: url) { context in
+            let savedExtras = try Self.entries(of: ExtraWorshipRecord.self, in: context)
+            adhkar = try Self.entries(of: CustomDhikrRecord.self, in: context)
+            extras = savedExtras
         }
-        isSaving = isOnDisk
+        extraEntries = extras
+        dhikrEntries = adhkar
     }
 
     public func isSaving(on day: WorshipDay) -> Bool {
-        _ = revision
+        _ = file.revision
         return isSaving && canRead(day)
     }
 
@@ -133,7 +124,7 @@ public final class WorshipStore {
     }
 
     public func extras(on day: WorshipDay) -> [ExtraWorship] {
-        _ = revision
+        _ = file.revision
         return extraEntries.filter { $0.isVisible(on: day) }.map(\.item)
     }
 
@@ -154,7 +145,7 @@ public final class WorshipStore {
     }
 
     public func customAdhkar(on day: WorshipDay) -> [CustomDhikr] {
-        _ = revision
+        _ = file.revision
         return dhikrEntries.filter { $0.isVisible(on: day) }.map(\.item)
     }
 
@@ -190,20 +181,20 @@ public final class WorshipStore {
     }
 
     private func shownMarks(of day: WorshipDay) -> DayMarks {
-        _ = revision
+        _ = file.revision
         return (try? marks(of: day)) ?? DayMarks()
     }
 
     private func marks(of day: WorshipDay) throws -> DayMarks {
         if let marks = days[day.id] { return marks }
-        let marks = try Self.record(of: day.id, in: ModelContext(container))?.marks ?? DayMarks()
+        let marks = try Self.record(of: day.id, in: ModelContext(file.container))?.marks ?? DayMarks()
         days[day.id] = marks
         return marks
     }
 
     private func change(_ day: WorshipDay, _ edit: (inout DayMarks) throws -> Void) {
         guard var marks = try? marks(of: day) else {
-            revision += 1
+            file.noteUnreadable()
             return
         }
         save {
@@ -224,9 +215,8 @@ public final class WorshipStore {
     }
 
     private func save(after edit: () throws -> Void) {
-        do {
+        file.save({ context in
             try edit()
-            let context = ModelContext(container)
             for id in unsavedDays {
                 guard let marks = days[id] else { continue }
                 let record = try Self.record(of: id, in: context) ?? Self.newRecord(of: id, in: context)
@@ -234,14 +224,10 @@ public final class WorshipStore {
             }
             try write(extraEntries, as: ExtraWorshipRecord.self, in: context)
             try write(dhikrEntries, as: CustomDhikrRecord.self, in: context)
-            try context.save()
+        }, onSaved: {
             unsavedDays = []
             unsavedEntries = []
-            isSaving = isOnDisk
-        } catch {
-            isSaving = false
-        }
-        revision += 1
+        })
     }
 
     private func write<Record: ListRecord>(
@@ -270,41 +256,11 @@ public final class WorshipStore {
     }
 
     private static func entries<Record: ListRecord>(
-        of type: Record.Type, in container: ModelContainer
+        of type: Record.Type, in context: ModelContext
     ) throws -> [ListEntry<Record.Item>] {
-        try ModelContext(container).fetch(FetchDescriptor<Record>())
+        try context.fetch(FetchDescriptor<Record>())
             .map(\.entry)
             .sorted { $0.position < $1.position }
-    }
-
-    private static func container(at url: URL) throws -> ModelContainer {
-        try FileManager.default.createDirectory(
-            at: url.deletingLastPathComponent(), withIntermediateDirectories: true
-        )
-        guard !isFromNewerVersion(url) else { throw CocoaError(.persistentStoreIncompatibleVersionHash) }
-        return try ModelContainer(
-            for: schema, configurations: ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none)
-        )
-    }
-
-    private static func isFromNewerVersion(_ url: URL) -> Bool {
-        guard FileManager.default.fileExists(atPath: url.path) else { return false }
-        let metadata = try? NSPersistentStoreCoordinator.metadataForPersistentStore(type: .sqlite, at: url)
-        let versions = metadata?[NSStoreModelVersionIdentifiersKey] as? [String] ?? []
-        let current = "\(schema.version.major).\(schema.version.minor).\(schema.version.patch)"
-        return versions.contains {
-            $0.first?.isNumber == true && $0.compare(current, options: .numeric) == .orderedDescending
-        }
-    }
-
-    private static func temporaryContainer() -> ModelContainer {
-        do {
-            return try ModelContainer(for: schema, configurations: ModelConfiguration(
-                schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none
-            ))
-        } catch {
-            fatalError("The worship record cannot be kept in memory: \(error)")
-        }
     }
 
     private static func countsKey(_ set: AdhkarSetID, after prayer: SakinaPrayer?) -> String {

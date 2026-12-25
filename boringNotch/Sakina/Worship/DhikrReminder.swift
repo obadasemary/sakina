@@ -56,25 +56,12 @@ final class DhikrReminder {
 
     private func observeSystem() {
         let workspace = NSWorkspace.shared.notificationCenter
-        observe(NSWorkspace.willSleepNotification, in: workspace) { $0.willSleep() }
-        observe(NSWorkspace.didWakeNotification, in: workspace) { $0.didWake() }
-        observe(.NSSystemClockDidChange, in: .default) { $0.arm() }
-        observe(.NSSystemTimeZoneDidChange, in: .default) {
+        workspace.observe(NSWorkspace.willSleepNotification, for: self) { $0.willSleep() }
+        workspace.observe(NSWorkspace.didWakeNotification, for: self) { $0.didWake() }
+        NotificationCenter.default.observe(.NSSystemClockDidChange, for: self) { $0.arm() }
+        NotificationCenter.default.observe(.NSSystemTimeZoneDidChange, for: self) {
             TimeZone.ReferenceType.resetSystemTimeZone()
             $0.arm()
-        }
-    }
-
-    private func observe(
-        _ name: Notification.Name,
-        in center: NotificationCenter,
-        perform action: @escaping @Sendable @MainActor (DhikrReminder) -> Void
-    ) {
-        center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated {
-                guard let self else { return }
-                action(self)
-            }
         }
     }
 

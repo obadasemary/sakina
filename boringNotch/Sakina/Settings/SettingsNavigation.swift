@@ -14,6 +14,10 @@ final class SettingsNavigation: ObservableObject {
         show("Worship")
     }
 
+    func showDaySettings() {
+        show("Today")
+    }
+
     private func show(_ tab: String) {
         selectedTab = tab
         SettingsWindowController.shared.showWindow()

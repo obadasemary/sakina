@@ -37,13 +37,7 @@ final class QuranPlayer: MediaControllerProtocol {
         self.engine = engine
         self.mediaKeys = mediaKeys ?? SystemMediaKeys()
         self.mediaKeys.onCommand = { [weak self] in self?.obey($0) }
-        NSWorkspace.shared.notificationCenter.addObserver(
-            forName: NSWorkspace.willSleepNotification, object: nil, queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated {
-                self?.stop()
-            }
-        }
+        NSWorkspace.shared.notificationCenter.observe(NSWorkspace.willSleepNotification, for: self) { $0.stop() }
     }
 
     var item: QuranItem? { session.item }

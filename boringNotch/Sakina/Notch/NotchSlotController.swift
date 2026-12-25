@@ -30,8 +30,10 @@ final class NotchSlotController {
     @ObservationIgnored private var timer: Task<Void, Never>?
 
     init() {
-        observe(NSWorkspace.didWakeNotification, in: NSWorkspace.shared.notificationCenter)
-        observe(.NSSystemClockDidChange, in: .default)
+        NSWorkspace.shared.notificationCenter.observe(NSWorkspace.didWakeNotification, for: self) {
+            $0.apply(.surroundings)
+        }
+        NotificationCenter.default.observe(.NSSystemClockDidChange, for: self) { $0.apply(.surroundings) }
         fullScreenObserver = FullscreenMediaDetector.shared.$fullscreenScreens
             .removeDuplicates()
             .sink { [weak self] fullScreens in
@@ -122,14 +124,6 @@ final class NotchSlotController {
             screens[model]?.isFullScreen = isFullScreen(screen.id)
         }
         apply(.surroundings)
-    }
-
-    private func observe(_ name: Notification.Name, in center: NotificationCenter) {
-        center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated {
-                self?.apply(.surroundings)
-            }
-        }
     }
 
     private func apply(_ change: Change) {

@@ -36,7 +36,7 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
 
     override private init() {
         super.init()
-        observe(NSWorkspace.willSleepNotification, in: NSWorkspace.shared.notificationCenter) { $0.willSleep() }
+        NSWorkspace.shared.notificationCenter.observe(NSWorkspace.willSleepNotification, for: self) { $0.willSleep() }
         volumeTask = Task { [weak self] in
             for await _ in Defaults.updates(.adhanVolume, initial: false) {
                 self?.applyVolume()
@@ -64,7 +64,7 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
         guard planner == nil else { return }
         planner = PrayerAlertPlanner(scheduler: PrayerConfiguration.current?.scheduler, now: .now)
         observeSystem()
-        observeLocation()
+        PrayerLocationProvider.onChange(for: self) { $0.reschedule() }
         settingsTask = Task { [weak self] in
             for await _ in Defaults.updates(.prayerPreferences, initial: false) {
                 self?.reschedule()
@@ -148,32 +148,8 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
 
     private func observeSystem() {
         let workspace = NSWorkspace.shared.notificationCenter
-        observe(NSWorkspace.didWakeNotification, in: workspace) { $0.didWake() }
-        observe(.NSSystemClockDidChange, in: .default) { $0.handle { $0.clockChanged(at: $1) } }
-    }
-
-    private func observe(
-        _ name: Notification.Name,
-        in center: NotificationCenter,
-        perform action: @escaping @Sendable @MainActor (AdhanController) -> Void
-    ) {
-        center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated {
-                guard let self else { return }
-                action(self)
-            }
-        }
-    }
-
-    private func observeLocation() {
-        withObservationTracking {
-            _ = PrayerLocationProvider.shared.revision
-        } onChange: { [weak self] in
-            Task { @MainActor in
-                self?.observeLocation()
-                self?.reschedule()
-            }
-        }
+        workspace.observe(NSWorkspace.didWakeNotification, for: self) { $0.didWake() }
+        NotificationCenter.default.observe(.NSSystemClockDidChange, for: self) { $0.handle { $0.clockChanged(at: $1) } }
     }
 
     private func reschedule() {

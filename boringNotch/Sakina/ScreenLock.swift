@@ -13,12 +13,12 @@ final class ScreenLock {
     private init() {
         isLocked = Self.sessionIsLocked
         let session = DistributedNotificationCenter.default()
-        observe(Notification.Name("com.apple.screenIsLocked"), in: session) { $0.received(true) }
-        observe(Notification.Name("com.apple.screenIsUnlocked"), in: session) { $0.received(false) }
+        session.observe(Notification.Name("com.apple.screenIsLocked"), for: self) { $0.received(true) }
+        session.observe(Notification.Name("com.apple.screenIsUnlocked"), for: self) { $0.received(false) }
         let workspace = NSWorkspace.shared.notificationCenter
-        observe(NSWorkspace.didActivateApplicationNotification, in: workspace) { $0.checkSoon() }
-        observe(NSWorkspace.sessionDidBecomeActiveNotification, in: workspace) { $0.checkSoon() }
-        observe(NSWorkspace.screensDidWakeNotification, in: workspace) { $0.checkSoon() }
+        workspace.observe(NSWorkspace.didActivateApplicationNotification, for: self) { $0.checkSoon() }
+        workspace.observe(NSWorkspace.sessionDidBecomeActiveNotification, for: self) { $0.checkSoon() }
+        workspace.observe(NSWorkspace.screensDidWakeNotification, for: self) { $0.checkSoon() }
         checkDuringModals()
         checkSoon()
     }
@@ -64,18 +64,5 @@ final class ScreenLock {
     private static var sessionIsLocked: Bool {
         let session = CGSessionCopyCurrentDictionary() as? [String: Any]
         return session?["CGSSessionScreenIsLocked"] as? Bool ?? false
-    }
-
-    private func observe(
-        _ name: Notification.Name,
-        in center: NotificationCenter,
-        perform action: @escaping @Sendable @MainActor (ScreenLock) -> Void
-    ) {
-        center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated {
-                guard let self else { return }
-                action(self)
-            }
-        }
     }
 }

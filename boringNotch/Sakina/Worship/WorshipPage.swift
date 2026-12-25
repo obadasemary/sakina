@@ -1,7 +1,7 @@
 import Defaults
 import Foundation
 
-enum WorshipPage: String, CaseIterable, Defaults.Serializable {
+enum WorshipPage: String, RailPage, Defaults.Serializable {
     case times, day, adhkar, tasbeeh, quran
 
     var title: String {

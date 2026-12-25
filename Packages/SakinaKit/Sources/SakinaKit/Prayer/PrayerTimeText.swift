@@ -38,6 +38,20 @@ public struct PrayerTimeText: Sendable {
         )
     }
 
+    public func day(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = locale
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.timeZone = timeZone
+        formatter.dateFormat = "EEEE d MMMM"
+        return formatter.string(from: date)
+    }
+
+    public func timeLeft(_ interval: TimeInterval) -> String {
+        Duration.seconds(max(0, (interval / 60).rounded(.up)) * 60)
+            .formatted(.time(pattern: .hourMinute).locale(locale))
+    }
+
     public func countdown(_ interval: TimeInterval) -> String {
         Duration.seconds(max(0, interval.rounded(.up)))
             .formatted(.time(pattern: .hourMinuteSecond(padHourToLength: 2)).locale(locale))

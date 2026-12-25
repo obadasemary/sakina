@@ -34,9 +34,10 @@ final class PrayerLocationProvider: NSObject, CLLocationManagerDelegate {
 
     func start() {
         guard toggleTask == nil else { return }
-        observe(.NSSystemTimeZoneDidChange, in: .default) { $0.timeZoneDidChange() }
-        observe(NSWorkspace.willSleepNotification, in: NSWorkspace.shared.notificationCenter) { $0.cancelRequest() }
-        observe(NSWorkspace.didWakeNotification, in: NSWorkspace.shared.notificationCenter) { $0.requestFix() }
+        let workspace = NSWorkspace.shared.notificationCenter
+        NotificationCenter.default.observe(.NSSystemTimeZoneDidChange, for: self) { $0.timeZoneDidChange() }
+        workspace.observe(NSWorkspace.willSleepNotification, for: self) { $0.cancelRequest() }
+        workspace.observe(NSWorkspace.didWakeNotification, for: self) { $0.requestFix() }
         toggleTask = Task { [weak self] in
             for await automatic in Defaults.updates(.useAutomaticLocation, initial: false) {
                 guard let self else { return }
@@ -56,19 +57,6 @@ final class PrayerLocationProvider: NSObject, CLLocationManagerDelegate {
         }
         needsManualCity = needsManualCity && Defaults[.useAutomaticLocation]
         publish(city)
-    }
-
-    private func observe(
-        _ name: Notification.Name,
-        in center: NotificationCenter,
-        perform action: @escaping @Sendable @MainActor (PrayerLocationProvider) -> Void
-    ) {
-        center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated {
-                guard let self else { return }
-                action(self)
-            }
-        }
     }
 
     private func restart() {

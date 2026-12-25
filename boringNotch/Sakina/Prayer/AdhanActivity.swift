@@ -9,7 +9,7 @@ final class AdhanActivity: NotchActivityContent {
         guard let alert = AdhanController.shared.currentAlert else { return nil }
         return .sides(
             width: width(for: alert),
-            gap: gap(on: context.vm),
+            gap: context.vm.alertGap,
             leading: AnyView(AdhanAlertLabel(alert: alert)),
             trailing: AnyView(AdhanAlertControls(alert: alert))
         )
@@ -33,10 +33,5 @@ final class AdhanActivity: NotchActivityContent {
         case .adhan, .silent: 130
         case .lateNotice: 150
         }
-    }
-
-    private func gap(on vm: BoringViewModel) -> CGFloat {
-        let screen = vm.screenUUID.flatMap { NSScreen.screen(withUUID: $0) } ?? .main
-        return screen?.safeAreaInsets.top ?? 0 > 0 ? vm.closedNotchSize.width : 40
     }
 }
