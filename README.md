@@ -64,7 +64,7 @@ The Prayer tab has a Quran page with two parts, Radio and Surahs. Nothing starts
 ### Sources
 
 - The whole Quran text is Tanzil's Simple text, version 1.1, bundled without changes. Every verse shown during a recitation comes from it.
-- The recordings, the times of their verses and the reciters' stations come from [mp3quran.net](https://www.mp3quran.net). Sakina bundles the times and streams the audio. The times are made automatically and can be wrong, so a surah whose times do not follow the text plays without verses.
+- The recordings, the times of their verses and the reciters' stations come from [mp3quran.net](https://www.mp3quran.net). Sakina bundles the times and streams the audio. The times are made automatically and can be wrong, so a surah plays without verses when its times do not follow the text or its recording has no exact position.
 - The national Quran radio stations belong to their broadcasters. Sakina links to them, and does not record or relay them.
 - The lyrics come from [LRCLIB](https://lrclib.net), where users add them. If it has none for a song playing in Music, Sakina shows the lyrics saved in Music. Lyrics are not part of the app.
 
