@@ -50,6 +50,19 @@ class VerseRuleTests(unittest.TestCase):
         self.assertEqual(bc.timing_problem(GOOD, VERSES, 37_999), ("long", 39_000, 37_999))
 
 
+class ApprovalTests(unittest.TestCase):
+    def test_only_the_approved_page_says_it_is_approved(self):
+        saved = (REPO / bc.REVIEW_PATH).read_text(encoding="utf-8")
+        waiting = saved
+        for before, after in zip(bc.WAITING, bc.APPROVED, strict=True):
+            waiting = waiting.replace(after, before)
+        self.assertNotEqual(waiting, saved)
+        self.assertEqual(bc.with_approval(waiting), saved)
+        changed = waiting.replace("stream.radiojar.com", "example.com")
+        self.assertNotEqual(changed, waiting)
+        self.assertEqual(bc.with_approval(changed), changed)
+
+
 class BuildTests(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()

@@ -57,7 +57,7 @@ The Prayer tab has five pages. Four are for worship, and the fifth is the [Quran
 
 ## Quran
 
-This page is not in 0.1.0. It will come in a later version, and is already in the source code.
+This section describes the source code. The Quran page is not in 0.1.0 and will come in a later version. In 0.1.0, the lyrics setting is on the Media page in Settings.
 
 The Prayer tab has a Quran page with two parts, Radio and Surahs. Nothing starts playing by itself.
 

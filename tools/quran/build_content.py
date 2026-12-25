@@ -40,6 +40,9 @@ TEXT_PATH = f"{RESOURCES}/quran-simple.txt"
 TEXT_SHA256 = "f3268cfe7a400add8a8024fe23368d66f58cc8baa51773fe94e323625c66344b"
 PAGES_PATH = f"{RESOURCES}/quran-pages.json"
 REVIEW_PATH = "docs/content-review/2026-12-quran.html"
+APPROVED_PAGE_SHA256 = "93159898948556c514633b35cda331eb99248815850044af71134e7671b5fa75"
+WAITING = ("لن يصدر التطبيق قبل موافقتك.", "المطلوب منك: اسمع")
+APPROVED = ("وافقتَ على محتوى هذه الصفحة يوم 25 ديسمبر 2026.", "للمراجعة: اسمع")
 
 SURAH_COUNT = 114
 LONGEST_OVERRUN = 1000
@@ -432,8 +435,8 @@ def review_html(text: str, names: list[dict[str, str]], national: list[dict], re
 <body>
 <main>
 <h1>مراجعة القرآن والإذاعات في سكينة</h1>
-<p>هنا نص القرآن والقرّاء والإذاعات كما ستظهر في التطبيق. وافقتَ على محتوى هذه الصفحة يوم 25 ديسمبر 2026.</p>
-<p>للمراجعة: اسمع كل إذاعة وعلّم المربع تحتها، وراجع أسماء القرّاء. العلامات لا تُرسل ولا تُحفظ، فاكتب لنا الإذاعات التي لم تتأكد منها. روابط <span class="ltr">m3u8</span> تعمل في <span class="ltr">Safari</span>.</p>
+<p>هنا نص القرآن والقرّاء والإذاعات كما ستظهر في التطبيق. {WAITING[0]}</p>
+<p>{WAITING[1]} كل إذاعة وعلّم المربع تحتها، وراجع أسماء القرّاء. العلامات لا تُرسل ولا تُحفظ، فاكتب لنا الإذاعات التي لم تتأكد منها. روابط <span class="ltr">m3u8</span> تعمل في <span class="ltr">Safari</span>.</p>
 <nav>{"".join(f'<a href="#{anchor}">{label}</a>' for anchor, label in NAV)}</nav>
 
 <h2 id="text">نص القرآن</h2>
@@ -494,6 +497,14 @@ def review_html(text: str, names: list[dict[str, str]], national: list[dict], re
     return "\n".join(parts)
 
 
+def with_approval(page: str) -> str:
+    if hashlib.sha256(page.encode("utf-8")).hexdigest() != APPROVED_PAGE_SHA256:
+        return page
+    for waiting, approved in zip(WAITING, APPROVED, strict=True):
+        page = page.replace(waiting, approved)
+    return page
+
+
 def build(inputs: Path, config: dict, national: list[dict], audio: dict[str, dict], repo: Path) -> dict[str, str]:
     text = read_pinned(repo / TEXT_PATH, TEXT_SHA256)
     names = json.loads((repo / PAGES_PATH).read_text(encoding="utf-8"))["surahs"]
@@ -506,7 +517,7 @@ def build(inputs: Path, config: dict, national: list[dict], audio: dict[str, dic
     files = {
         f"{RESOURCES}/recitations.json": recitations_json(reciters),
         f"{RESOURCES}/stations.json": stations_json(national, reciters),
-        REVIEW_PATH: review_html(text, names, national, reciters),
+        REVIEW_PATH: with_approval(review_html(text, names, national, reciters)),
     }
     for reciter in reciters:
         files[f"{RESOURCES}/timing-{reciter.id.replace('/', '-')}.json"] = to_json(reciter.timings)
