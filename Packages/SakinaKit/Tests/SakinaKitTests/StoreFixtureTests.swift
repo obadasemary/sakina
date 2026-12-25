@@ -63,6 +63,15 @@ final class StoreFixtureTests {
         try expectFixture(in: WorshipStore(url: url), todayPrayers: [.dhuhr, .asr])
     }
 
+    @Test func aStoreWhoseSecondListCannotBeReadShowsNeither() throws {
+        let url = try copy(of: "Worship-1.0.0")
+        try runSQL("ALTER TABLE ZCUSTOMDHIKRRECORD RENAME TO ZHIDDEN", on: url)
+        let store = WorshipStore(url: url)
+        #expect(store.extras(on: yesterday).isEmpty)
+        #expect(store.customAdhkar(on: yesterday).isEmpty)
+        #expect(!store.isSaving)
+    }
+
     private func expectFixture(in store: WorshipStore, todayPrayers: Set<SakinaPrayer>) throws {
         #expect(store.isSaving)
         #expect(store.isSaving(on: yesterday))

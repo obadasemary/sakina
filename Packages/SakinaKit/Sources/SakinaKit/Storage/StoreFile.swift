@@ -21,7 +21,7 @@ final class StoreFile {
             self.container = container
             isOnDisk = true
         } catch {
-            container = Self.temporaryContainer(for: schema)
+            container = Self.temporaryContainer(for: schema, named: url.lastPathComponent)
             isOnDisk = false
         }
         isSaving = isOnDisk
@@ -69,13 +69,13 @@ final class StoreFile {
         }
     }
 
-    private static func temporaryContainer(for schema: Schema) -> ModelContainer {
+    private static func temporaryContainer(for schema: Schema, named name: String) -> ModelContainer {
         do {
             return try ModelContainer(for: schema, configurations: ModelConfiguration(
                 schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none
             ))
         } catch {
-            fatalError("The store cannot be kept in memory: \(error)")
+            fatalError("\(name) cannot be kept in memory: \(error)")
         }
     }
 }
