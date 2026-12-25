@@ -145,7 +145,8 @@ Also from phase 4: room for the clock card in Today.
 - `SakinaKit` gets the rules, with tests: sky colour by time, contrast, horizon
   position, clock geometry, time-to-prayer wording and companion state.
 - The app side goes in `boringNotch/Sakina/Look/`.
-- One spike comes first: glass behind a clipped, animated notch.
+- Glass was tried on 2026-12-25 in a separate app on macOS 26 and stays. It uses
+  `NSVisualEffectView` on every version; the plan has the details.
 - Order: colours and styles, clocks, companion, settings.
 
 ## Done when

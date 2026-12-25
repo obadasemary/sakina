@@ -29,7 +29,7 @@
 - Files in `boringNotch/Sakina` join the target by themselves: no project file edits for them.
 - No explanatory comments. Commit subjects under 72 characters, a blank line, then a body with what and why.
 - Package tests: `swift test --package-path Packages/SakinaKit`. App build: `xcodebuild -project boringNotch.xcodeproj -scheme boringNotch -configuration Debug -destination 'platform=macOS' -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build`, expecting `** BUILD SUCCEEDED **`. Follow the shared build rules in `.superpowers/coordination.md` (20 GiB free, one build at a time).
-- "Render" means drawing the real view off screen at its real size in Arabic and English and comparing it with the mockup at the same time of day. The rendering code is never committed. Glass does not render off screen: check it in the spike app.
+- "Render" means drawing the real view off screen at its real size in Arabic and English and comparing it with the mockup at the same time of day. The rendering code is never committed. Glass does not render off screen: its parts were checked in Task 2, and the real notch is on the trial list.
 - Never show a second Sakina window or touch the user's running app. A check that needs the real notch goes on the user's trial list in Task 9.
 
 ## Review Focus
@@ -121,13 +121,14 @@ func textIsReadableAllDay(style: IslandStyle, color: LookColor)
 - [ ] **Step 4: Run, expect PASS.**
 - [ ] **Step 5: Commit** "Add the sky colours and island palettes".
 
-### Task 2: Spike: glass in the notch
+### Task 2: Spike: glass in the notch (done 2026-12-25)
 
-Throwaway code in the scratchpad; nothing is merged from it.
+Glass stays. A separate trial app, never merged, ran the notch shape, sizes, springs, `compositingGroup` and shadow over white, black and moving stripes on macOS 26.7, with six arrangements of `NSVisualEffectView`, `NSGlassEffectView` and SwiftUI's `glassEffect`.
 
-- [ ] **Step 1:** Build a small app with a borderless transparent panel, away from the notch, that clips glass to `NotchShape` and animates between 185 × 32 and 640 × 190 with `ContentView`'s spring, `compositingGroup` and `scaleEffect`. Try `NSVisualEffectView` (`.behindWindow`, `.hudWindow`, with `maskImage`) and, on macOS 26, `NSGlassEffectView`.
-- [ ] **Step 2:** Record it over white, black and a moving video. Pass: no square corners, no black flash, no lag behind the shape, and 80% 181F2C on top.
-- [ ] **Step 3:** Write the chosen API, its availability check and any `ContentView` change it needs in the phase ledger. This Mac runs macOS 26 only, so use `NSVisualEffectView` on macOS 14 and 15, and put that on the list of what is untested. If neither passes, stop and ask the user before dropping Glass.
+- [x] **Result:** open and still, all six blur the desktop and clip cleanly. With the 80% tint, secondary text measured 9.5:1 or better on all three backdrops. The corners stayed round and nothing flashed in the recorded opening and closing frames.
+- [x] **Choice:** `NSVisualEffectView` with `.behindWindow`, `.hudWindow`, `.active` and dark aqua, on every macOS version. It goes inside the existing background, under the 181F2C tint, clipped by the existing `clipShape`: no `maskImage`, no availability check, no change to `ContentView`'s structure. Its blur is softer than `NSGlassEffectView`'s, so text behind it distracts less, and all versions look alike.
+- **Fallback:** if it misbehaves in the real notch window, use `NSGlassEffectView` in the same place on macOS 26 and keep this one on 14 and 15.
+- **Not proven, so check in Task 9:** the blur of `NSVisualEffectView` while the notch is moving (the recording method drew it flat), the real notch window with its own level and space, a Retina display, and macOS 14 and 15.
 
 ### Task 3: Island styles in the app
 
@@ -136,7 +137,7 @@ Throwaway code in the scratchpad; nothing is merged from it.
 - Modify: `boringNotch/ContentView.swift`, `boringNotch/Sakina/Settings/SakinaDefaults.swift`, `boringNotch/Sakina/Prayer/PrayerTabView.swift` (the `Color.prayer…` values), and the colours in `components/Notch/{BoringHeader,NotchHomeView,BoringExtrasMenu}.swift`, `components/Tabs/TabSelectionView.swift`, `components/Calendar/BoringCalendar.swift`, `components/Shelf/Views/{ShelfView,ShelfItemView,FileShareView}.swift`, `components/{HoverButton,EmptyState}.swift`, `components/Live activities/{OpenNotchHUD,BoringBattery}.swift`, `components/Webcam/WebcamView.swift`, `Sakina/Worship/*.swift`, and the open-notch pages phases 3–5 added
 
 **Interfaces:**
-- Consumes: Task 1; the API chosen in Task 2.
+- Consumes: Task 1; `NSVisualEffectView` set up as in Task 2.
 - Produces:
 ```swift
 @MainActor @Observable final class LookState {
@@ -308,4 +309,4 @@ enum CompanionMotion: String, CaseIterable { case sway, breathe, still }
 - [ ] **Step 2: Build and render** ar and en, light and dark system appearance. Expected: every row of section 5 of the mockup.
 - [ ] **Step 3: Whole-feature check.** Package tests and a Release build pass, and `python3` finds no new key in `Localizable.xcstrings` without `en` and `ar`. Compare every section 1–3 surface with the mockup side by side.
 - [ ] **Step 4: Commit** "Add the Look settings", then the final review and the PR.
-- [ ] **Step 5: The user's trial.** The four styles on the real notch, Glass over a white window, a style change while open, the companion over an evening, the adhan and a song with the companion on, and idle CPU if Step 6 of Task 8 was not measured.
+- [ ] **Step 5: The user's trial.** The four styles on the real notch, Glass over a white window and while opening and closing on the built-in display, a style change while open, the companion over an evening, the adhan and a song with the companion on, and idle CPU if Step 6 of Task 8 was not measured.
