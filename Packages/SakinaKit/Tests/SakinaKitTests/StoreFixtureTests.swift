@@ -1,4 +1,6 @@
+import CoreData
 import Foundation
+import SwiftData
 import Testing
 @testable import SakinaKit
 
@@ -100,6 +102,27 @@ final class StoreFixtureTests {
         #expect(store.extras(on: yesterday).isEmpty)
         #expect(store.customAdhkar(on: yesterday).isEmpty)
         #expect(!store.isSaving)
+    }
+
+    @Test(arguments: [
+        ("Worship-1.0.0", WorshipSchemaV1.self as any VersionedSchema.Type),
+        ("Planner-1.0.0", PlannerSchemaV1.self),
+    ])
+    func theFrozenSchemaStillMatchesItsFixture(name: String, version: any VersionedSchema.Type) throws {
+        let fixture = try copy(of: name)
+        let new = folder.appending(path: "New.store")
+        let schema = Schema(versionedSchema: version)
+        _ = try ModelContainer(
+            for: schema, configurations: ModelConfiguration(schema: schema, url: new, cloudKitDatabase: .none)
+        )
+        let frozen = try modelHashes(of: fixture)
+        #expect(frozen.count == version.models.count)
+        #expect(try modelHashes(of: new) == frozen)
+    }
+
+    private func modelHashes(of url: URL) throws -> [String: Data] {
+        let metadata = try NSPersistentStoreCoordinator.metadataForPersistentStore(type: .sqlite, at: url)
+        return try #require(metadata[NSStoreModelVersionHashesKey] as? [String: Data])
     }
 
     private func expectFixture(in store: WorshipStore, todayPrayers: Set<SakinaPrayer>) throws {
