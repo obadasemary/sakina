@@ -135,22 +135,19 @@ extension PrayerTimeText { public func shortCountdown(_ interval: TimeInterval) 
 
 **Files:**
 - Create: `Day/FocusTracker.swift`
-- Modify: `Day/PlannerSchema.swift`, `Day/PlannerStore.swift`, `Worship/WorshipClock.swift`
-- Test: `FocusTrackerTests.swift`, `PlannerStoreTests.swift`, `StoreFixtureTests.swift`, `WorshipClockTests.swift`
+- Modify: `Day/PlannerSchema.swift`, `Day/PlannerStore.swift`
+- Test: `FocusTrackerTests.swift`, `PlannerStoreTests.swift`, `StoreFixtureTests.swift`
 
 **Interfaces:**
-- Consumes: Task 1, `StoreFile`, `CivilDay.adding`.
+- Consumes: Task 1, `StoreFile`, and `WorshipDay.adding` and `WorshipClock.lastDays(_:at:)`, which Task 1 added early for 4d.
 - Produces:
 ```swift
-extension WorshipDay { public func adding(_ days: Int) -> WorshipDay }
-extension WorshipClock { public func lastDays(_ count: Int, at now: Date) -> [WorshipDay] }   // oldest first, ends with day(at:)
-
 extension PlannerStore {
     public func focusSeconds(on day: WorshipDay) -> Int
     func save(_ stretch: FocusSession.Stretch?, _ saved: SavedFocusSession?, on day: WorshipDay)
     var savedSession: SavedFocusSession? { get }
 }
-struct SavedFocusSession: Codable, Equatable { var session: FocusSession; var day: String; var savedAt: Date }   // day of the running stretch
+struct SavedFocusSession: Codable, Equatable { var session: FocusSession; var day: String; var savedAt: Date; var awakeTime: TimeInterval }   // day of the running stretch; both halves of the moment it was saved
 
 @MainActor @Observable public final class FocusTracker {
     public private(set) var session: FocusSession?
@@ -171,8 +168,6 @@ struct SavedFocusSession: Codable, Equatable { var session: FocusSession; var da
 ```swift
 @Test func phase4bStoreGainsFocusAndKeepsItsTasks()       // the Planner-1.0.0 fixture: every task equal, a stretch saved, reopened: both
 @Test func aNewStoreOpensAtVersion2()
-@Test func lastDaysEndWithTheDayThatIsStillOpen()         // 00:30 before Fajr: the last of 7 is yesterday's date
-@Test func withoutALocationTheDayChangesAtMidnight()
 
 @Test func aSessionBelongsToTheDayItStartedIn()           // 04:50 to 05:15 with Fajr at 05:00
 @Test func lessThanAMinuteIsNotKept()                     // 59 s no, 60 s yes; a session of 59 s leaves no record
@@ -190,7 +185,7 @@ struct SavedFocusSession: Codable, Equatable { var session: FocusSession; var da
 @Test func aFailedSaveIsRepeatedWithTheNextOne()
 ```
 - [ ] **Step 2: Run them.** Expected: FAIL.
-- [ ] **Step 3: Implement.** `PlannerSchemaV2` is 2.0.0: `PlannerSchemaV1.TaskRecord` unchanged, plus `FocusRecord` (`id` unique, `day`, `startedAt`, `seconds`, `taskName`) and `FocusStateRecord` (`id` unique and always 0, `data`). `PlannerMigrations` has one lightweight stage from V1 to V2; this shape was tried on 2026-12-25 and keeps the old rows. The task's name is stored, not its id, so deleting a task leaves its focus readable. While a session runs, the tracker saves the stretch and the session together, in one save, once a minute. A stretch replaces the one with the same id, and under 60 seconds it is not written. A nil session clears the saved one. `advance` and `restore` both leave out an event older than ten minutes. `restore` counts from the new `awakeTime`, never from the saved one. The day is chosen when a stretch starts, and each focus phase of a Pomodoro is its own stretch: one that starts after Fajr belongs to the new day.
+- [ ] **Step 3: Implement.** `PlannerSchemaV2` is 2.0.0: `PlannerSchemaV1.TaskRecord` unchanged, plus `FocusRecord` (`id` unique, `day`, `startedAt`, `seconds`, `taskName`) and `FocusStateRecord` (`id` unique and always 0, `data`). `PlannerMigrations` has one lightweight stage from V1 to V2; this shape was tried on 2026-12-25 and keeps the old rows. The task's name is stored, not its id, so deleting a task leaves its focus readable. While a session runs, the tracker saves the stretch and the session together, in one save, once a minute. A stretch replaces the one with the same id, and under 60 seconds it is not written. A nil session clears the saved one. `advance` and `restore` both leave out an event older than ten minutes. `restore` calls `sleep(at:)` with the saved moment and then `advance(to:)` with the new one. The events that `advance` returns are stored no later than the session, because the session forgets them. The day is chosen when a stretch starts, and each focus phase of a Pomodoro is its own stretch: one that starts after Fajr belongs to the new day.
 - [ ] **Step 4: Run all package tests.** Expected: PASS.
 - [ ] **Step 5: Commit** "Keep focus time through quitting and crashes".
 
@@ -243,7 +238,7 @@ extension NotchRequest {
 Defaults: `focusLengths` (`FocusLengths()`), `focusSound` (`true`), `focusGoalMinutes` (`120`), `focusMode` (last used), `focusTimerMinutes` (`25`).
 
 - [ ] **Step 1: Build the controller.** One timer, set to `tracker.nextWake`, none when that is nil. It listens for sleep, wake, a clock change and `NSApplication.willTerminateNotification`, which calls `quit()`. After every change it posts or withdraws `focusTimer`; for an event it sets `finished` and posts `focusFinished`; a newer event replaces one that still waits, since only the newest says what to do now. Clicking something in either alert, or a new session, withdraws the alert. It starts in `NotchActivities.start()` after registration, and calls `restore()` first.
-- [ ] **Step 2: Build the timer wings.** `.sides`, width 54, or 74 from one hour up. Leading: timer icon, a cup during a break. Trailing: `shortCountdown`, left to right in both languages. Paused: dimmed. The second-by-second redraw is inside the visible view only.
+- [ ] **Step 2: Build the timer wings.** `.sides`, width 54, or 74 from one hour up. Leading: timer icon, a cup during a break. Trailing: `shortCountdown`, left to right in both languages. Paused: dimmed. A stopwatch uses `playbackTime`, which rounds down; `shortCountdown` rounds up. The second-by-second redraw is inside the visible view only.
 - [ ] **Step 3: Build the time-is-up alert.** Focus ended: "Time for a break", with "OK". Break ended: "Break is over", with "Start focus" and "OK". Timer ended: "Time is up", with the task's name if it has one, and "OK".
 - [ ] **Step 4: Give the task alert its "Start focus" button.** It shows only while `tracker.canStartFocus`, starts a Pomodoro named after the task and closes the alert.
 - [ ] **Step 5: Check in the harness,** with sound replaced by a counter and the time passed in: timer alone, with music, paused with and without music, one hour and more, a break, each alert closed and open, an alert behind an adhan, a task alert with a session running, paused and waiting. Render ar and en, with and without a camera. Expected: matches section 1, and the wings do not move while the digits change.
@@ -258,7 +253,7 @@ Defaults: `focusLengths` (`FocusLengths()`), `focusSound` (`true`), `focusGoalMi
 **Interfaces:**
 - Consumes: `FocusController`, `WorshipServices.shared.clock`, `WorshipClock.lastDays`.
 
-- [ ] **Step 1: Build the page** like section 7: ring with the time and "Focus 2 of 4", the three modes, Pause and End, "For: …", the goal bar, seven bars with today last in reading order. The modes are locked while a session runs or is paused. Timer lengths are chips, with a field for any length from 1 to 180 minutes. A waiting Pomodoro shows "Start focus". The goal bar stops at full; its text goes on, as in "2:40 of 2:00". Today's bar is relative to the longest of the seven days and the goal.
+- [ ] **Step 1: Build the page** like section 7: ring with the time (a timer's ring follows `remaining`, since `elapsed` leaves sleep out) and "Focus 2 of 4", the three modes, Pause and End, "For: …", the goal bar, seven bars with today last in reading order. The modes are locked while a session runs or is paused. Timer lengths are chips, with a field for any length from 1 to 180 minutes. A waiting Pomodoro shows "Start focus". The goal bar stops at full; its text goes on, as in "2:40 of 2:00". Today's bar is relative to the longest of the seven days and the goal.
 - [ ] **Step 2: Add to Settings → Today:** focus (5 to 180 minutes), break (1 to 30), long break (5 to 60), sound when time is up, daily goal (30 minutes to 12 hours, in half hours). A change of lengths counts from the next session.
 - [ ] **Step 3: Check.** Render ar and en: idle in each mode, running, paused, break, waiting, over an hour, no focus yet, a full week, more than the goal, a long task name, not saving. Then the Arabic check and the build. Expected: matches sections 7 and 9; the ring is still with Reduce Motion.
 - [ ] **Step 4: Commit** "Add the Focus page and its goal".
