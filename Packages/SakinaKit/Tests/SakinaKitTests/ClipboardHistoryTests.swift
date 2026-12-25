@@ -97,4 +97,11 @@ struct ClipboardHistoryTests {
         history.removeAll()
         #expect(history.items.isEmpty)
     }
+
+    @Test(arguments: [ClipboardItem.self, ClipboardContent.self, ClipboardHistory.self, CleanedLink.self] as [Any.Type])
+    func copiesCannotBeEncodedOrDescribeThemselves(type: Any.Type) {
+        #expect(!(type is any Encodable.Type))
+        #expect(!(type is any CustomStringConvertible.Type))
+        #expect(!(type is any CustomDebugStringConvertible.Type))
+    }
 }

@@ -67,13 +67,16 @@ struct ShortcutTilesTests {
         ("HTTP://A.com", "HTTP://A.com"),
         ("http://localhost:3000", "http://localhost:3000"),
         ("a.com:8080/x", "https://a.com:8080/x"),
+        ("\u{200F}github.com", "https://github.com"),
+        (" \u{202B} github.com/a\u{202C}\n\u{200E}", "https://github.com/a"),
+        ("\u{2068}http://a.com/b\u{2069}", "http://a.com/b"),
     ])
     func acceptsWebLinks(text: String, link: String) {
         #expect(ShortcutTiles.link(from: text)?.absoluteString == link)
     }
 
     @Test(arguments: [
-        "", "hello", "file:///etc", "javascript:1", "shortcuts://run-shortcut?name=a",
+        "", "\u{200F}", "\u{200F}hello", "\u{200F}javascript:1", "hello", "file:///etc", "javascript:1", "shortcuts://run-shortcut?name=a",
         "mailto:a@b.com", "me@a.com", "ftp://a.com", "http://", "https:///x", "http:a.com",
         "com.example.app://open", "a.com://x", "hello.", ".com", "hello world.com", "see github.com", "https://a.com/b c", "localhost:3000",
     ])

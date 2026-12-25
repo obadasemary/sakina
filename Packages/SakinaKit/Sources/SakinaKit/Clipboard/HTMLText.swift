@@ -1,7 +1,9 @@
 import Foundation
 
 enum HTMLText {
-    private static let imageTags: Set<String> = ["img", "image", "picture", "svg"]
+    private static let mediaTags: Set<String> = [
+        "img", "image", "picture", "svg", "video", "audio", "iframe", "object", "embed", "canvas",
+    ]
     private static let rawTags: Set<String> = ["script", "style"]
     private static let inlineTags: Set<String> = [
         "a", "abbr", "b", "bdi", "bdo", "cite", "code", "em", "font", "i", "kbd", "mark", "q", "s", "small", "span",
@@ -25,7 +27,7 @@ enum HTMLText {
                 guard let end = firstIndex(of: "-->", in: html, from: index + 2) else { return nil }
                 index = end + 3
             } else if html[index] == "<", let tag = tag(in: html, at: index) {
-                guard let end = tag.end, !imageTags.contains(tag.name) else { return nil }
+                guard let end = tag.end, !mediaTags.contains(tag.name) else { return nil }
                 index = end
                 if tag.name == "head" {
                     isInHead = !tag.isClosing

@@ -53,7 +53,7 @@ public struct ShortcutTiles: Codable, Equatable, Sendable {
     }
 
     public static func link(from text: String) -> URL? {
-        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let text = visiblePart(of: text)
         guard !text.contains(where: \.isWhitespace) else { return nil }
         let scheme = URLComponents(string: text)?.scheme
         let isBare = scheme?.contains(".") ?? true
@@ -63,6 +63,16 @@ public struct ShortcutTiles: Codable, Equatable, Sendable {
         if isBare, components.host?.split(separator: ".").count ?? 0 < 2 || components.user != nil { return nil }
         if isBare, scheme != nil, components.port == nil { return nil }
         return url
+    }
+
+    private static func visiblePart(of text: String) -> String {
+        func isVisible(_ scalar: Unicode.Scalar) -> Bool {
+            !scalar.properties.isWhitespace && scalar.properties.generalCategory != .format
+        }
+        let scalars = text.unicodeScalars
+        guard let first = scalars.firstIndex(where: isVisible), let last = scalars.lastIndex(where: isVisible)
+        else { return "" }
+        return String(scalars[first...last])
     }
 
     private static func isWebLink(_ url: URL) -> Bool {

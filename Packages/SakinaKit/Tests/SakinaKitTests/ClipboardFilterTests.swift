@@ -361,7 +361,8 @@ struct ClipboardFilterTests {
 
     @Test(arguments: [
         "a<img src='x'>", "a<IMG/>", "<svg></svg>a", "<picture></picture>", "<head><img src='x'></head>a",
-        "a<!-- b", "a<script>b", "a<b title='c", "<head>a",
+        "<video src='x'></video>a", "a<AUDIO controls>", "<iframe src='x'></iframe>a", "<object>a</object>",
+        "a<embed src='x'>", "<canvas>a</canvas>", "a<!-- b", "a<script>b", "a<b title='c", "<head>a",
     ])
     func htmlWithAnImageOrCutShortHasNoVisibleText(html: String) {
         #expect(HTMLText.visibleText(in: html) == nil)

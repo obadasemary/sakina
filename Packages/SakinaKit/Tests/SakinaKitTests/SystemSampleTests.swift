@@ -74,10 +74,9 @@ struct SystemSampleTests {
         #expect(memory.used > 0)
         #expect(memory.used <= memory.total)
         #expect(memory.total == ProcessInfo.processInfo.physicalMemory)
-        if let network = reader.network() {
-            #expect(network.received.keys.allSatisfy { $0.hasPrefix("en") })
-            #expect(Set(network.received.keys) == Set(network.sent.keys))
-        }
+        let network = try #require(reader.network())
+        #expect(network.received.keys.allSatisfy { $0.hasPrefix("en") })
+        #expect(Set(network.received.keys) == Set(network.sent.keys))
         if let battery = reader.battery() {
             #expect((0...100).contains(battery.percent))
             #expect((battery.cycles ?? 0) >= 0)
