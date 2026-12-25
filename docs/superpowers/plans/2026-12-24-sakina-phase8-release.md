@@ -6,7 +6,7 @@ The signed release workflow and in-app updates are done (`docs/release.md`). Fou
 
 ## A. The adhan respects Focus
 
-**Goal:** a setting "Quiet the adhan during Focus", off by default. When it is on and a Focus is active, the adhan shows in the notch without sound.
+**Goal:** a setting "Quiet the adhan during Focus", off by default. When it is on and a Focus that silences Sakina is active, the adhan shows in the notch without sound. If the user added Sakina to that Focus's allowed apps, the adhan plays, because they chose to hear it.
 
 **What we knew before the trial**
 - `INFocusStatusCenter` is available from macOS 12. It only says whether a Focus is on, not which one.
@@ -27,15 +27,16 @@ The signed release workflow and in-app updates are done (`docs/release.md`). Fou
 - Only the Focus permission was needed. macOS refused the test app's notification permission, perhaps because it ran from a temporary folder, and the status was still right. Apple's documentation asks for both.
 - `isFocused` was off, not empty, when the app had no access. So trust it only when `authorizationStatus` is authorized. Without the entitlement even that is not enough, so `verify.sh` must check that the entitlement is there.
 - Xcode's export made the profile and enabled the capability for the App ID. The profile accepted the certificate that the release workflow uses, and lasts until 2044.
-- Not tested: refusing the permission, a Focus other than Do Not Disturb, and a Focus that lists the app as allowed. Apple says the last one reads as off.
+- Not tested: refusing the permission, a Focus other than Do Not Disturb, and a Focus that lists the app as allowed. Apple says the last one reads as off. Step 2 tests all three before the setting ships.
 
-**Step 2, only if the trial works**
+**Step 2, now that the trial has shown it works**
 1. The user approves registering the App ID `io.github.obadasemary.sakina` with Communication Notifications, and a Developer ID provisioning profile for it.
 2. Add the entitlement for release builds only, so ad-hoc local builds still open.
 3. Give the release workflow the profile as a sixth secret. `build.sh` signs with it, and `verify.sh` checks that the profile matches the app, the team and the certificate.
 4. Put the decision in SakinaKit, with tests: setting off, not allowed, unknown, Focus on, Focus off. Unknown means the adhan plays, so a prayer is never silenced by mistake.
 5. Read the status when the adhan starts, in `AdhanController.beginAdhan`. A Focus that starts during the adhan does not stop it.
 6. Show the setting in the adhan section, off by default. Ask for permission only when it is turned on, and say so if it was refused.
+7. Before the setting ships, test on a signed build: permission refused, permission turned off later in System Settings, another Focus such as Work, and a Focus that allows Sakina. In all of these except Work, the adhan must play.
 
 **If the trial fails:** leave the setting out of 1.0 and say so in the README. No private APIs and no reading of system Focus files.
 
