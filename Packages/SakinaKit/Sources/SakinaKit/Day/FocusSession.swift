@@ -35,6 +35,8 @@ public struct FocusSession: Codable, Equatable, Sendable {
     }
 
     public struct Event: Codable, Equatable, Sendable {
+        static let longestDelay: TimeInterval = 600
+
         public let ending: Ending
         public let at: Date
         public let stretch: Stretch?

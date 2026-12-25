@@ -4,7 +4,6 @@ import Observation
 @MainActor @Observable
 public final class FocusTracker {
     private static let saveInterval: TimeInterval = 60
-    private static let longestDelay: TimeInterval = 600
 
     public private(set) var session: FocusSession?
     private var day = WorshipDay(id: "")
@@ -98,7 +97,7 @@ public final class FocusTracker {
         let (next, events) = session.settled(at: now)
         self.session = next.isOver ? nil : next
         store.save(session.latestStretch(at: now), self.session.map { saved($0, at: now) }, on: day)
-        return events.filter { now.date.timeIntervalSince($0.at) <= Self.longestDelay }
+        return events.filter { now.date.timeIntervalSince($0.at) <= FocusSession.Event.longestDelay }
     }
 
     private func change(_ change: (inout FocusSession, NotchMoment) -> Void) {

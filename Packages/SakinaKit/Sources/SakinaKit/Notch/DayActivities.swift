@@ -25,7 +25,8 @@ extension NotchRequest {
     public static func focusFinished(at end: Date) -> NotchRequest {
         NotchRequest(
             id: .focusFinished, priority: .timely, places: [.wings, .row, .header], lifetime: .seconds(30),
-            whenBlocked: .wait(until: end.addingTimeInterval(600)), visibility: .always, blocksHoverOpen: true
+            whenBlocked: .wait(until: end.addingTimeInterval(FocusSession.Event.longestDelay)),
+            visibility: .always, blocksHoverOpen: true
         )
     }
 }
