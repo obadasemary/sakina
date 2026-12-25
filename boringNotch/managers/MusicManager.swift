@@ -26,7 +26,13 @@ class MusicManager: ObservableObject {
     private let mediaChecker = MediaChecker()
 
     // Active controller
-    private var activeController: (any MediaControllerProtocol)?
+    private var sourceController: (any MediaControllerProtocol)?
+    private(set) var quranPlayer: QuranPlayer?
+    private var sourceState: PlaybackState?
+    private var quranStates: AnyCancellable?
+    private var activeController: (any MediaControllerProtocol)? {
+        quranPlayer ?? sourceController
+    }
 
     // Published properties for UI
     @Published var songTitle: String = "I'm Handsome"
@@ -53,6 +59,9 @@ class MusicManager: ObservableObject {
     @Published var syncedLyrics: [(time: Double, text: String)] = []
     @Published var canFavoriteTrack: Bool = false
     @Published var isFavoriteTrack: Bool = false
+    @Published var isLive = false
+    @Published var isConnecting = false
+    @Published private(set) var positionJump = 0
 
     private var artworkData: Data? = nil
 
@@ -103,16 +112,20 @@ class MusicManager: ObservableObject {
         flipWorkItem?.cancel()
         transitionWorkItem?.cancel()
 
+        quranStates = nil
+        quranPlayer?.quit()
+        quranPlayer = nil
+
         // Release active controller
-        activeController = nil
+        sourceController = nil
     }
 
     // MARK: - Setup Methods
     private func createController(for type: MediaControllerType) -> (any MediaControllerProtocol)? {
         // Cleanup previous controller
-        if activeController != nil {
+        if sourceController != nil {
             controllerCancellables.removeAll()
-            activeController = nil
+            sourceController = nil
         }
 
         let newController: (any MediaControllerProtocol)?
@@ -139,8 +152,8 @@ class MusicManager: ObservableObject {
                 .receive(on: DispatchQueue.main)
                 .sink { [weak self] state in
                     guard let self = self,
-                          self.activeController === controller else { return }
-                    self.updateFromPlaybackState(state)
+                          self.sourceController === controller else { return }
+                    self.sourceReported(state)
                 }
                 .store(in: &controllerCancellables)
         }
@@ -170,17 +183,76 @@ class MusicManager: ObservableObject {
         flipWorkItem?.cancel()
 
         // Set new active controller
-        activeController = controller
+        sourceController = controller
+        sourceState = nil
         
-        self.canFavoriteTrack = controller.supportsFavorite
+        if quranPlayer == nil {
+            self.canFavoriteTrack = controller.supportsFavorite
+        }
 
         // Get current state from active controller
         forceUpdate()
     }
 
+    // MARK: - Quran player
+    var sourceIsPlaying: Bool {
+        sourceState?.isPlaying == true
+    }
+
+    func pauseSource() async {
+        await sourceController?.pause()
+    }
+
+    func showQuranPlayer(_ player: QuranPlayer) {
+        quranPlayer = player
+        canFavoriteTrack = false
+        quranStates = player.playbackStatePublisher.sink { [weak self] state in
+            self?.updateFromPlaybackState(state)
+        }
+    }
+
+    func hideQuranPlayer() {
+        guard quranPlayer != nil else { return }
+        quranPlayer = nil
+        quranStates = nil
+        canFavoriteTrack = sourceController?.supportsFavorite ?? false
+        if sourceState?.artwork == nil {
+            albumArt = defaultImage
+        }
+        updateFromPlaybackState(sourceState ?? PlaybackState(bundleIdentifier: ""))
+    }
+
+    func positionJumped() {
+        positionJump += 1
+    }
+
+    private func sourceReported(_ state: PlaybackState) {
+        let isOwn = state.bundleIdentifier == Bundle.main.bundleIdentifier
+        if !isOwn {
+            var state = state
+            if state.artwork == nil, let sourceState, state.isSameTrack(as: sourceState) {
+                state.artwork = sourceState.artwork
+            }
+            sourceState = state
+        }
+        if let quranPlayer {
+            quranPlayer.sourceReported(state)
+        } else if !isOwn {
+            updateFromPlaybackState(state)
+        }
+    }
+
     // MARK: - Update Methods
     @MainActor
     private func updateFromPlaybackState(_ state: PlaybackState) {
+        let hasJumped = !state.isLive && abs(state.position(at: .now) - expectedPosition(at: .now)) > 0.5
+        if state.isConnecting, !isConnecting {
+            isConnecting = true
+        }
+        if state.isLive != isLive {
+            isLive = state.isLive
+        }
+
         // Check for playback state changes (playing/paused)
         if state.isPlaying != self.isPlaying {
             NSLog("Playback state changed: \(state.isPlaying ? "Playing" : "Paused")")
@@ -219,7 +291,7 @@ class MusicManager: ObservableObject {
             }
             self.artworkData = state.artwork
 
-            if artworkChanged || state.artwork == nil {
+            if artworkChanged || state.artwork == nil || quranPlayer != nil {
                 // Update last artwork change values
                 self.lastArtworkTitle = state.title
                 self.lastArtworkArtist = state.artist
@@ -233,7 +305,13 @@ class MusicManager: ObservableObject {
             }
 
             // Fetch lyrics on content change
-            self.fetchLyricsIfAvailable(bundleIdentifier: state.bundleIdentifier, title: state.title, artist: state.artist)
+            if quranPlayer == nil {
+                self.fetchLyricsIfAvailable(bundleIdentifier: state.bundleIdentifier, title: state.title, artist: state.artist)
+            } else {
+                self.isFetchingLyrics = false
+                self.currentLyrics = ""
+                self.syncedLyrics = []
+            }
         }
 
         let timeChanged = state.currentTime != self.elapsedTime
@@ -289,6 +367,12 @@ class MusicManager: ObservableObject {
         }
         
         self.timestampDate = state.lastUpdated
+        if !state.isConnecting, isConnecting {
+            isConnecting = false
+        }
+        if hasJumped {
+            positionJumped()
+        }
     }
 
     func toggleFavoriteTrack() {
@@ -572,6 +656,10 @@ class MusicManager: ObservableObject {
         return min(max(0, estimated), songDuration)
     }
 
+    private func expectedPosition(at date: Date) -> TimeInterval {
+        isPlaying ? elapsedTime + date.timeIntervalSince(timestampDate) * playbackRate : elapsedTime
+    }
+
     func calculateAverageColor() {
         albumArt.averageColor { [weak self] color in
             DispatchQueue.main.async {
@@ -642,6 +730,7 @@ class MusicManager: ObservableObject {
     }
 
     func seek(to position: TimeInterval) {
+        positionJumped()
         Task {
             await activeController?.seek(to: position)
         }
@@ -659,6 +748,7 @@ class MusicManager: ObservableObject {
         }
     }
     func openMusicApp() {
+        guard quranPlayer == nil else { return }
         guard let bundleID = bundleIdentifier else {
             print("Error: appBundleIdentifier is nil")
             return
