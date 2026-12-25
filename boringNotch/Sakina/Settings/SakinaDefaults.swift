@@ -7,6 +7,7 @@ extension PrayerAlertMode: @retroactive Defaults.Serializable {}
 extension AdhanVoice: Defaults.Serializable {}
 extension TasbeehTarget: @retroactive Defaults.Serializable {}
 extension ReminderSchedule: @retroactive Defaults.Serializable {}
+extension FocusLengths: @retroactive Defaults.Serializable {}
 
 extension Defaults.Keys {
     static let prayerPreferences = Key<PrayerPreferences>("prayerSettings", default: PrayerPreferences())
@@ -29,6 +30,11 @@ extension Defaults.Keys {
     static let dhikrReminder = Key<ReminderSchedule>("dhikrReminder", default: ReminderSchedule())
     static let taskAlert = Key<Bool>("taskAlert", default: true)
     static let taskAlertSound = Key<Bool>("taskAlertSound", default: false)
+    static let focusLengths = Key<FocusLengths>("focusLengths", default: FocusLengths())
+    static let focusSound = Key<Bool>("focusSound", default: true)
+    static let focusGoalMinutes = Key<Int>("focusGoalMinutes", default: 120)
+    static let focusMode = Key<FocusMode>("focusMode", default: .pomodoro)
+    static let focusTimerMinutes = Key<Int>("focusTimerMinutes", default: 25)
 
     static func prayerAlertMode(for prayer: SakinaPrayer) -> Key<PrayerAlertMode> {
         Key("prayerAlertMode-\(prayer.rawValue)", default: .adhan)
