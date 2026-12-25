@@ -7,16 +7,21 @@ struct ReciterNames: Sendable {
     private static let articles: Set<String> = ["al", "el", "ash", "as"]
 
     private let owners: [String: Reciter.ID]
+    private let nameWords: [Reciter.ID: Set<String>]
     private let longestAlias: Int
 
     init(_ reciters: [Reciter]) {
         var owners: [String: Reciter.ID] = [:]
+        var nameWords: [Reciter.ID: Set<String>] = [:]
         for reciter in reciters {
             for alias in reciter.aliases {
-                owners[Self.withoutTitles(TrackWords.parts(of: alias).joined()).joined()] = reciter.id
+                let words = Self.withoutTitles(TrackWords.parts(of: alias).joined())
+                owners[words.joined()] = reciter.id
+                nameWords[reciter.id, default: []].formUnion(words.filter { !Self.articles.contains($0) })
             }
         }
         self.owners = owners
+        self.nameWords = nameWords
         longestAlias = owners.keys.map(\.count).max() ?? 0
     }
 
@@ -24,17 +29,43 @@ struct ReciterNames: Sendable {
         owners[Self.withoutTitles(words).joined()]
     }
 
-    func mentioned(in words: [String]) -> Set<Reciter.ID> {
+    func words(of reciter: Reciter.ID) -> Set<String> {
+        nameWords[reciter, default: []]
+    }
+
+    func mentioned(in words: [String], withSurnames: Bool = true) -> Set<Reciter.ID> {
         let words = Self.withoutTitles(words)
-        var found: Set<Reciter.ID> = []
-        for start in words.indices {
-            var name = ""
-            for word in words[start...] {
-                name += word
-                guard name.count <= longestAlias else { break }
-                if let owner = owners[name] { found.insert(owner) }
-                if name.hasPrefix("و"), let owner = owners[String(name.dropFirst())] { found.insert(owner) }
+        return words.indices.reduce(into: []) { found, start in
+            for (range, owner) in names(in: words, from: start)
+                where withSurnames || words[range].count(where: { !Self.articles.contains($0) }) > 1 {
+                found.insert(owner)
             }
+        }
+    }
+
+    func withoutNames(_ words: [String]) -> [String] {
+        let words = Self.withoutTitles(words)
+        var kept: [String] = []
+        var index = 0
+        while index < words.count {
+            if let name = names(in: words, from: index).last {
+                index = name.range.upperBound
+            } else {
+                kept.append(words[index])
+                index += 1
+            }
+        }
+        return kept
+    }
+
+    private func names(in words: [String], from start: Int) -> [(range: Range<Int>, owner: Reciter.ID)] {
+        var found: [(Range<Int>, Reciter.ID)] = []
+        var name = ""
+        for index in start..<words.count {
+            name += words[index]
+            guard name.count <= longestAlias + 1 else { break }
+            let owner = owners[name] ?? (name.hasPrefix("و") ? owners[String(name.dropFirst())] : nil)
+            if let owner { found.append((start..<index + 1, owner)) }
         }
         return found
     }

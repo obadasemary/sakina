@@ -45,6 +45,8 @@ struct RecitationMatcherTests {
         ("سورة الإسراء", 17), ("سوره الاسرا", 17), ("سورة ق", 50), ("سورة ص", 38), ("سورة يسٓ", 36),
         ("Surah Al-Fat'h", 48), ("Surah Al-Mulk (1-30)", 67), ("Al-Mulk", 67), ("الملك", 67),
         ("Surah Al-Kahf (سورة الكهف)", 18), ("Al Kahf | Mahmoud Khalil Al-Hussary", 18), ("108", 108),
+        ("Surah Iqra", 96), ("سورة اقرأ", 96), ("Surah Al-Malaika", 35), ("Surah Ash-Sharah", 94), ("Surah Al-Kaf", 18),
+        ("Surah - Al-Mulk", 67), ("Al-Mulk Surah", 67), ("067 - Surah", 67),
     ] as [(String, Int)])
     func readsTheSurahFromTheTitle(title: String, surah: Int) throws {
         let length = try length(Self.husary, surah)
@@ -59,6 +61,13 @@ struct RecitationMatcherTests {
         ("سورة الملك - صلاة التراويح", 67), ("Surah Al-Mulk (Warsh)", 67), ("سورة الملك برواية ورش", 67),
         ("Surah Al-Mulk with English translation", 67), ("Ayatul Kursi", 2), ("Allah", 87),
         ("Surah Al-Mulk - Saud Al-Shuraim", 67), ("Al-Falaq & An-Nas 2", 114),
+        ("Surah Kaf", 50), ("Surah Kaf", 18), ("Surah Al-Kaf", 50), ("Surah Al-Melaika", 67), ("Surah Sharah", 42),
+        ("113 - Surah An-Nasr", 110), ("Surah 113 An-Nasr", 110), ("Sourate 113 : An-Nasr", 110),
+        ("Al-Falaq Surah An-Nasr", 110), ("099 Names of Allah", 99), ("100 Duas", 100), ("001 Adhkar", 1),
+        ("001 - Morning adhkar", 1), ("Tafsir Surah Al-Mulk", 67), ("تفسير سورة الملك", 67), ("Surah Al-Mulk + Dua", 67),
+        ("سورة الملك مع دعاء", 67), ("Surah Al-Mulk and Adhan", 67), ("سورة الملك والأذان - أذان الفجر", 67),
+        ("Surah Al-Mulk (Mujawwad)", 67), ("سورة الملك مجود", 67), ("Surah Al-Mulk - Al-Muallim", 67),
+        ("سورة الملك - المصحف المعلم", 67), ("Surah Al-Mulk with kids", 67), ("سورة الملك مع الأطفال", 67),
     ] as [(String, Int)])
     func doubtIsUnknown(title: String, surahOfThatLength: Int) throws {
         let length = try length(Self.husary, surahOfThatLength)
@@ -70,6 +79,8 @@ struct RecitationMatcherTests {
         ("Luqman", "A Singer"), ("يوسف", "مطرب"), ("نور", "مطربة"), ("Muhammad", "A Singer"),
         ("505", "A Band"), ("007", "A Band"), ("100 Years", "A Singer"), ("Yusuf Islam Tribute", "A Singer"),
         ("Insurance", "A Band"), ("Pressure", "A Band"), ("", ""),
+        ("بليلة", "مطرب"), ("بليلة قمر", "مطرب"), ("الكرسي", "مطرب"), ("سور", "مطرب"), ("A Song", "Suren"),
+        ("Surat Cinta", "A Singer"), ("Surat Cinta Untuk Starla", "A Singer"), ("Sura", "A Singer"),
     ])
     func songsStaySongs(title: String, artist: String) {
         #expect(kind(title, artist, 240) == .song)
@@ -79,9 +90,43 @@ struct RecitationMatcherTests {
         ("Maryam", "Unknown", "The Holy Qur'an"), ("مريم", "قارئ", "القرآن الكريم"), ("Track 3", "Unknown", "Surah Maryam"),
         ("112 - Al-Ikhlas", "Someone Else", ""), ("Al-Mulk", "Holy Quran", ""), ("Le Saint Coran", "Unknown", ""),
         ("Track 3", "Mishary Rashid Alafasy", ""), ("Surah", "", ""),
+        ("Sura", "Mishary Rashid Alafasy", ""), ("Surat Al-Mulk", "Someone Else", ""), ("36. Sura", "Someone Else", ""),
+        ("آية الكرسي", "قارئ", ""), ("Ayat al-Kursi", "Someone Else", ""), ("Track 3", "Unknown", "Sura Maryam"),
+        ("Mishary Rashid Alafasy", "Unknown", ""),
     ])
     func otherSignsOfTheQuranAreEnough(title: String, artist: String, album: String) {
         #expect(kind(title, artist, album: album, 240) == .unknownRecitation)
+    }
+
+    @Test(arguments: [
+        ("Al-Falaq Surah - Nasser Al-Qatami", "nasser-qatami/r1"),
+        ("Al Falaq Surah Nasser Al Qatami", "nasser-qatami/r1"),
+        ("113 Al-Falaq Surah | Nasser Al Qatami", "nasser-qatami/r1"),
+        ("Al-Falaq Surah Nasser", "nasser-qatami/r1"),
+        ("Al-Falaq - Nasser", "nasser-qatami/r1"),
+        ("Al-Falaq Surah Saad Al Ghamdi", "saad-ghamdi/r1"),
+        ("Al-Falaq Surah - Saad", "saad-ghamdi/r1"),
+        ("Al-Falaq Surah Saud Al-Shuraim", "saud-shuraim/r1"),
+        ("Al-Falaq Surah Mahmoud Khalil Al-Hussary", "mahmoud-husary/r1"),
+        ("الفلق سورة محمد أيوب", "muhammad-ayyub/r1"),
+        ("الفلق سورة - محمد", "muhammad-ayyub/r1"),
+    ])
+    func theRecitersNameIsNotASurah(title: String, reciter id: Reciter.ID) throws {
+        let reciter = try #require(Recitations.reciters.first { $0.id == id })
+        let falaq = reciter.length(ofSurah: 113)
+        #expect(kind(title, reciter.name.en, falaq) == .recitation(reciter: id, surah: 113))
+        for surah in [38, 47, 110] where abs(reciter.length(ofSurah: surah) - falaq) > 1 {
+            #expect(kind(title, reciter.name.en, reciter.length(ofSurah: surah)) == .unknownRecitation)
+        }
+    }
+
+    @Test func aSurahNamedLikeTheReciterIsStillFound() throws {
+        let ayyub = "muhammad-ayyub/r1"
+        let ghamdi = "saad-ghamdi/r1"
+        #expect(try kind("سورة محمد", "محمد أيوب", length(ayyub, 47)) == .recitation(reciter: ayyub, surah: 47))
+        #expect(try kind("سورة محمد - محمد أيوب", "محمد أيوب", length(ayyub, 47))
+            == .recitation(reciter: ayyub, surah: 47))
+        #expect(try kind("Surah Saad", "Saad Al-Ghamdi", length(ghamdi, 38)) == .recitation(reciter: ghamdi, surah: 38))
     }
 
     @Test(arguments: [

@@ -6,12 +6,16 @@ struct SurahNames: Sendable {
         "al", "el", "il", "ul", "an", "en", "un", "ar", "er", "ur", "as", "es", "us", "ash", "ach", "ech", "ush",
         "at", "et", "ut", "ath", "az", "ez", "uz", "ad", "ed", "ud", "adh", "e", "i", "ال",
     ]
+    private static let kahfOrQaf: Set<String> = ["kaf", "kaaf"]
+    private static let kahfWithArticle: Set<String> = ["alkaf", "elkaf", "alkaaf"]
+    private static let unclear = "?"
     private static let otherNames: [Int: [String]] = [
         3: ["Imran"],
         9: ["Baraah", "براءة"],
         17: ["Bani Israil", "بني إسرائيل"],
         20: ["Toha"],
         21: ["Enbiya"],
+        35: ["Malaika", "الملائكة"],
         36: ["Yasin", "ياسين"],
         38: ["صاد"],
         40: ["Mumin", "المؤمن"],
@@ -22,7 +26,8 @@ struct SurahNames: Sendable {
         68: ["Nun", "ن", "نون"],
         76: ["Dahr", "الدهر"],
         78: ["Nebe", "Amma", "عم"],
-        94: ["Inshirah", "الانشراح", "Alam Nashrah"],
+        94: ["Inshirah", "الانشراح", "Alam Nashrah", "Sharah"],
+        96: ["Iqra", "اقرأ"],
         99: ["Zilzal", "الزلزال"],
         103: ["Ashr"],
         108: ["Kausar"],
@@ -41,12 +46,18 @@ struct SurahNames: Sendable {
 
     init() {
         for (index, name) in QuranPages.surahNames.enumerated() {
-            let surah = index + 1
-            for name in [name.ar, name.en] + Self.otherNames[surah, default: []] {
-                let words = Self.withoutArticles(TrackWords.parts(of: name).joined())
-                spellings[Self.spelling(of: words), default: []].insert(surah)
-                consonants[Self.consonants(of: words), default: []].insert(surah)
-            }
+            add([name.ar, name.en], of: index + 1)
+        }
+        let official = consonants
+        for (surah, names) in Self.otherNames { add(names, of: surah) }
+        consonants = consonants.filter { official[$0.key].map($0.value.isSubset) ?? true }
+    }
+
+    private mutating func add(_ names: [String], of surah: Int) {
+        for name in names {
+            let words = Self.withoutArticles(TrackWords.parts(of: name).joined())
+            spellings[Self.spelling(of: words), default: []].insert(surah)
+            consonants[Self.consonants(of: words), default: []].insert(surah)
         }
     }
 
@@ -69,15 +80,6 @@ struct SurahNames: Sendable {
         longest(Self.withoutArticles(words).suffix(Self.longestName)) { $0.suffix($1) }
     }
 
-    func surahs(anywhereIn words: [String]) -> Set<Int> {
-        let words = Self.withoutArticles(words)
-        return words.indices.reduce(into: []) { found, start in
-            for end in start..<min(start + Self.longestName, words.count) {
-                found.formUnion(surahs(spelled: Array(words[start...end])))
-            }
-        }
-    }
-
     private func longest(
         _ words: ArraySlice<String>, _ cut: (ArraySlice<String>, Int) -> ArraySlice<String>
     ) -> Set<Int> {
@@ -92,7 +94,19 @@ struct SurahNames: Sendable {
     }
 
     private static func withoutArticles(_ words: some Sequence<String>) -> [String] {
-        words.filter { !articles.contains($0) }
+        var kept: [String] = []
+        var previous = ""
+        for word in words {
+            defer { previous = word }
+            if kahfOrQaf.contains(word) {
+                kept.append(["al", "el"].contains(previous) ? "kahf" : unclear)
+            } else if kahfWithArticle.contains(word) {
+                kept.append("kahf")
+            } else if !articles.contains(word) {
+                kept.append(word)
+            }
+        }
+        return kept
     }
 
     private static func readings(of words: [String]) -> [[String]] {
