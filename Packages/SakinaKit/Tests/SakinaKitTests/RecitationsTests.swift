@@ -39,6 +39,54 @@ struct RecitationsTests {
         #expect(Recitations.timing(reciter: "ahmad-ajmi/r1", surah: 67) == nil)
     }
 
+    @Test(arguments: [
+        ("abdullah-juhani/r1", Array(1...114)), ("yasser-dosari/r1", [4]), ("maher-muaiqly/r1", [100]),
+        ("ahmad-ajmi/r1", [42]),
+    ])
+    func filesWithAVariableBitrateHaveNoVerses(id: Reciter.ID, surahs: [Int]) throws {
+        let reciter = try reciter(id)
+        for surah in surahs {
+            #expect(!reciter.hasVerses(inSurah: surah), "surah \(surah)")
+            #expect(Recitations.timing(reciter: id, surah: surah) == nil, "surah \(surah)")
+        }
+    }
+
+    @Test(arguments: [
+        ("idrees-abkar/r1", [33]), ("maher-muaiqly/r1", [76]), ("ahmad-ajmi/r1", [3, 6, 7, 16, 24]),
+        ("muhammad-tablawi/r1", [39]),
+    ])
+    func filesOfAnotherLengthHaveNoVerses(id: Reciter.ID, surahs: [Int]) throws {
+        let reciter = try reciter(id)
+        #expect(surahs.allSatisfy { !reciter.hasVerses(inSurah: $0) })
+    }
+
+    @Test func countsTheSurahsWithoutVerses() {
+        let counts = Dictionary(uniqueKeysWithValues: Recitations.reciters.map { reciter in
+            (reciter.id, (1...114).filter { !reciter.hasVerses(inSurah: $0) }.count)
+        }).filter { $0.value > 0 }
+        #expect(counts == [
+            "maher-muaiqly/r1": 10,
+            "saud-shuraim/r1": 2,
+            "yasser-dosari/r1": 2,
+            "nasser-qatami/r1": 15,
+            "ahmad-ajmi/r1": 28,
+            "abubakr-shatri/r1": 1,
+            "hani-rifai/r1": 2,
+            "muhammad-jibreel/r1": 2,
+            "muhammad-tablawi/r1": 3,
+            "idrees-abkar/r1": 21,
+            "khalid-jalil/r1": 12,
+            "bandar-baleela/r1": 3,
+            "abdullah-juhani/r1": 114,
+            "ali-jaber/r1": 1,
+        ])
+        #expect(counts.values.reduce(0, +) == 216)
+    }
+
+    @Test func juhaniKeepsHisStation() {
+        #expect(QuranStations.all.contains { $0.id == "reciter-abdullah-juhani" })
+    }
+
     @Test func rifaisKahfRepeatsVerse94() throws {
         let kahf = try #require(Recitations.timing(reciter: "hani-rifai/r1", surah: 18))
         #expect(kahf.map(\.verse).filter { $0 == 94 }.count == 2)

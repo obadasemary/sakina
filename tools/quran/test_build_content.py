@@ -80,6 +80,7 @@ class BuildTests(unittest.TestCase):
                 },
                 "ayah_timings": {"ayahs": [[n, (n - 1) * 1000, n * 1000] for n in range(1, count + 1)]},
             }
+        self.audio = {"some-reciter/r1": {"variable": [], "lengths": [count * 1000 for count in self.counts]}}
         self.stations = json.loads((REPO / "tools/quran/stations.json").read_text(encoding="utf-8"))
 
     def config(self):
@@ -101,7 +102,7 @@ class BuildTests(unittest.TestCase):
         return {"answers": hashes, "reciters": [reciter]}
 
     def build(self, config=None):
-        return bc.build(self.inputs, config or self.config(), self.stations, REPO)
+        return bc.build(self.inputs, config or self.config(), self.stations, self.audio, REPO)
 
     def fails(self, message, config=None):
         with self.assertRaisesRegex(bc.ContentError, message):
@@ -182,6 +183,39 @@ class BuildTests(unittest.TestCase):
         entries = self.timing["surahs"]["67"]["ayah_timings"]["ayahs"]
         entries[4][0], entries[5][0] = 6, 5
         self.assertIn("بعد الآية 4 تأتي الآية 6", self.build()[bc.REVIEW_PATH])
+
+    def test_a_variable_bitrate_and_another_length_lose_the_verses_with_their_own_reason(self):
+        self.timing["surahs"]["67"]["ayah_timings"]["ayahs"][4][0] = 2
+        audio = self.audio["some-reciter/r1"]
+        audio["variable"] = [4, 67]
+        audio["lengths"][3] = None
+        audio["lengths"][32] += 362_000
+        audio["lengths"][35] += 1000
+        audio["lengths"][36] -= 1001
+        files = self.build()
+        reciter = json.loads(files[f"{bc.RESOURCES}/recitations.json"])[0]
+        timing = json.loads(files[f"{bc.RESOURCES}/timing-some-reciter-r1.json"])
+        page = files[bc.REVIEW_PATH]
+        self.assertEqual(reciter["withoutVerses"], [4, 33, 37, 67])
+        self.assertEqual(reciter["lengths"], [count * 1000 for count in self.counts])
+        self.assertEqual([surah for surah, entries in enumerate(timing, 1) if entries is None], [4, 33, 37, 67])
+        self.assertIn("4. النساء: معدل بت متغيّر", page)
+        self.assertIn('33. الأحزاب: المشغّل يحسب طوله <span class="ltr">7:15</span>', page)
+        self.assertIn("بعد الآية 4 تأتي الآية 2", page)
+        for line in ("سابقة: 1", "متغيّر: 1", "مختلف: 2"):
+            self.assertIn(f"{line}</li>", page)
+
+    def test_a_reciter_with_only_variable_files_gets_one_line_and_keeps_the_station(self):
+        self.audio["some-reciter/r1"]["variable"] = list(range(1, 115))
+        files = self.build()
+        self.assertIn("كل السور تعمل بلا آيات: معدل بت متغيّر", files[bc.REVIEW_PATH])
+        self.assertIn("reciter-some-reciter", files[f"{bc.RESOURCES}/stations.json"])
+
+    def test_a_reciter_without_facts_about_the_files_stops_the_build(self):
+        self.audio["some-reciter/r1"]["lengths"].pop()
+        self.fails("audio files")
+        self.audio = {}
+        self.fails("audio files")
 
     def test_stations_are_national_first_and_a_reciter_without_a_radio_has_none(self):
         config = self.config()

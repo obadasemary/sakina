@@ -149,6 +149,8 @@ upstream's existing key, moved here from Media), default reciter, credits.
   surah. The tool checks this, and the
   app compares the length of the audio it opened with the file, within 1 second.
   If either fails, the surah plays without verses.
+- **Variable-bitrate files** play without verses: after a seek the player's clock can
+  be seconds off. So do files whose length is not the release's. The tool finds both.
 - The page says that times are automatic and can be wrong, as the source asks.
 - **Reciters:** about 25 well-known ones, listed on the review page.
 

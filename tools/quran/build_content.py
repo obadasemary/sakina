@@ -4,15 +4,23 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import html
 import json
+import re
 import sys
+import threading
+import time
 import unicodedata
 import urllib.request
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import quote
+
+import audio_files
 
 RELEASE = "2026.12.97"
 TIMING_URL = f"https://cdn.mp3quran.net/timings/{RELEASE}/recitations/{{}}.json"
@@ -26,6 +34,7 @@ USER_AGENT = "content-builder/1.0"
 REPO = Path(__file__).resolve().parents[2]
 RECITERS_PATH = "tools/quran/reciters.json"
 STATIONS_PATH = "tools/quran/stations.json"
+AUDIO_PATH = "tools/quran/audio.json"
 RESOURCES = "Packages/SakinaKit/Sources/SakinaKit/Resources"
 TEXT_PATH = f"{RESOURCES}/quran-simple.txt"
 TEXT_SHA256 = "f3268cfe7a400add8a8024fe23368d66f58cc8baa51773fe94e323625c66344b"
@@ -34,6 +43,9 @@ REVIEW_PATH = "docs/content-review/2026-12-quran.html"
 
 SURAH_COUNT = 114
 LONGEST_OVERRUN = 1000
+LARGEST_DIFFERENCE = 1000
+SECONDS_BETWEEN_REQUESTS = 0.2
+REQUESTS_AT_ONCE = 5
 FOLDED_LETTERS = str.maketrans({"ء": None, "ٱ": "ا", "ى": "ي", "ة": "ه", "ı": "i"})
 HAFS = "hafs_an_asim"
 NATIONAL_DETAIL = {"ar": "إذاعة القرآن الكريم", "en": "Quran radio"}
@@ -105,6 +117,15 @@ def timing_problem(entries: list[list[int]], verse_count: int, length: int) -> t
     return None
 
 
+def audio_problem(audio: dict, surah: int, length: int) -> tuple | None:
+    if surah in audio["variable"]:
+        return ("variable",)
+    actual = audio["lengths"][surah - 1]
+    if abs(actual - length) > LARGEST_DIFFERENCE:
+        return ("length", actual, length)
+    return None
+
+
 def goes_back(entries: list[list[int]]) -> bool:
     verses = [number for number, _, _ in entries if number > 0]
     return any(following < number for number, following in zip(verses, verses[1:]))
@@ -131,8 +152,12 @@ def station_address(code: str, radio: dict) -> str:
     return https(radio["stream_url"])
 
 
-def read_reciter(entry: dict, inputs: Path, recitations: dict[str, dict], radios: dict, counts: list[int]) -> Reciter:
+def read_reciter(
+    entry: dict, inputs: Path, recitations: dict[str, dict], radios: dict, counts: list[int], audio: dict[str, dict]
+) -> Reciter:
     code = entry["id"]
+    if code not in audio or len(audio[code]["lengths"]) != SURAH_COUNT:
+        raise ContentError(f"{code} has no facts about its audio files in {AUDIO_PATH}")
     recitation = recitations["en"][code]
     if [riwayah["code"] for riwayah in recitation["riwayahs"]] != [HAFS]:
         raise ContentError(f"{code} is not a Hafs recitation")
@@ -159,6 +184,8 @@ def read_reciter(entry: dict, inputs: Path, recitations: dict[str, dict], radios
                     f"{code} fails surah {surah} for another reason than a jump back, "
                     f"which the review page does not say: {problem}"
                 )
+        problem = problem or audio_problem(audio[code], surah, length)
+        if problem:
             problems[surah] = problem
         lengths.append(length)
         timings.append(None if problem else entries)
@@ -285,7 +312,15 @@ PROBLEMS = {
     "empty": "وقت الآية {} بلا طول",
     "overlap": "الآية {1} تبدأ قبل نهاية الآية {0}",
     "long": "آخر آية تنتهي بعد نهاية التسجيل",
+    "variable": "معدل بت متغيّر",
+    "length": "المشغّل يحسب طوله {}، والأوقات لتسجيل طوله {}",
 }
+
+
+def reason(kind: str, *values: int) -> str:
+    if kind == "length":
+        values = tuple(ltr(f"{value // 60000}:{value // 1000 % 60:02d}") for value in values)
+    return PROBLEMS[kind].format(*values)
 
 
 def ltr(text: str) -> str:
@@ -323,10 +358,12 @@ def reciter_card(reciter: Reciter, names: list[dict[str, str]]) -> str:
     shown = SURAH_COUNT - len(reciter.problems)
     tag = "" if shown == SURAH_COUNT else " ask"
     surahs = "".join(
-        f"<li>{surah}. {html.escape(names[surah - 1]['ar'])}: {PROBLEMS[kind].format(*values)}</li>"
-        for surah, (kind, *values) in reciter.problems.items()
+        f"<li>{surah}. {html.escape(names[surah - 1]['ar'])}: {reason(*problem)}</li>"
+        for surah, problem in reciter.problems.items()
     )
     without = f'<p>سور تعمل بلا آيات:</p><ul class="surahs">{surahs}</ul>' if surahs else ""
+    if not shown and len(set(reciter.problems.values())) == 1:
+        without = f"<p>كل السور تعمل بلا آيات: {reason(*reciter.problems[1])}</p>"
     return (
         f'<article class="card" id="{reciter.id.split("/")[0]}"><div class="head">{title(reciter.name)}'
         f'<span class="tag{tag}">الآيات في {shown} من {SURAH_COUNT}</span></div>'
@@ -379,7 +416,8 @@ def review_html(text: str, names: list[dict[str, str]], national: list[dict], re
         f'<li>{html.escape(name["ar"])} <span class="soft">{len(verses)}</span></li>'
         for name, verses in zip(names, surahs, strict=True)
     )
-    without = sum(len(reciter.problems) for reciter in reciters)
+    kinds = Counter(problem[0] for reciter in reciters for problem in reciter.problems.values())
+    without = kinds.total()
     parts = [
         f"""<!DOCTYPE html>
 <html lang="ar" dir="rtl">
@@ -421,8 +459,15 @@ def review_html(text: str, names: list[dict[str, str]], national: list[dict], re
 <li>تبدأ بالآية 1 وتنتهي بآخر آية، وكل آية هي التالية لما قبلها أو تكرار لها مباشرة.</li>
 <li>كل وقت ينتهي بعد بدايته، ولا تبدأ آية قبل نهاية ما قبلها.</li>
 <li>لا تنتهي آخر آية بعد نهاية التسجيل بأكثر من ثانية.</li>
+<li>لا يختلف طول الملف كما يحسبه المشغّل عن الطول المسجّل مع الأوقات بأكثر من ثانية.</li>
+<li>معدل البت في الملف ثابت. إذا كان متغيّرًا، فقد يخطئ المشغّل في الموضع بعد التقديم أو الترجيع، فتظهر آية غير التي تُتلى.</li>
 </ul>
-<p>من {len(reciters) * SURAH_COUNT} تسجيلًا، {without} بلا آيات. في أوقات كل واحد منها رجوع إلى آية سابقة.</p>
+<p>من {len(reciters) * SURAH_COUNT} تسجيلًا، {without} بلا آيات:</p>
+<ul>
+<li>في أوقاتها رجوع إلى آية سابقة: {without - kinds["variable"] - kinds["length"]}</li>
+<li>معدل البت في ملفها متغيّر: {kinds["variable"]}</li>
+<li>طول ملفها عند المشغّل مختلف: {kinds["length"]}</li>
+</ul>
 
 <h2 id="reciters">القرّاء</h2>
 <p class="soft">عددهم {len(reciters)}، وكلهم برواية حفص عن عاصم. الأسماء بالكتابة المعتادة، وقد تختلف عن كتابة {ltr("mp3quran.net")}.</p>""",
@@ -449,14 +494,14 @@ def review_html(text: str, names: list[dict[str, str]], national: list[dict], re
     return "\n".join(parts)
 
 
-def build(inputs: Path, config: dict, national: list[dict], repo: Path) -> dict[str, str]:
+def build(inputs: Path, config: dict, national: list[dict], audio: dict[str, dict], repo: Path) -> dict[str, str]:
     text = read_pinned(repo / TEXT_PATH, TEXT_SHA256)
     names = json.loads((repo / PAGES_PATH).read_text(encoding="utf-8"))["surahs"]
     answers = {name: read_pinned(inputs / name, config["answers"][name]) for name in ANSWERS}
     recitations = {language: by_key(answers[f"recitations-{language}.json"], "code") for language in ("ar", "en")}
     radios = by_key(answers["radios.json"], "id")
     counts = verse_counts(text)
-    reciters = [read_reciter(entry, inputs, recitations, radios, counts) for entry in config["reciters"]]
+    reciters = [read_reciter(entry, inputs, recitations, radios, counts, audio) for entry in config["reciters"]]
     check_aliases(reciters)
     files = {
         f"{RESOURCES}/recitations.json": recitations_json(reciters),
@@ -466,6 +511,68 @@ def build(inputs: Path, config: dict, national: list[dict], repo: Path) -> dict[
     for reciter in reciters:
         files[f"{RESOURCES}/timing-{reciter.id.replace('/', '-')}.json"] = to_json(reciter.timings)
     return files
+
+
+request_turn = threading.Lock()
+
+
+def wait_for_turn() -> None:
+    with request_turn:
+        time.sleep(SECONDS_BETWEEN_REQUESTS)
+
+
+class PacedRedirects(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *arguments):
+        wait_for_turn()
+        return super().redirect_request(*arguments)
+
+
+def read_range(opener: urllib.request.OpenerDirector, address: str, start: int) -> tuple[bytes, int, str]:
+    wait_for_turn()
+    end = start + audio_files.READ - 1
+    request = urllib.request.Request(address, headers={"User-Agent": USER_AGENT, "Range": f"bytes={start}-{end}"})
+    with opener.open(request, timeout=60) as response:
+        place = re.fullmatch(r"bytes (\d+)-(\d+)/(\d+)", response.headers.get("Content-Range", ""))
+        if response.status != 206 or not place or int(place[1]) != start:
+            raise ContentError(f"{address} did not answer with the part from {start}")
+        data = response.read(audio_files.READ)
+        if len(data) != int(place[2]) - start + 1:
+            raise ContentError(f"{address} answered with fewer bytes than it said")
+        return data, int(place[3]), response.url
+
+
+def download_audio_starts(path: Path, base: str) -> None:
+    opener = urllib.request.build_opener(PacedRedirects)
+    first = f"{base}001.mp3"
+    address = read_range(opener, first, 0)[2]
+    if not address.startswith("https://") or not address.endswith("/001.mp3"):
+        raise ContentError(f"{first} leads to {address}")
+
+    def read_start(surah: int) -> list:
+        file = f"{address.removesuffix('001.mp3')}{surah:03d}.mp3"
+        start, size, data = audio_files.find_audio(lambda place: read_range(opener, file, place)[:2])
+        return [start, size, base64.b64encode(data).decode("ascii")]
+
+    with ThreadPoolExecutor(REQUESTS_AT_ONCE) as pool:
+        running = [pool.submit(read_start, surah) for surah in range(1, SURAH_COUNT + 1)]
+        try:
+            starts = [item.result() for item in running]
+        except BaseException:
+            pool.shutdown(cancel_futures=True)
+            raise
+    path.write_text(json.dumps(starts), encoding="ascii")
+
+
+def audio_facts(starts: list[list]) -> dict:
+    files = [audio_files.describe(start, size, base64.b64decode(data)) for start, size, data in starts]
+    return {
+        "variable": [surah for surah, file in enumerate(files, 1) if not file.constant],
+        "lengths": [file.length for file in files],
+    }
+
+
+def audio_json(facts: dict[str, dict]) -> str:
+    return "{\n" + ",\n".join(f"{json.dumps(code)}:{to_json(fact).strip()}" for code, fact in facts.items()) + "\n}\n"
 
 
 def download(inputs: Path, codes: list[str]) -> None:
@@ -483,12 +590,26 @@ def download(inputs: Path, codes: list[str]) -> None:
     for code in codes:
         number = recitations[code]["id"]
         save(f"timing-{number}.json", TIMING_URL.format(number))
+    pin_audio(inputs, {code: recitations[code] for code in codes})
+
+
+def pin_audio(inputs: Path, recitations: dict[str, dict]) -> None:
+    facts = {}
+    for code, recitation in recitations.items():
+        path = inputs / f"audio-{recitation['id']}.json"
+        if not path.exists():
+            download_audio_starts(path, https(recitation["audio"]["base"]))
+            print(f"read the start of 114 files  {code}", flush=True)
+        facts[code] = audio_facts(json.loads(path.read_text(encoding="ascii")))
+    data = audio_json(facts).encode()
+    (REPO / AUDIO_PATH).write_bytes(data)
+    print(f"{hashlib.sha256(data).hexdigest()}  audio.json")
 
 
 def main(arguments: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--inputs", type=Path, required=True, help="folder of the mp3quran.net files")
-    parser.add_argument("--download", action="store_true", help="fill the folder and print the hashes, build nothing")
+    parser.add_argument("--download", action="store_true", help="fill the folder, write audio.json and print the hashes, build nothing")
     parser.add_argument("--out", type=Path, default=REPO, help="folder to write the files under")
     options = parser.parse_args(arguments)
     config = json.loads((REPO / RECITERS_PATH).read_text(encoding="utf-8"))
@@ -496,7 +617,8 @@ def main(arguments: list[str] | None = None) -> None:
         download(options.inputs, [reciter["id"] for reciter in config["reciters"]])
         return
     national = json.loads((REPO / STATIONS_PATH).read_text(encoding="utf-8"))
-    for path, text in build(options.inputs, config, national, REPO).items():
+    audio = json.loads(read_pinned(REPO / AUDIO_PATH, config["audio"]))
+    for path, text in build(options.inputs, config, national, audio, REPO).items():
         target = options.out / path
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(text, encoding="utf-8", newline="\n")
