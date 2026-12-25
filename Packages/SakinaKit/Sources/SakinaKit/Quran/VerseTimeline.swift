@@ -10,8 +10,8 @@ public struct VerseTimeline: Equatable, Sendable {
 
     public init?(reciter: Reciter.ID, surah: Int, audioLength: TimeInterval) {
         guard let entries = Recitations.timing(reciter: reciter, surah: surah),
-              let length = Recitations.reciters.first(where: { $0.id == reciter })?.length(ofSurah: surah),
-              abs(audioLength - length) <= 1
+              let reciter = Recitations.reciters.first(where: { $0.id == reciter }),
+              reciter.isLength(audioLength, ofSurah: surah)
         else { return nil }
         self.init(entries: entries)
     }

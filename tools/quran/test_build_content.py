@@ -139,6 +139,14 @@ class BuildTests(unittest.TestCase):
         config["reciters"].append(config["reciters"][0])
         self.fails("alias", config)
 
+    def test_aliases_that_differ_only_in_marks_and_letter_forms_are_the_same(self):
+        for one, other in (
+            ("أحمد", "احمد"), ("مصطفى", "مصطفي"), ("بليلة", "بليله"), ("إسراء", "اسرا"), ("مُحَمَّد", "محمد"),
+            ("محـمد", "محمد"), ("عبد الله", "عبدالله"), ("Mu'aiqly", "Muaiqly"), ("Sālim", "salim"),
+        ):
+            self.assertEqual(bc.folded(one), bc.folded(other))
+        self.assertNotEqual(bc.folded("الشريم"), bc.folded("الشريمي"))
+
     def test_the_name_comes_from_the_list_and_keeps_the_source_spelling_as_an_alias(self):
         files = self.build()
         reciter = json.loads(files[f"{bc.RESOURCES}/recitations.json"])[0]

@@ -17,6 +17,10 @@ public struct Reciter: Identifiable, Equatable, Sendable, Decodable {
         lengths.indices.contains(surah - 1) ? seconds(lengths[surah - 1]) : 0
     }
 
+    func isLength(_ length: TimeInterval, ofSurah surah: Int) -> Bool {
+        lengths.indices.contains(surah - 1) && abs(length - self.length(ofSurah: surah)) <= 1
+    }
+
     public func hasVerses(inSurah surah: Int) -> Bool {
         lengths.indices.contains(surah - 1) && !withoutVerses.contains(surah)
     }

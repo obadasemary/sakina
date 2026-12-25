@@ -8,6 +8,7 @@ import hashlib
 import html
 import json
 import sys
+import unicodedata
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
@@ -33,6 +34,7 @@ REVIEW_PATH = "docs/content-review/2026-12-quran.html"
 
 SURAH_COUNT = 114
 LONGEST_OVERRUN = 1000
+FOLDED_LETTERS = str.maketrans({"ء": None, "ٱ": "ا", "ى": "ي", "ة": "ه", "ı": "i"})
 HAFS = "hafs_an_asim"
 NATIONAL_DETAIL = {"ar": "إذاعة القرآن الكريم", "en": "Quran radio"}
 RECITER_DETAIL = {"ar": "تلاوة متواصلة", "en": "Continuous recitation"}
@@ -183,12 +185,17 @@ def read_reciter(entry: dict, inputs: Path, recitations: dict[str, dict], radios
     )
 
 
+def folded(name: str) -> str:
+    letters = unicodedata.normalize("NFD", name.casefold())
+    kept = "".join(letter for letter in letters if unicodedata.category(letter) in ("Ll", "Lo", "Nd"))
+    return kept.translate(FOLDED_LETTERS)
+
+
 def check_aliases(reciters: list[Reciter]) -> None:
     owners: dict[str, int] = {}
     for index, reciter in enumerate(reciters):
         for alias in reciter.aliases:
-            letters = "".join(character for character in alias.casefold() if character.isalnum())
-            if owners.setdefault(letters, index) != index:
+            if owners.setdefault(folded(alias), index) != index:
                 raise ContentError(f"the alias {alias} belongs to two reciters")
 
 
