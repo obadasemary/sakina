@@ -13,8 +13,9 @@
 
 ## Before starting
 
-- Wait for the coordinator's turn, after phase 3 is merged. Rebase this unpushed branch on `origin/main`.
-- Names here were checked against `6e03912`. Phase 3 also edits `AdhanController`, `WorshipTabView`, `NotchMenu`, `SettingsView`, `SettingsNavigation`, `SakinaDefaults` and `Localizable.xcstrings`. Re-read them, and correct this plan in its own commit before Task 1.
+- Phase 3 is merged and this branch is rebased on `585d8e3`. Names below are checked against that commit. Tasks 2, 3 and 4 are done.
+- `Packages/SakinaKit` tests run with `/usr/bin/xcrun --toolchain XcodeDefault swift test --package-path Packages/SakinaKit`. "Could not build Objective-C module" means a stale module cache: use a fresh `CLANG_MODULE_CACHE_PATH` and `--scratch-path`.
+- No build of this branch runs on the user's Mac before Task 8 has committed `Planner-1.0.0.store`. Harness builds never open `Planner.store` in the user's folder: they inject a store in a temporary folder.
 
 ## Global Constraints
 
@@ -61,7 +62,7 @@
 
 **Files:**
 - Create: `boringNotch/Sakina/Observing.swift`
-- Modify: `Prayer/AdhanController.swift`, `Worship/DhikrReminder.swift`, `Worship/WorshipServices.swift`, `Location/PrayerLocationProvider.swift`, `ScreenLock.swift`, `Notch/NotchSlotController.swift`, and any copy phase 3 added
+- Modify: `Prayer/AdhanController.swift`, `Worship/DhikrReminder.swift`, `Worship/WorshipServices.swift`, `Location/PrayerLocationProvider.swift`, `ScreenLock.swift`, `Notch/NotchSlotController.swift`
 
 **Interfaces:**
 - Produces (phase 5 uses it too):
@@ -80,7 +81,7 @@ extension PrayerLocationProvider {
 ```
 
 - [ ] **Step 1: Write the helper.** Notifications arrive on the main queue and hold the owner weakly. `onChange` follows `PrayerLocationProvider.shared.revision` and observes again before it calls the action, as both copies do today.
-- [ ] **Step 2: Replace every copy,** private `observe`, `updateAfter` and `observeLocation` methods included. Run `grep -rnE "addObserver\(forName|withObservationTracking" boringNotch/Sakina`. Expected: only `Observing.swift`.
+- [ ] **Step 2: Replace every copy,** private `observe`, `updateAfter` and `observeLocation` methods included. Run `grep -rnE "addObserver\(forName|withObservationTracking" boringNotch/Sakina`. Expected: only `Observing.swift`, and `Quran/QuranAudioEngine.swift`, which watches one player item and removes its observers itself.
 - [ ] **Step 3: Build, and compare the list of observed notifications before and after.** Expected: the same names, centers and actions.
 - [ ] **Step 4: Commit** "Share one helper for system and location changes".
 
@@ -314,7 +315,7 @@ extension KeyboardShortcuts.Name { static let newTask: Self }     // "newTask", 
 
 - [ ] **Step 1: Build the activity.** Wings of 130 with the adhan's gap rule: icon and time, then "OK". Row: name, time range, and room for "Start focus", which 4c adds. The header shows the same when the notch is open. `shown()` asks `AlertSoundRule`, keyed by the task's id and start. `ended(.expired)` and `.waitedTooLong` call `finishCurrent`; `.skipped` does nothing.
 - [ ] **Step 2: Register it and start `PlannerServices` in `NotchActivities.start()`,** content first. This also runs on the first launch, where `PrayerServices.start()` does not.
-- [ ] **Step 3: Build Settings → Today** after the last worship section: the alert, its sound (disabled when the alert is off), and the shortcut recorder.
+- [ ] **Step 3: Build Settings → Today** after Quran: the alert, its sound (disabled when the alert is off), and the shortcut recorder.
 - [ ] **Step 4: Check in the harness,** with sound replaced by a counter: an alert closed, opened, closed again (30 seconds run once), under the volume bar (one sound), behind an adhan and after it, two together, marked done while showing, alerts turned off while showing. Render ar and en, with and without a camera, with a long name. Expected: matches section 2A.
 - [ ] **Step 5: Arabic check, package tests, build.** Commit "Announce the start of a task in the notch".
 
