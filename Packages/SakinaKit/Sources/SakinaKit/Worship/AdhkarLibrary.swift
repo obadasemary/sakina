@@ -94,7 +94,7 @@ func bundledJSON(_ name: String) throws -> Data {
     return try Data(contentsOf: url)
 }
 
-private func bundledContent<Content: Decodable>(_ name: String) -> Content {
+func bundledContent<Content: Decodable>(_ name: String) -> Content {
     do {
         return try JSONDecoder().decode(Content.self, from: bundledJSON(name))
     } catch {

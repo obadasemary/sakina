@@ -42,6 +42,9 @@ The Prayer tab has four pages. Icons on its side switch between them, and the ta
 - The adhkar come from Hisn al-Muslim by Sa'id ibn Ali ibn Wahf al-Qahtani, through [HisnElMuslim](https://github.com/asellam/HisnElMuslim) by Abdellah Sellam (MIT).
 - The morning and evening adhkar were compared with a second copy, [Morning-And-Evening-Adhkar-DB](https://github.com/Seen-Arabic/Morning-And-Evening-Adhkar-DB) by Seen Arabic (MIT). That copy does not have 8 of the 14 after-prayer adhkar, so those 8 were not compared.
 - In the adhkar, Ayat al-Kursi and the last three surahs of the Quran are identical to the text of the [Tanzil Project](https://tanzil.net) (CC BY 3.0). The surah names and page numbers are from Tanzil too, with six names respelled for display.
+- The whole Quran text is Tanzil's Simple text, version 1.1, bundled without changes. Every verse shown during a recitation comes from it.
+- The recordings, the times of their verses and the reciters' stations come from [mp3quran.net](https://www.mp3quran.net). Sakina bundles the times and streams the audio. The times are made automatically and can be wrong, so a surah whose times do not follow the text plays without verses.
+- The national Quran radio stations belong to their broadcasters. Sakina links to them, and does not record or relay them.
 - The adhkar are shown in the IBM Plex Sans Arabic font (OFL 1.1).
 - The adhkar are in Arabic in both languages of the app. There is no English translation yet, because the ones we found come from sites that do not state their terms of reuse. We will add one when we have permission.
 
