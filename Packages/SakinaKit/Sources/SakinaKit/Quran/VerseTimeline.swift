@@ -38,6 +38,12 @@ public struct VerseTimeline: Equatable, Sendable {
         return min((time - entry.start) / (entry.end - entry.start), 1)
     }
 
+    public func time(ofProgress progress: Double, at time: TimeInterval) -> TimeInterval {
+        guard let index = index(at: time) else { return time }
+        let entry = entries[index]
+        return entry.start + progress * (entry.end - entry.start)
+    }
+
     public func nextChange(after time: TimeInterval) -> TimeInterval? {
         let next = index(at: time).map { $0 + 1 } ?? 0
         return next < entries.count ? entries[next].start : nil

@@ -13,6 +13,8 @@ final class QuranPlayer: MediaControllerProtocol {
     private static let endMargin: TimeInterval = 5
 
     private(set) var timeline: VerseTimeline?
+    private(set) var lacksVerses = false
+    private var isStalled = false
     private var session = QuranSession()
 
     @ObservationIgnored private let engine: any QuranAudioEngine
@@ -24,7 +26,6 @@ final class QuranPlayer: MediaControllerProtocol {
     @ObservationIgnored private var startPlace: TimeInterval = 0
     @ObservationIgnored private var isOpen = false
     @ObservationIgnored private var hasStarted = false
-    @ObservationIgnored private var isStalled = false
     @ObservationIgnored private var isPausingSource = false
     @ObservationIgnored private var isSettling = false
     @ObservationIgnored private var slotTurn = 0
@@ -47,6 +48,7 @@ final class QuranPlayer: MediaControllerProtocol {
 
     var item: QuranItem? { session.item }
     var phase: QuranSession.Phase { session.phase }
+    var isAdvancing: Bool { phase == .playing && !isStalled }
 
     func choose(_ item: QuranItem) {
         guard Self.address(of: item) != nil else { return }
@@ -174,6 +176,7 @@ final class QuranPlayer: MediaControllerProtocol {
         retryTask?.cancel()
         if item != before.item {
             timeline = nil
+            lacksVerses = false
             place = 0
         } else if item?.isLive == false {
             place = playedPlace
@@ -327,21 +330,23 @@ final class QuranPlayer: MediaControllerProtocol {
         }
         Task { [weak self] in
             let timeline = await Task.detached(priority: .userInitiated) {
-                VerseTimeline(reciter: reciter, surah: number, audioLength: length)
+                _ = QuranText.bundled
+                return VerseTimeline(reciter: reciter, surah: number, audioLength: length)
             }.value
             guard let self, self.item == item else { return }
             self.timeline = timeline
+            self.lacksVerses = timeline == nil
         }
     }
 
-    private var playedPlace: TimeInterval {
+    var playedPlace: TimeInterval {
         guard hasStarted else { return place }
         let now = engine.place
         guard now.isFinite else { return place }
         return item?.isLive == true ? now - startPlace : now
     }
 
-    private var length: TimeInterval {
+    var length: TimeInterval {
         item?.isLive == false ? engine.length ?? recordedLength : 0
     }
 

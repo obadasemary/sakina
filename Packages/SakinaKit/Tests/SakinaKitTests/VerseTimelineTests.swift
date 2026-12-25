@@ -49,6 +49,12 @@ struct VerseTimelineTests {
         #expect(repeated.line(at: 30) == .verse(1))
     }
 
+    @Test func findsTheTimeOfAProgress() {
+        #expect(repeated.time(ofProgress: 0.5, at: 7) == 10)
+        #expect(repeated.time(ofProgress: 0.9, at: 20) == 38)
+        #expect(repeated.time(ofProgress: 0.5, at: 0) == 0)
+    }
+
     @Test func nextChangeIsTheNextStart() throws {
         let mulk = try mulk()
         #expect(mulk.nextChange(after: 0) == 0.297)
