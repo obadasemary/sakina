@@ -50,9 +50,9 @@ The Prayer tab has five pages. Four are for worship, and the fifth is the [Quran
 The Prayer tab has a Quran page with two parts, Radio and Surahs. Nothing starts playing by itself.
 
 - **Radio** plays the national Quran stations of Cairo, Jordan, Algeria, Sharjah and Qatar, and 25 stations with one reciter each. Saudi Arabia and Kuwait open the station's official page instead. Live radio has no verses, because no station sends its place in the recitation.
-- **Surahs** plays any surah by one of 25 reciters and shows the verse being recited. You can pause, or go to the previous or next verse.
+- **Surahs** plays any surah by one of 25 reciters and, for most of them, shows the verse being recited. You can pause, or go to the previous or next verse.
 - Starting a station or a surah pauses your music, and starting music in another app pauses the Quran. The adhan pauses it too, and it comes back after the adhan.
-- When a recitation plays in another app, such as Spotify or Music, its verses can show below the artist on Home. This needs a recording Sakina knows: one of the 25 reciters, with a length within 1 second of the recording Sakina has times for. For any other recording it shows no verses. The same length is a strong sign of the same recording but not proof, so you can turn verses off in Settings.
+- When a recitation plays in another app, such as Spotify or Music, its verses can show below the artist on Home. This needs a recording Sakina knows: one of the 25 reciters except Abdullah Al-Juhani, with a length within 1 second of the recording Sakina has times for. For any other recording it shows no verses. The same length is a strong sign of the same recording but not proof, so you can turn verses off in Settings.
 - **Lyrics** for songs can show in the same place. They are off until you turn them on in Settings, on the "Quran and lyrics" page. Quran text found in lyrics is not shown.
 
 ### What leaves your Mac
