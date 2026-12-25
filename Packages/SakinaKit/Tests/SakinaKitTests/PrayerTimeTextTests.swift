@@ -88,6 +88,15 @@ struct PrayerTimeTextTests {
     }
 
     @Test(arguments: [
+        (1450, "24:10", "٢٤:١٠"), (3723, "1:02:03", "١:٠٢:٠٣"), (3599.2, "1:00:00", "١:٠٠:٠٠"),
+        (3599, "59:59", "٥٩:٥٩"), (65, "1:05", "١:٠٥"), (0.4, "0:01", "٠:٠١"), (-5, "0:00", "٠:٠٠"),
+    ])
+    func shortCountdownInBothLanguages(interval: TimeInterval, english: String, arabic: String) {
+        #expect(text("en", "en_US").shortCountdown(interval) == english)
+        #expect(text("ar", "ar_EG").shortCountdown(interval) == arabic)
+    }
+
+    @Test(arguments: [
         ("en", "en_US", "604", "1200"),
         ("en", "ar_EG", "604", "1200"),
         ("ar", "ar_EG", "٦٠٤", "١٢٠٠"),

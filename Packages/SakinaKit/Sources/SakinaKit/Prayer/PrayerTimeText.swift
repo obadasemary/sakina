@@ -63,6 +63,10 @@ public struct PrayerTimeText: Sendable {
             .formatted(.time(pattern: seconds < 3600 ? .minuteSecond : .hourMinuteSecond).locale(locale))
     }
 
+    public func shortCountdown(_ interval: TimeInterval) -> String {
+        playbackTime(interval.rounded(.up))
+    }
+
     public func number(_ value: Int) -> String {
         value.formatted(.number.grouping(.never).locale(locale))
     }

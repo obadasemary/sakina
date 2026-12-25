@@ -1,0 +1,224 @@
+import Foundation
+
+public struct FocusLengths: Codable, Equatable, Sendable {
+    public var focus: Int
+    public var shortBreak: Int
+    public var longBreak: Int
+
+    public init(focus: Int = 25, shortBreak: Int = 5, longBreak: Int = 15) {
+        self.focus = focus
+        self.shortBreak = shortBreak
+        self.longBreak = longBreak
+    }
+}
+
+public struct FocusSession: Codable, Equatable, Sendable {
+    public enum Mode: Codable, Equatable, Sendable {
+        case pomodoro(FocusLengths)
+        case timer(minutes: Int)
+        case stopwatch
+    }
+
+    public enum Phase: String, Codable, Sendable {
+        case focus, shortBreak, longBreak, waiting
+    }
+
+    public enum Ending: String, Codable, Sendable {
+        case focus, shortBreak, longBreak, timer
+    }
+
+    public struct Stretch: Codable, Equatable, Sendable {
+        public let id: UUID
+        public let startedAt: Date
+        public let taskName: String?
+        public internal(set) var seconds: Int
+    }
+
+    public struct Event: Codable, Equatable, Sendable {
+        public let ending: Ending
+        public let at: Date
+        public let stretch: Stretch?
+
+        public init(ending: Ending, at: Date, stretch: Stretch?) {
+            self.ending = ending
+            self.at = at
+            self.stretch = stretch
+        }
+    }
+
+    private struct Mark: Codable, Equatable {
+        let date: Date
+        let awakeTime: TimeInterval
+    }
+
+    private static let rounds = 4
+
+    public let mode: Mode
+    public let taskName: String?
+    public private(set) var phase: Phase
+    public private(set) var round: Int
+    public private(set) var isPaused: Bool
+    public private(set) var isOver: Bool
+
+    private var current: Stretch?
+    private var counted: TimeInterval
+    private var countingFrom: Mark?
+    private var timerEnd: Date?
+    private var timerLeft: TimeInterval?
+    private var unreported: [Event]
+
+    public init(_ mode: Mode, taskName: String? = nil, at now: NotchMoment) {
+        self.mode = mode
+        self.taskName = taskName
+        phase = .focus
+        round = 1
+        isPaused = false
+        isOver = false
+        counted = 0
+        unreported = []
+        if case .timer(let minutes) = mode {
+            timerEnd = now.date.addingTimeInterval(TimeInterval(minutes * 60))
+        }
+        startFocus(at: now)
+    }
+
+    public func stretch(at now: NotchMoment) -> Stretch? {
+        guard var stretch = current else { return nil }
+        stretch.seconds = Int(elapsed(at: now))
+        return stretch
+    }
+
+    public func remaining(at now: NotchMoment) -> TimeInterval? {
+        switch mode {
+        case .pomodoro:
+            phaseLength.map { $0 - elapsed(at: now) }
+        case .timer:
+            timerLeft ?? max(0, timerEnd?.timeIntervalSince(now.date) ?? 0)
+        case .stopwatch:
+            nil
+        }
+    }
+
+    public func elapsed(at now: NotchMoment) -> TimeInterval {
+        min(counted + awakeSeconds(until: now), phaseLength ?? .infinity)
+    }
+
+    public func nextChange(at now: NotchMoment) -> TimeInterval? {
+        isPaused || isOver ? nil : remaining(at: now)
+    }
+
+    public mutating func pause(at now: NotchMoment) {
+        endPhases(until: now)
+        guard isRunning else { return }
+        counted = elapsed(at: now)
+        countingFrom = nil
+        timerLeft = timerEnd?.timeIntervalSince(now.date)
+        timerEnd = nil
+        isPaused = true
+    }
+
+    public mutating func resume(at now: NotchMoment) {
+        guard isPaused else { return }
+        countingFrom = Mark(date: now.date, awakeTime: now.awakeTime)
+        timerEnd = timerLeft.map(now.date.addingTimeInterval)
+        timerLeft = nil
+        isPaused = false
+    }
+
+    public mutating func startNextFocus(at now: NotchMoment) {
+        endPhases(until: now)
+        guard phase == .waiting else { return }
+        startFocus(at: now)
+    }
+
+    public mutating func sleep(at now: NotchMoment) {
+        guard case .timer = mode else { return pause(at: now) }
+        endPhases(until: now)
+        guard isRunning else { return }
+        counted = elapsed(at: now)
+        countingFrom = nil
+    }
+
+    public mutating func advance(to now: NotchMoment) -> [Event] {
+        endPhases(until: now)
+        if isRunning {
+            counted = elapsed(at: now)
+            countingFrom = Mark(date: now.date, awakeTime: now.awakeTime)
+        }
+        defer { unreported = [] }
+        return unreported
+    }
+
+    private var isRunning: Bool {
+        !isPaused && !isOver && phase != .waiting
+    }
+
+    private var phaseLength: TimeInterval? {
+        guard case .pomodoro(let lengths) = mode else { return nil }
+        let minutes: Int? = switch phase {
+        case .focus: lengths.focus
+        case .shortBreak: lengths.shortBreak
+        case .longBreak: lengths.longBreak
+        case .waiting: nil
+        }
+        return minutes.map { TimeInterval($0 * 60) }
+    }
+
+    private func awakeSeconds(until now: NotchMoment) -> TimeInterval {
+        guard let countingFrom else { return 0 }
+        let awake = max(0, now.awakeTime - countingFrom.awakeTime)
+        guard let timerEnd, timerEnd <= now.date else { return awake }
+        return min(awake, max(0, timerEnd.timeIntervalSince(countingFrom.date)))
+    }
+
+    private mutating func startFocus(at now: NotchMoment) {
+        phase = .focus
+        current = Stretch(id: UUID(), startedAt: now.date, taskName: taskName, seconds: 0)
+        counted = 0
+        countingFrom = Mark(date: now.date, awakeTime: now.awakeTime)
+    }
+
+    private mutating func endPhases(until now: NotchMoment) {
+        if let timerEnd {
+            if timerEnd <= now.date { endTimer(at: timerEnd, now: now) }
+            return
+        }
+        while isRunning, let phaseLength {
+            let late = counted + awakeSeconds(until: now) - phaseLength
+            guard late >= 0 else { return }
+            endPhase(at: Mark(date: now.date.addingTimeInterval(-late), awakeTime: now.awakeTime - late))
+        }
+    }
+
+    private mutating func endTimer(at end: Date, now: NotchMoment) {
+        counted = elapsed(at: now)
+        report(.timer, at: end)
+        countingFrom = nil
+        timerEnd = nil
+        isOver = true
+    }
+
+    private mutating func endPhase(at end: Mark) {
+        counted = phaseLength ?? 0
+        switch phase {
+        case .focus:
+            report(.focus, at: end.date)
+            phase = round == Self.rounds ? .longBreak : .shortBreak
+            countingFrom = end
+        case .shortBreak, .longBreak:
+            report(phase == .longBreak ? .longBreak : .shortBreak, at: end.date)
+            phase = .waiting
+            round = round % Self.rounds + 1
+            countingFrom = nil
+        case .waiting:
+            break
+        }
+        counted = 0
+    }
+
+    private mutating func report(_ ending: Ending, at date: Date) {
+        current?.seconds = Int(counted.rounded())
+        unreported.append(Event(ending: ending, at: date, stretch: current))
+        current = nil
+    }
+}
