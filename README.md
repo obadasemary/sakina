@@ -2,7 +2,17 @@
 
 Sakina is a free, open-source macOS app that turns the MacBook notch into a calm, useful space, with prayer times and the adhan, adhkar and tasbeeh, Quran radio, music controls, calendar and reminders, a file shelf and system HUDs.
 
-Sakina is in early development and has no published release yet.
+Sakina is in early development. The latest version is [0.1.0](https://github.com/obadasemary/sakina/releases/tag/v0.1.0).
+
+## Install
+
+Sakina needs macOS 14 Sonoma or later. [Download Sakina.dmg](https://github.com/obadasemary/sakina/releases/latest/download/Sakina.dmg), open it and move Sakina to Applications. Or use Homebrew:
+
+```bash
+brew install --cask obadasemary/sakina/sakina
+```
+
+Sakina can update itself. To look for a new version, choose "Check for Updates…".
 
 ## Prayer times
 
@@ -47,6 +57,8 @@ The Prayer tab has five pages. Four are for worship, and the fifth is the [Quran
 
 ## Quran
 
+This section describes the source code. The Quran page is not in 0.1.0 and will come in a later version. In 0.1.0, the lyrics setting is on the Media page in Settings.
+
 The Prayer tab has a Quran page with two parts, Radio and Surahs. Nothing starts playing by itself.
 
 - **Radio** plays the national Quran stations of Cairo, Jordan, Algeria, Sharjah and Qatar, and 25 stations with one reciter each. Saudi Arabia and Kuwait open the station's official page instead. Live radio has no verses, because no station sends its place in the recitation.
@@ -88,7 +100,7 @@ Next, in this order:
 5. Utilities: clipboard history and link cleaning, a system monitor, keep-awake, one-tap shortcuts and selective alerts
 6. Look: island and clock styles, a companion and a YouTube panel
 7. Lock screen: radio, timer, headphones and charging
-8. Release 1.0: an adhan that respects Focus, a full pass over Arabic and English, a performance budget, a Homebrew cask and a review of the religious content
+8. Release 1.0: an adhan that respects Focus, a full pass over Arabic and English, a performance budget and a review of the religious content
 
 ## Requirements
 
