@@ -4,6 +4,7 @@ import subprocess
 import sys
 import time
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -12,7 +13,9 @@ FRAMEWORK = REPO / "mediaremote-adapter/MediaRemoteAdapter.framework"
 STREAM = ["/usr/bin/perl", str(SCRIPT), str(FRAMEWORK), "stream", "--micros"]
 LIFELINE = "--end-with-stdin"
 SETTLE = 1
-LIMIT = 2
+LIMIT = 3
+CLOSING_DELAYS = [milliseconds / 1000 for milliseconds in range(31)] * 6
+AT_ONCE = 8
 
 MIDDLE = """
 import subprocess, sys
@@ -48,6 +51,31 @@ def left_after_limit(pids):
     while alive(pids) and time.monotonic() < deadline:
         time.sleep(0.05)
     return alive(pids)
+
+
+def group_is_empty(group):
+    try:
+        os.killpg(group, 0)
+    except (ProcessLookupError, PermissionError):
+        return True
+    return False
+
+
+def ends_after(delay):
+    helper = subprocess.Popen(
+        [*STREAM, LIFELINE], stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, start_new_session=True
+    )
+    time.sleep(delay)
+    helper.stdin.close()
+    deadline = time.monotonic() + LIMIT
+    while time.monotonic() < deadline:
+        if helper.poll() is not None and group_is_empty(helper.pid):
+            return True
+        time.sleep(0.02)
+    if not group_is_empty(helper.pid):
+        os.killpg(helper.pid, signal.SIGKILL)
+    helper.wait()
+    return False
 
 
 @unittest.skipUnless(sys.platform == "darwin", "the adapter runs on macOS only")
@@ -92,6 +120,11 @@ class LifetimeTests(unittest.TestCase):
         self.assertEqual(len(started), 2)
         os.kill(started[0], signal.SIGKILL)
         self.assertEqual(left_after_limit(started), [])
+
+    def test_ends_when_the_pipe_closes_during_the_start(self):
+        with ThreadPoolExecutor(AT_ONCE) as pool:
+            left = [delay for delay, ended in zip(CLOSING_DELAYS, pool.map(ends_after, CLOSING_DELAYS)) if not ended]
+        self.assertEqual(left, [])
 
     def test_ignores_standard_input_unless_asked(self):
         helper = subprocess.Popen(STREAM, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL)

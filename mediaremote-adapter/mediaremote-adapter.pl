@@ -127,7 +127,12 @@ sub end_with_stdin {
     last if vec($ready, fileno($script_ended), 1);
     my $count = sysread(STDIN, my $ignored, 4096);
     next if defined $count ? $count > 0 : $! == POSIX::EINTR();
-    kill "TERM", $script if getppid() == $script;
+    last if getppid() != $script;
+    kill "TERM", $script;
+    my $ending = "";
+    vec($ending, fileno($script_ended), 1) = 1;
+    last if select($ending, undef, undef, 1) > 0;
+    kill "KILL", $script if getppid() == $script;
     last;
   }
   POSIX::_exit(0);

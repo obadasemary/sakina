@@ -197,7 +197,9 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
 
         let input = Pipe()
         let lifeline = input.fileHandleForWriting
-        _ = fcntl(lifeline.fileDescriptor, F_SETFD, FD_CLOEXEC)
+        if fcntl(lifeline.fileDescriptor, F_SETFD, FD_CLOEXEC) == -1 {
+            NSLog("Failed to set close-on-exec on the now playing helper's input: \(String(cString: strerror(errno)))")
+        }
         process.standardInput = input
         helperLifeline = lifeline
         
@@ -333,7 +335,7 @@ struct NowPlayingPayload: Decodable {
 actor JSONLinesPipeHandler {
     private let pipe: Pipe
     private let fileHandle: FileHandle
-    private var buffer = ""
+    private var lines = LineSplitter()
     
     init() {
         self.pipe = Pipe()
@@ -359,27 +361,15 @@ actor JSONLinesPipeHandler {
             let data = try await readData()
             guard !data.isEmpty else { break }
             
-            if let chunk = String(data: data, encoding: .utf8) {
-                buffer.append(chunk)
-                
-                while let range = buffer.range(of: "\n") {
-                    let line = String(buffer[..<range.lowerBound])
-                    buffer = String(buffer[range.upperBound...])
-                    
-                    if !line.isEmpty {
-                        await processJSONLine(line, as: type, onLine: onLine)
-                    }
-                }
+            for line in lines.append(data) {
+                await processJSONLine(line, as: type, onLine: onLine)
             }
         }
     }
     
-    private func processJSONLine<T: Decodable>(_ line: String, as type: T.Type, onLine: @escaping (T) async -> Void) async {
-        guard let data = line.data(using: .utf8) else {
-            return
-        }
+    private func processJSONLine<T: Decodable>(_ line: Data, as type: T.Type, onLine: @escaping (T) async -> Void) async {
         do {
-            let decodedObject = try JSONDecoder().decode(T.self, from: data)
+            let decodedObject = try JSONDecoder().decode(T.self, from: line)
             await onLine(decodedObject)
         } catch {
             // Ignore lines that can't be decoded
