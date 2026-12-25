@@ -7,8 +7,8 @@ import Testing
 struct ClipboardRecorderTests {
     private static let text = "public.utf8-plain-text"
     private static let title = "public.url-name"
-    private static let tracked = "https://a.com/?id=1&utm_source=x"
-    private static let clean = "https://a.com/?id=1"
+    private nonisolated static let tracked = "https://a.com/?id=1&utm_source=x"
+    private nonisolated static let clean = "https://a.com/?id=1"
 
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
     private let both = ClipboardOptions(recordsHistory: true, cleansLinks: true)
@@ -39,6 +39,13 @@ struct ClipboardRecorderTests {
             guard let clipboard, clipboard.reads.count == target else { return }
             clipboard.onRead = nil
             clipboard.replace([Self.text: text])
+        }
+    }
+
+    private func replaceAfterWrite(with text: String) {
+        clipboard.onWrite = { [weak clipboard] in
+            clipboard?.onWrite = nil
+            clipboard?.replace([Self.text: text])
         }
     }
 
@@ -262,6 +269,55 @@ struct ClipboardRecorderTests {
     }
 
     @Test
+    func clearAllEmptiesTheClipboardWhileAnyMatchingItemIsLeft() throws {
+        copyAndCheck([Self.text: Self.tracked, "public.rtf": "styled"], both)
+        copyAndCheck([Self.text: Self.tracked], both)
+        #expect(recorded == [.link(Self.clean, title: nil), .link(Self.tracked, title: nil)])
+        let newer = try #require(recorder.history.items.first)
+        let older = try #require(recorder.history.items.last)
+
+        recorder.copy(older.id)
+        recorder.remove(newer.id)
+        recorder.clearAll()
+        #expect(clipboard.clearCount == 1)
+    }
+
+    @Test
+    func aCopyRightAfterAWriteIsLookedAtAndNotWiped() {
+        let writes: [(ClipboardRecorderTests) -> Void] = [
+            { $0.copyAndCheck([Self.text: Self.tracked], $0.both) },
+            { $0.recorder.copy($0.recorder.history.items.first?.id ?? UUID()) },
+            { $0.recorder.copyOriginalLink(of: $0.recorder.history.items.first?.id ?? UUID()) },
+            { $0.recorder.undoLastCleaning() },
+        ]
+        for write in writes {
+            for clears in [false, true] {
+                copyAndCheck([Self.text: Self.tracked], both)
+                let writeCount = clipboard.writes.count
+                let clearCount = clipboard.clearCount
+                replaceAfterWrite(with: "from another app")
+                write(self)
+                #expect(clipboard.writes.count == writeCount + 1)
+                if clears { recorder.clearAll() }
+                #expect(clipboard.clearCount == clearCount)
+                check(both)
+                #expect(recorded.first == .text("from another app"))
+                recorder.clearAll()
+            }
+        }
+    }
+
+    @Test
+    func aCopyRightAfterClearAllIsStillLookedAt() {
+        copyAndCheck([Self.text: "a"], both)
+        replaceAfterWrite(with: "from another app")
+        recorder.clearAll()
+        #expect(clipboard.clearCount == 1)
+        check(both)
+        #expect(recorded == [.text("from another app")])
+    }
+
+    @Test
     func aCopyMadeJustBeforeClearAllIsStillLookedAt() {
         copyAndCheck([Self.text: "a"], both)
         clipboard.replace([Self.text: "newer"])
@@ -277,6 +333,62 @@ struct ClipboardRecorderTests {
         #expect(recorder.lastCleaned == nil)
         recorder.undoLastCleaning()
         #expect(clipboard.writes.count == 1)
+    }
+
+    @Test
+    func removingTheCleanedLinkForgetsItsOriginal() throws {
+        copyAndCheck([Self.text: Self.tracked], both)
+        recorder.remove(try #require(recorder.history.items.first).id)
+        #expect(recorder.lastCleaned == nil)
+        recorder.undoLastCleaning()
+        #expect(clipboard.writes.count == 1)
+    }
+
+    @Test(arguments: [Self.tracked, Self.clean])
+    func removingAnItemThatHoldsEitherFormForgetsTheLastCleaning(link: String) throws {
+        copyAndCheck([Self.text: link], historyOnly)
+        let id = try #require(recorder.history.items.first).id
+        copyAndCheck([Self.text: Self.tracked], cleaningOnly)
+        #expect(recorder.lastCleaned != nil)
+        recorder.remove(id)
+        #expect(recorder.lastCleaned == nil)
+    }
+
+    @Test
+    func removingSomethingElseKeepsTheLastCleaning() throws {
+        copyAndCheck([Self.text: Self.tracked], both)
+        copyAndCheck([Self.text: "a"], both)
+        recorder.remove(try #require(recorder.history.items.first).id)
+        recorder.remove(UUID())
+        #expect(recorder.lastCleaned?.original == Self.tracked)
+    }
+
+    @Test(arguments: [true, false], [(ClipboardLifetime.hour, 3600.0), (.day, 86400)])
+    func theLastCleaningExpiresOnTime(recordsHistory: Bool, limit: (lifetime: ClipboardLifetime, seconds: Double)) {
+        copyAndCheck([Self.text: Self.tracked], ClipboardOptions(recordsHistory: recordsHistory, cleansLinks: true))
+        recorder.removeExpired(at: now.addingTimeInterval(limit.seconds - 1), lifetime: limit.lifetime)
+        #expect(recorder.lastCleaned != nil)
+        recorder.removeExpired(at: now.addingTimeInterval(limit.seconds), lifetime: limit.lifetime)
+        #expect(recorder.lastCleaned == nil)
+        recorder.undoLastCleaning()
+        #expect(clipboard.writes.count == 1)
+    }
+
+    @Test(arguments: [true, false])
+    func theLastCleaningIsKeptUntilQuit(recordsHistory: Bool) {
+        copyAndCheck([Self.text: Self.tracked], ClipboardOptions(recordsHistory: recordsHistory, cleansLinks: true))
+        recorder.removeExpired(at: .distantFuture, lifetime: .untilQuit)
+        #expect(recorder.lastCleaned != nil)
+    }
+
+    @Test
+    func anOlderItemExpiringKeepsTheLastCleaning() {
+        copyAndCheck([Self.text: "a"], both)
+        clipboard.replace([Self.text: Self.tracked])
+        recorder.check(both, appsInFront: ["com.apple.Safari"], appName: "Safari", now: now.addingTimeInterval(10))
+        recorder.removeExpired(at: now.addingTimeInterval(3600), lifetime: .hour)
+        #expect(recorded == [.link(Self.clean, title: nil)])
+        #expect(recorder.lastCleaned != nil)
     }
 
     @Test

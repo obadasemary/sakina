@@ -21,6 +21,10 @@ public struct ClipboardItem: Identifiable, Equatable, Sendable {
         guard let originalLink, case .link(_, let title) = content else { return nil }
         return .link(originalLink, title: title)
     }
+
+    func holds(_ other: ClipboardContent) -> Bool {
+        content.isSame(as: other) || originalContent?.isSame(as: other) == true
+    }
 }
 
 public enum ClipboardLifetime: String, CaseIterable, Sendable {
@@ -32,6 +36,11 @@ public enum ClipboardLifetime: String, CaseIterable, Sendable {
         case .day: 86400
         case .untilQuit: nil
         }
+    }
+
+    func hasPassed(since start: Date, at now: Date) -> Bool {
+        guard let duration else { return false }
+        return start.addingTimeInterval(duration) <= now
     }
 }
 
@@ -63,17 +72,12 @@ public struct ClipboardHistory: Equatable, Sendable {
     }
 
     public mutating func removeExpired(at now: Date, lifetime: ClipboardLifetime) {
-        guard let duration = lifetime.duration else { return }
-        items.removeAll { $0.copiedAt.addingTimeInterval(duration) <= now }
+        items.removeAll { lifetime.hasPassed(since: $0.copiedAt, at: now) }
     }
 
     public func nextExpiry(lifetime: ClipboardLifetime) -> Date? {
         guard let duration = lifetime.duration else { return nil }
         return items.map(\.copiedAt).min()?.addingTimeInterval(duration)
-    }
-
-    func item(holding content: ClipboardContent) -> ClipboardItem? {
-        items.first { $0.content.isSame(as: content) || $0.originalContent?.isSame(as: content) == true }
     }
 }
 

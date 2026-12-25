@@ -7,8 +7,8 @@ public protocol ClipboardAccess: AnyObject {
     var typeNames: Set<String> { get }
     func string(forType name: String) -> String?
     func data(forType name: String) -> Data?
-    func write(_ content: ClipboardContent)
-    func clear()
+    func write(_ content: ClipboardContent) -> Int
+    func clear() -> Int
 }
 
 public enum ClipboardContent: Equatable, Sendable {

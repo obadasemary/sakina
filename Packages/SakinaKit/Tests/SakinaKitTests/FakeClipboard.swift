@@ -10,6 +10,7 @@ final class FakeClipboard: ClipboardAccess {
     var itemCount: Int
     var typeNames: Set<String>
     var onRead: (() -> Void)?
+    var onWrite: (() -> Void)?
 
     private var strings: [String: String]
     private var images: [String: Data]
@@ -49,7 +50,7 @@ final class FakeClipboard: ClipboardAccess {
         return value
     }
 
-    func write(_ content: ClipboardContent) {
+    func write(_ content: ClipboardContent) -> Int {
         writes.append(content)
         switch content {
         case .text(let text):
@@ -61,10 +62,18 @@ final class FakeClipboard: ClipboardAccess {
         case .image(let data, let typeName):
             replace(images: [typeName: data])
         }
+        return finishedWrite()
     }
 
-    func clear() {
+    func clear() -> Int {
         clearCount += 1
         replace(itemCount: 0)
+        return finishedWrite()
+    }
+
+    private func finishedWrite() -> Int {
+        let count = changeCount
+        onWrite?()
+        return count
     }
 }
