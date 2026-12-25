@@ -8,6 +8,7 @@
 import AppKit
 import Combine
 import Foundation
+import SakinaKit
 
 final class NowPlayingController: ObservableObject, MediaControllerProtocol {
     func updatePlaybackInfo() async {
@@ -198,7 +199,7 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
         }
         
         process.executableURL = URL(fileURLWithPath: "/usr/bin/perl")
-        process.arguments = [scriptURL.path, frameworkPath, "stream"]
+        process.arguments = [scriptURL.path, frameworkPath, "stream", "--micros"]
         
         let pipeHandler = JSONLinesPipeHandler()
         process.standardOutput = await pipeHandler.getPipe()
@@ -228,6 +229,7 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
     // MARK: - Update Methods
     private func handleAdapterUpdate(_ update: NowPlayingUpdate) async {
         let payload = update.payload
+        let times = update.times
         let diff = update.diff ?? false
 
         var newPlaybackState = PlaybackState(bundleIdentifier: playbackState.bundleIdentifier)
@@ -235,9 +237,9 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
         newPlaybackState.title = payload.title ?? (diff ? self.playbackState.title : "")
         newPlaybackState.artist = payload.artist ?? (diff ? self.playbackState.artist : "")
         newPlaybackState.album = payload.album ?? (diff ? self.playbackState.album : "")
-        newPlaybackState.duration = payload.duration ?? (diff ? self.playbackState.duration : 0)
+        newPlaybackState.duration = times.duration ?? (diff ? self.playbackState.duration : 0)
         
-        if let elapsedTime = payload.elapsedTime {
+        if let elapsedTime = times.elapsedTime {
             newPlaybackState.currentTime = elapsedTime
         } else if diff {
             if payload.playing == false {
@@ -274,8 +276,7 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
             newPlaybackState.artwork = nil
         }
 
-        if let dateString = payload.timestamp,
-           let date = ISO8601DateFormatter().date(from: dateString) {
+        if let date = times.timestamp {
             newPlaybackState.lastUpdated = date
         } else if !diff {
             newPlaybackState.lastUpdated = Date()
@@ -325,21 +326,30 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
     
 }
 
-struct NowPlayingUpdate: Codable {
+struct NowPlayingUpdate: Decodable {
+    private enum CodingKeys: CodingKey {
+        case payload, diff
+    }
+
     let payload: NowPlayingPayload
+    let times: NowPlayingTimes
     let diff: Bool?
+
+    init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        payload = try values.decode(NowPlayingPayload.self, forKey: .payload)
+        times = try values.decode(NowPlayingTimes.self, forKey: .payload)
+        diff = try values.decodeIfPresent(Bool.self, forKey: .diff)
+    }
 }
 
-struct NowPlayingPayload: Codable {
+struct NowPlayingPayload: Decodable {
     let title: String?
     let artist: String?
     let album: String?
-    let duration: Double?
-    let elapsedTime: Double?
     let shuffleMode: Int?
     let repeatMode: Int?
     let artworkData: String?
-    let timestamp: String?
     let playbackRate: Double?
     let playing: Bool?
     let parentApplicationBundleIdentifier: String?
