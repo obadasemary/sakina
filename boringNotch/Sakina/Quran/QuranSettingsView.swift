@@ -50,7 +50,8 @@ struct QuranSettingsView: View {
     private func credit(_ title: LocalizedStringKey, source: LocalizedStringKey, address: String) -> some View {
         LabeledContent {
             Link("Open", destination: URL(string: address)!)
-                .accessibilityHint(Text(title))
+                .buttonStyle(.bordered)
+                .accessibilityLabel(Text("Open \(Text(title))"))
         } label: {
             Text(title)
             Text(source)
