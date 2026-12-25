@@ -121,6 +121,7 @@ private struct TaskList: View {
 
     @State private var isScrollable = false
     @State private var isInPlace = false
+    @State private var placing: Task<Void, Never>?
 
     var body: some View {
         let calendar = services.calendar
@@ -145,15 +146,28 @@ private struct TaskList: View {
                 services.refresh()
                 showRunningTask(with: proxy)
             }
-            .onGeometryChange(for: Bool.self) { page in
-                page.frame(in: .global).height > page.size.height - 0.01
-            } action: { isFullSize in
-                guard isFullSize, !isInPlace else { return }
-                isInPlace = true
-                showRunningTask(with: proxy)
+            .onGeometryChange(for: CGFloat.self) { page in
+                page.frame(in: .global).height
+            } action: { _ in
+                showRunningTaskOnceSettled(with: proxy)
             }
+            .onReceive(NotificationCenter.default.publisher(for: NSScrollView.didLiveScrollNotification)) { _ in
+                isInPlace = true
+            }
+            .onDisappear { placing?.cancel() }
         }
         .onScrollAreaHover(whileScrollable: isScrollable, onScrollAreaHover)
+    }
+
+    private func showRunningTaskOnceSettled(with proxy: ScrollViewProxy) {
+        guard !isInPlace else { return }
+        placing?.cancel()
+        placing = Task {
+            try? await Task.sleep(for: .milliseconds(100))
+            guard !Task.isCancelled, !isInPlace else { return }
+            isInPlace = true
+            showRunningTask(with: proxy)
+        }
     }
 
     private func showRunningTask(with proxy: ScrollViewProxy) {
