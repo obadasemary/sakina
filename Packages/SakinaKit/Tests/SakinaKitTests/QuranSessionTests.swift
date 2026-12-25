@@ -149,6 +149,36 @@ struct QuranSessionTests {
         #expect(session.engineFailed(attempt: 3, at: 71) == [.closeStream, .retry(after: 3, attempt: 3)])
     }
 
+    @Test(arguments: [(101, 9), (131, 3)])
+    func aForwardSeekIsNotPlaying(end: TimeInterval, wait: TimeInterval) {
+        var session = lostOnce(mulk)
+        session.seeked(from: 0.5, to: 100)
+        #expect(session.engineFailed(attempt: 2, at: end) == [.closeStream, .retry(after: wait, attempt: 2)])
+    }
+
+    @Test func aBackwardSeekKeepsWhatWasPlayed() {
+        var session = lostOnce(mulk)
+        session.seeked(from: 25, to: 5)
+        #expect(session.engineFailed(attempt: 2, at: 11) == [.closeStream, .retry(after: 3, attempt: 2)])
+        #expect(session.retryDue(attempt: 2) == [.open(mulk, at: 11, attempt: 3)])
+    }
+
+    @Test func aSeekWithoutAStartedStreamChangesNothing() {
+        var session = lostOnce(mulk)
+        _ = session.engineFailed(attempt: 2, at: 1)
+        let before = session
+        session.seeked(from: 1, to: 100)
+        #expect(session == before)
+    }
+
+    private func lostOnce(_ item: QuranItem) -> QuranSession {
+        var session = playing(item)
+        _ = session.engineFailed(attempt: 1, at: 0)
+        _ = session.retryDue(attempt: 1)
+        session.engineStarted(attempt: 2)
+        return session
+    }
+
     @Test func aStationThatEndsIsALostConnection() {
         var session = playing(cairo)
         #expect(session.reachedEnd(attempt: 1) == [.closeStream, .retry(after: 3, attempt: 1)])

@@ -37,6 +37,26 @@ struct PlaybackHandoverTests {
         #expect(handover.sourceReported(bundleID: spotify, isPlaying: true) == true)
     }
 
+    @Test func theFirstReportOfANewSourceIsNotOtherMusic() {
+        var handover = handover(sourceIsPlaying: false)
+        handover.sourceChanged(isRunning: true)
+        #expect(handover.awaitsFirstReport)
+        #expect(handover.sourceReported(bundleID: spotify, isPlaying: true) == false)
+        #expect(!handover.awaitsFirstReport)
+        #expect(handover.sourceReported(bundleID: spotify, isPlaying: false) == false)
+        #expect(handover.sourceReported(bundleID: spotify, isPlaying: true) == true)
+    }
+
+    @Test(arguments: [true, false])
+    func aNewSourceThatWasQuietIsOtherMusicWhenItPlays(isRunning: Bool) {
+        var handover = handover(sourceIsPlaying: true)
+        handover.sourceChanged(isRunning: isRunning)
+        if isRunning {
+            #expect(handover.sourceReported(bundleID: spotify, isPlaying: false) == false)
+        }
+        #expect(handover.sourceReported(bundleID: spotify, isPlaying: true) == true)
+    }
+
     @Test func takingTheSlotAgainStartsOver() {
         var handover = handover(sourceIsPlaying: false)
         #expect(handover.sourceReported(bundleID: spotify, isPlaying: true) == true)

@@ -33,6 +33,7 @@ public struct QuranSession: Equatable, Sendable {
     public private(set) var phase = Phase.idle
     public private(set) var attempt = 0
     private var place: TimeInterval = 0
+    private var playedFrom: TimeInterval = 0
     private var stream = Stream.closed
     private var wait: Wait?
     private var retries = 0
@@ -89,9 +90,14 @@ public struct QuranSession: Equatable, Sendable {
         phase = .playing
     }
 
+    public mutating func seeked(from oldPlace: TimeInterval, to newPlace: TimeInterval) {
+        guard stream == .started, oldPlace.isFinite, newPlace.isFinite else { return }
+        playedFrom += newPlace - oldPlace
+    }
+
     public mutating func engineFailed(attempt: Int, at place: TimeInterval) -> [Effect] {
         guard attempt == self.attempt, stream != .closed else { return [] }
-        if stream == .started, place - self.place >= Self.steadyPlaying { retries = 0 }
+        if stream == .started, place - playedFrom >= Self.steadyPlaying { retries = 0 }
         remember(place)
         let closing = closeStream()
         guard isActive, wait == nil else { return closing }
@@ -151,6 +157,7 @@ public struct QuranSession: Equatable, Sendable {
         attempt += 1
         wait = nil
         stream = .opening
+        playedFrom = place
         phase = .connecting
         return [.open(item, at: place, attempt: attempt)]
     }

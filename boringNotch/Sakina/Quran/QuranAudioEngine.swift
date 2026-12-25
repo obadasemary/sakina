@@ -6,6 +6,7 @@ protocol QuranAudioEngine: AnyObject {
     var length: TimeInterval? { get }
     var onStarted: (() -> Void)? { get set }
     var onStalled: (() -> Void)? { get set }
+    var onPaused: (() -> Void)? { get set }
     var onEnded: (() -> Void)? { get set }
     var onFailed: (() -> Void)? { get set }
 
@@ -20,9 +21,11 @@ protocol QuranAudioEngine: AnyObject {
 @MainActor
 final class AVPlayerEngine: QuranAudioEngine {
     private static let longestWait: Duration = .seconds(15)
+    private static let pauseCheckDelay: Duration = .milliseconds(300)
 
     var onStarted: (() -> Void)?
     var onStalled: (() -> Void)?
+    var onPaused: (() -> Void)?
     var onEnded: (() -> Void)?
     var onFailed: (() -> Void)?
 
@@ -31,6 +34,8 @@ final class AVPlayerEngine: QuranAudioEngine {
     private var changes: [NSKeyValueObservation] = []
     private var notices: [any NSObjectProtocol] = []
     private var waitTask: Task<Void, Never>?
+    private var pauseTask: Task<Void, Never>?
+    private var isWanted = false
     private var pendingPlace: TimeInterval?
     private var volume: Float = 1
     private var opening = 0
@@ -61,24 +66,27 @@ final class AVPlayerEngine: QuranAudioEngine {
         self.player = player
         observe(player, item)
         if place > 0 { seek(to: place) }
+        isWanted = true
         player.play()
         limitWaiting()
     }
 
     func pause() {
-        stopWaiting()
+        stopWanting()
         player?.pause()
     }
 
     func resume() {
         guard let player else { return }
+        isWanted = true
         player.play()
         if player.timeControlStatus != .playing { limitWaiting() }
     }
 
     func close() {
         opening += 1
-        stopWaiting()
+        seeks += 1
+        stopWanting()
         changes = []
         notices.forEach(NotificationCenter.default.removeObserver)
         notices = []
@@ -94,8 +102,7 @@ final class AVPlayerEngine: QuranAudioEngine {
         let seek = seeks
         pendingPlace = place
         let time = CMTime(seconds: place, preferredTimescale: 1000)
-        player.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] isFinished in
-            guard isFinished else { return }
+        player.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] _ in
             Task { @MainActor in
                 guard let self, seek == self.seeks else { return }
                 self.pendingPlace = nil
@@ -113,9 +120,10 @@ final class AVPlayerEngine: QuranAudioEngine {
         changes = [
             player.observe(\.timeControlStatus, changeHandler: whileOpen { $0.controlChanged() }),
             item.observe(\.status, changeHandler: whileOpen { $0.itemChanged() }),
+            item.observe(\.tracks, changeHandler: whileOpen { $0.turnVideoOff() }),
         ]
         notices = [
-            notice(AVPlayerItem.didPlayToEndTimeNotification, of: item) { $0.onEnded?() },
+            notice(AVPlayerItem.didPlayToEndTimeNotification, of: item) { $0.end() },
             notice(AVPlayerItem.failedToPlayToEndTimeNotification, of: item) { $0.fail() },
         ]
     }
@@ -145,12 +153,31 @@ final class AVPlayerEngine: QuranAudioEngine {
         switch player?.timeControlStatus {
         case .playing:
             stopWaiting()
+            pauseTask?.cancel()
             onStarted?()
         case .waitingToPlayAtSpecifiedRate:
             limitWaiting()
+            pauseTask?.cancel()
             onStalled?()
         default:
             stopWaiting()
+            if isWanted { checkPause() }
+        }
+    }
+
+    private func checkPause() {
+        pauseTask?.cancel()
+        pauseTask = Task { [weak self] in
+            try? await Task.sleep(for: Self.pauseCheckDelay)
+            guard !Task.isCancelled, let self else { return }
+            self.isWanted = false
+            self.onPaused?()
+        }
+    }
+
+    private func turnVideoOff() {
+        for track in player?.currentItem?.tracks ?? [] where track.assetTrack?.mediaType == .video && track.isEnabled {
+            track.isEnabled = false
         }
     }
 
@@ -172,8 +199,19 @@ final class AVPlayerEngine: QuranAudioEngine {
         waitTask = nil
     }
 
-    private func fail() {
+    private func stopWanting() {
+        isWanted = false
+        pauseTask?.cancel()
         stopWaiting()
+    }
+
+    private func end() {
+        stopWanting()
+        onEnded?()
+    }
+
+    private func fail() {
+        stopWanting()
         onFailed?()
     }
 }

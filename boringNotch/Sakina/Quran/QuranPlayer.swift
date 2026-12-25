@@ -63,6 +63,7 @@ final class QuranPlayer: MediaControllerProtocol {
     }
 
     func sourceReported(_ state: PlaybackState) {
+        if handover.awaitsFirstReport, !state.isPlaying, state.lastUpdated == .distantPast { return }
         if isSettling {
             guard !state.isPlaying, state.bundleIdentifier != bundleIdentifier else { return }
             settle()
@@ -70,6 +71,10 @@ final class QuranPlayer: MediaControllerProtocol {
         guard handover.sourceReported(bundleID: state.bundleIdentifier, isPlaying: state.isPlaying) else { return }
         let place = playedPlace
         change { $0.otherMusicStarted(at: place) }
+    }
+
+    func sourceChanged(isRunning: Bool) {
+        handover.sourceChanged(isRunning: isRunning)
     }
 
     func quit() {
@@ -137,7 +142,9 @@ final class QuranPlayer: MediaControllerProtocol {
 
     private func move(to newPlace: TimeInterval) {
         guard hasStarted, item?.isLive == false, newPlace.isFinite else { return }
-        engine.seek(to: min(max(newPlace, 0), length))
+        let target = min(max(newPlace, 0), length)
+        session.seeked(from: playedPlace, to: target)
+        engine.seek(to: target)
         publish()
         MusicManager.shared.positionJumped()
     }
@@ -210,6 +217,7 @@ final class QuranPlayer: MediaControllerProtocol {
         guard let address = Self.address(of: item) else { return }
         engine.onStarted = { [weak self] in self?.started(attempt) }
         engine.onStalled = { [weak self] in self?.stalled(attempt) }
+        engine.onPaused = { [weak self] in self?.paused(attempt) }
         engine.onEnded = { [weak self] in self?.ended(attempt) }
         engine.onFailed = { [weak self] in self?.failed(attempt) }
         engine.setVolume(Float(volume))
@@ -287,6 +295,11 @@ final class QuranPlayer: MediaControllerProtocol {
         guard isCurrent(attempt), hasStarted else { return }
         isStalled = true
         publish()
+    }
+
+    private func paused(_ attempt: Int) {
+        guard isCurrent(attempt) else { return }
+        stop()
     }
 
     private func ended(_ attempt: Int) {

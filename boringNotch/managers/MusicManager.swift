@@ -14,6 +14,7 @@ let defaultImage: NSImage = .init(
     accessibilityDescription: "Album Art"
 )!
 
+@MainActor
 class MusicManager: ObservableObject {
     // MARK: - Properties
     static let shared = MusicManager()
@@ -22,7 +23,7 @@ class MusicManager: ObservableObject {
     private var debounceIdleTask: Task<Void, Never>?
 
     // Helper to check if macOS has removed support for NowPlayingController
-    public private(set) var isNowPlayingDeprecated: Bool = false
+    nonisolated(unsafe) public private(set) var isNowPlayingDeprecated: Bool = false
     private let mediaChecker = MediaChecker()
 
     // Active controller
@@ -102,7 +103,7 @@ class MusicManager: ObservableObject {
     }
 
     deinit {
-        destroy()
+        MainActor.assumeIsolated { destroy() }
     }
     
     public func destroy() {
@@ -190,8 +191,10 @@ class MusicManager: ObservableObject {
             self.canFavoriteTrack = controller.supportsFavorite
         }
 
-        // Get current state from active controller
-        forceUpdate()
+        quranPlayer?.sourceChanged(isRunning: controller.isActive())
+
+        // Get current state from the new controller
+        update(controller)
     }
 
     // MARK: - Quran player
@@ -771,13 +774,16 @@ class MusicManager: ObservableObject {
 
     func forceUpdate() {
         // Request immediate update from the active controller
-        Task { [weak self] in
-            if self?.activeController?.isActive() == true {
-                if let youtubeController = self?.activeController as? YouTubeMusicController {
-                    await youtubeController.pollPlaybackState()
-                } else {
-                    await self?.activeController?.updatePlaybackInfo()
-                }
+        if let activeController { update(activeController) }
+    }
+
+    private func update(_ controller: any MediaControllerProtocol) {
+        Task {
+            guard controller.isActive() else { return }
+            if let youtubeController = controller as? YouTubeMusicController {
+                await youtubeController.pollPlaybackState()
+            } else {
+                await controller.updatePlaybackInfo()
             }
         }
     }
