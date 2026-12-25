@@ -230,6 +230,73 @@ struct FocusSessionTests {
         }
     }
 
+    @Test(arguments: [true, false])
+    func aClockMovedBackDoesNotStretchATimer(isAdvancedEveryMinute: Bool) {
+        for late in [0, 0.05] {
+            var session = FocusSession(.timer(minutes: 25), at: at(0))
+            if isAdvancedEveryMinute {
+                for minute in 1..<25 {
+                    let now = at(Double(minute), clockMoved: minute < 10 ? 0 : -60)
+                    #expect(session.advance(to: now).isEmpty)
+                }
+            }
+            #expect(session.remaining(at: at(24, clockMoved: -60)) == 60)
+            #expect(session.nextChange(at: at(24, clockMoved: -60)) == 60)
+            let events = session.advance(to: at(25 + late, clockMoved: -60))
+            #expect(events.map(\.ending) == [.timer])
+            #expect(events.first?.at == date(-35))
+            #expect(events.first?.stretch?.seconds == 1500)
+            #expect(session.isOver)
+        }
+    }
+
+    @Test(arguments: [true, false])
+    func aClockMovedBackAfterSleepCountsTheSame(isAdvancedEveryMinute: Bool) {
+        var session = FocusSession(.timer(minutes: 25), at: at(0))
+        session.sleep(at: at(10))
+        _ = session.advance(to: at(20, slept: 10))
+        if isAdvancedEveryMinute {
+            for minute in 21..<28 {
+                #expect(session.advance(to: at(Double(minute), slept: 10, clockMoved: -3)).isEmpty)
+            }
+        }
+        let events = session.advance(to: at(28, slept: 10, clockMoved: -3))
+        #expect(events.map(\.at) == [date(25)])
+        #expect(events.first?.stretch?.seconds == 1080)
+    }
+
+    @Test func aTimerPausedAfterTheClockMovedBackKeepsItsLength() {
+        var session = FocusSession(.timer(minutes: 25), at: at(0))
+        session.pause(at: at(15, clockMoved: -60))
+        #expect(session.remaining(at: at(20, clockMoved: -60)) == 600)
+        session.resume(at: at(20, clockMoved: -60))
+        #expect(session.advance(to: at(30, clockMoved: -60)).map(\.at) == [date(-30)])
+    }
+
+    @Test func aPauseOrSleepSettlesATimerThatCountedItsLength() {
+        let changes: [(inout FocusSession, NotchMoment) -> Void] = [{ $0.sleep(at: $1) }, { $0.pause(at: $1) }]
+        for change in changes {
+            var session = FocusSession(.timer(minutes: 25), at: at(0))
+            change(&session, at(25.05, clockMoved: -60))
+            #expect(session.isOver)
+            let events = session.advance(to: at(85, slept: 59, clockMoved: -60))
+            #expect(events.map(\.at) == [date(-35)])
+            #expect(events.first?.stretch?.seconds == 1500)
+        }
+    }
+
+    @Test(arguments: [true, false])
+    func aClockMovedForwardEndsATimerAtOnce(isAdvancedEveryMinute: Bool) {
+        var session = FocusSession(.timer(minutes: 25), at: at(0))
+        if isAdvancedEveryMinute {
+            for minute in 1...10 { #expect(session.advance(to: at(Double(minute))).isEmpty) }
+        }
+        let events = session.advance(to: at(10, clockMoved: 60))
+        #expect(events.map(\.at) == [date(25)])
+        #expect(events.first?.stretch?.seconds == 600)
+        #expect(session.isOver)
+    }
+
     @Test func newLengthsWaitForTheNextSession() {
         var lengths = FocusLengths(focus: 50, shortBreak: 10, longBreak: 20)
         var session = pomodoro(lengths)
@@ -278,6 +345,50 @@ struct FocusSessionTests {
                 #expect(session.stretch(at: restored(4))?.seconds == 660)
             }
         }
+    }
+
+    @Test(arguments: [5.0, 100_000.0])
+    func aRestoredTimerThatEndedWhileClosedReportsWhen(awakeTime: TimeInterval) throws {
+        var session = try reopened(FocusSession(.timer(minutes: 25), at: at(0)))
+        session.sleep(at: at(10))
+        let events = session.advance(to: NotchMoment(date: date(34), awakeTime: awakeTime))
+        #expect(events.map(\.at) == [date(25)])
+        #expect(events.first?.stretch?.seconds == 600)
+        #expect(session.isOver)
+    }
+
+    @Test(arguments: [5.0, 100_000.0])
+    func aRestoredPausedTimerStaysPaused(awakeTime: TimeInterval) throws {
+        var session = FocusSession(.timer(minutes: 25), at: at(0))
+        session.pause(at: at(10))
+        session = try reopened(session)
+        session.sleep(at: at(11))
+        let opened = NotchMoment(date: date(90), awakeTime: awakeTime)
+        #expect(session.advance(to: opened).isEmpty)
+        #expect(session.isPaused)
+        #expect(session.remaining(at: opened) == 900)
+        #expect(session.stretch(at: opened)?.seconds == 600)
+        session.resume(at: opened)
+        let events = session.advance(to: NotchMoment(date: date(105), awakeTime: awakeTime + 900))
+        #expect(events.map(\.at) == [date(105)])
+        #expect(events.first?.stretch?.seconds == 1500)
+    }
+
+    @Test(arguments: [5.0, 100_000.0])
+    func aRestoredBreakWaitsPaused(awakeTime: TimeInterval) throws {
+        var session = pomodoro()
+        _ = session.advance(to: at(26))
+        session = try reopened(session)
+        session.sleep(at: at(27))
+        let opened = NotchMoment(date: date(90), awakeTime: awakeTime)
+        #expect(session.advance(to: opened).isEmpty)
+        #expect(session.phase == .shortBreak)
+        #expect(session.isPaused)
+        #expect(session.remaining(at: opened) == 180)
+        #expect(session.stretch(at: opened) == nil)
+        session.resume(at: opened)
+        let events = session.advance(to: NotchMoment(date: date(93), awakeTime: awakeTime + 180))
+        #expect(events == [.init(ending: .shortBreak, at: date(93), stretch: nil)])
     }
 
     @Test func whatMakesNoSenseChangesNothing() {

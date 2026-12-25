@@ -93,14 +93,14 @@ public struct FocusSession: Codable, Equatable, Sendable {
         case .pomodoro:
             phaseLength.map { $0 - elapsed(at: now) }
         case .timer:
-            timerLeft ?? max(0, timerEnd?.timeIntervalSince(now.date) ?? 0)
+            timerLeft ?? timerRemaining(at: now)
         case .stopwatch:
             nil
         }
     }
 
     public func elapsed(at now: NotchMoment) -> TimeInterval {
-        min(counted + awakeSeconds(until: now), phaseLength ?? .infinity)
+        min(countedSeconds(until: now), phaseLength ?? .infinity)
     }
 
     public func nextChange(at now: NotchMoment) -> TimeInterval? {
@@ -110,9 +110,9 @@ public struct FocusSession: Codable, Equatable, Sendable {
     public mutating func pause(at now: NotchMoment) {
         endPhases(until: now)
         guard isRunning else { return }
+        if timerEnd != nil { timerLeft = timerRemaining(at: now) }
         counted = elapsed(at: now)
         countingFrom = nil
-        timerLeft = timerEnd?.timeIntervalSince(now.date)
         timerEnd = nil
         isPaused = true
     }
@@ -154,21 +154,31 @@ public struct FocusSession: Codable, Equatable, Sendable {
     }
 
     private var phaseLength: TimeInterval? {
-        guard case .pomodoro(let lengths) = mode else { return nil }
-        let minutes: Int? = switch phase {
-        case .focus: lengths.focus
-        case .shortBreak: lengths.shortBreak
-        case .longBreak: lengths.longBreak
-        case .waiting: nil
+        let minutes: Int? = switch (mode, phase) {
+        case (.timer(let minutes), _): minutes
+        case (.pomodoro(let lengths), .focus): lengths.focus
+        case (.pomodoro(let lengths), .shortBreak): lengths.shortBreak
+        case (.pomodoro(let lengths), .longBreak): lengths.longBreak
+        case (.pomodoro, .waiting), (.stopwatch, _): nil
         }
         return minutes.map { TimeInterval($0 * 60) }
     }
 
+    private func timerRemaining(at now: NotchMoment) -> TimeInterval {
+        guard let timerEnd, let phaseLength else { return 0 }
+        return max(0, min(timerEnd.timeIntervalSince(now.date), phaseLength - elapsed(at: now)))
+    }
+
     private func awakeSeconds(until now: NotchMoment) -> TimeInterval {
-        guard let countingFrom else { return 0 }
-        let awake = max(0, now.awakeTime - countingFrom.awakeTime)
-        guard let timerEnd, timerEnd <= now.date else { return awake }
-        return min(awake, max(0, timerEnd.timeIntervalSince(countingFrom.date)))
+        countingFrom.map { max(0, now.awakeTime - $0.awakeTime) } ?? 0
+    }
+
+    private func countedSeconds(until now: NotchMoment) -> TimeInterval {
+        let awake = awakeSeconds(until: now)
+        guard let countingFrom, let timerEnd, timerEnd < now.date else { return counted + awake }
+        let passed = max(awake, now.date.timeIntervalSince(countingFrom.date))
+        let late = now.date.timeIntervalSince(timerEnd)
+        return counted + max(0, min(awake, passed - late))
     }
 
     private mutating func startFocus(at now: NotchMoment) {
@@ -180,8 +190,7 @@ public struct FocusSession: Codable, Equatable, Sendable {
 
     private mutating func endPhases(until now: NotchMoment) {
         if let timerEnd {
-            if timerEnd <= now.date { endTimer(at: timerEnd, now: now) }
-            return
+            return endTimer(ifReached: timerEnd, at: now)
         }
         while isRunning, let phaseLength {
             let late = counted + awakeSeconds(until: now) - phaseLength
@@ -190,9 +199,13 @@ public struct FocusSession: Codable, Equatable, Sendable {
         }
     }
 
-    private mutating func endTimer(at end: Date, now: NotchMoment) {
+    private mutating func endTimer(ifReached end: Date, at now: NotchMoment) {
+        guard let phaseLength else { return }
+        let lateByDate = now.date.timeIntervalSince(end)
+        let lateByLength = counted + awakeSeconds(until: now) - phaseLength
+        guard max(lateByDate, lateByLength) >= 0 else { return }
         counted = elapsed(at: now)
-        report(.timer, at: end)
+        report(.timer, at: lateByDate >= lateByLength ? end : now.date.addingTimeInterval(-lateByLength))
         countingFrom = nil
         timerEnd = nil
         isOver = true
