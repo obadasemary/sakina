@@ -286,50 +286,67 @@ struct QuranSessionTests {
     }
 
     @Test func everyShortSequenceKeepsTheRules() {
-        var checked = 0
-        var violation: String?
-        func extend(_ walk: Walk, depth: Int) {
-            guard violation == nil else { return }
-            for call in Call.allCases {
-                var next = walk
-                if let broken = next.perform(call, adhanSounds: next.adhan) {
-                    violation = broken
-                    return
-                }
-                checked += 1
-                if depth > 1 { extend(next, depth: depth - 1) }
-            }
+        #expect(violation(from: Walk(), depth: 4) == nil)
+    }
+
+    @Test(arguments: [
+        (Call.retrying(1), QuranSession.Phase.connecting),
+        (Call.retrying(2), .connecting),
+        (Call.retrying(3), .connecting),
+        (Call.retrying(3) + [.retryDue, .failed], .failed),
+        ([.chooseSurah, .started, .stop], .stopped),
+        ([.chooseSurah, .started, .adhanBegan], .connecting),
+        ([.chooseSurah, .started, .otherMusic], .stopped),
+        ([.chooseCairoInAdhan], .connecting),
+        ([.chooseCairo, .stop, .playInAdhan], .connecting),
+    ])
+    private func everySequenceFromARareStateKeepsTheRules(calls: [Call], phase: QuranSession.Phase) {
+        var walk = Walk()
+        for call in calls {
+            #expect(walk.perform(call, adhanSounds: walk.adhan) == nil)
         }
-        extend(Walk(), depth: 4)
-        #expect(violation == nil)
-        #expect(checked > 80_000)
+        #expect(walk.phase == phase)
+        #expect(violation(from: walk, depth: 3) == nil)
     }
 
     @Test(arguments: UInt64(1)...20)
     func longSequencesKeepTheRules(seed: UInt64) {
         var generator = Seeded(state: seed)
-        var pairs: Set<[Call]> = []
         for _ in 0..<50 {
             var walk = Walk()
             for _ in 0..<60 {
                 let call = Call.allCases.randomElement(using: &generator)!
-                let violation = walk.perform(call, adhanSounds: walk.adhan && Bool.random(using: &generator))
-                pairs.formUnion([Array(walk.calls.suffix(2))])
-                guard violation == nil else {
-                    Issue.record("\(violation!)")
+                let adhanSounds = walk.adhan && Bool.random(using: &generator)
+                if let violation = walk.perform(call, adhanSounds: adhanSounds) {
+                    Issue.record("\(violation)")
                     return
                 }
             }
         }
-        #expect(pairs.filter { $0.count == 2 }.count == Call.allCases.count * Call.allCases.count)
+    }
+
+    private func violation(from walk: Walk, depth: Int) -> String? {
+        guard depth > 0 else { return nil }
+        for call in Call.allCases {
+            var next = walk
+            if let violation = next.perform(call, adhanSounds: next.adhan) ?? violation(from: next, depth: depth - 1) {
+                return violation
+            }
+        }
+        return nil
     }
 }
 
 private enum Call: CaseIterable {
     case chooseCairo, chooseJordan, chooseSurah, play, stop, otherMusic
+    case chooseCairoInAdhan, playInAdhan
     case adhanBegan, adhanEndedResuming, adhanEndedQuietly
     case started, failed, retryDue, reachedEnd
     case lateStarted, lateFailed, lateRetryDue, lateReachedEnd
+
+    static func retrying(_ times: Int) -> [Call] {
+        [.chooseCairo, .failed] + Array(repeating: [.retryDue, .failed], count: times - 1).joined()
+    }
 }
 
 private struct Walk {
@@ -354,6 +371,12 @@ private struct Walk {
         case .chooseJordan: effects = session.choose(.station("jordan"), adhanSounds: adhanSounds)
         case .chooseSurah: effects = session.choose(.surah(reciter: "r", number: 67), adhanSounds: adhanSounds)
         case .play: effects = session.play(adhanSounds: adhanSounds)
+        case .chooseCairoInAdhan:
+            adhan = true
+            effects = session.choose(.station("cairo"), adhanSounds: true)
+        case .playInAdhan:
+            if !wasActive, session.item != nil { adhan = true }
+            effects = session.play(adhanSounds: true)
         case .stop: effects = session.stop(at: 40)
         case .otherMusic: effects = session.otherMusicStarted(at: 40)
         case .adhanBegan:
@@ -378,8 +401,8 @@ private struct Walk {
         }
 
         switch call {
-        case .chooseCairo, .chooseJordan, .chooseSurah: mayStart = isActive
-        case .play where !wasActive: mayStart = isActive
+        case .chooseCairo, .chooseJordan, .chooseSurah, .chooseCairoInAdhan: mayStart = isActive
+        case .play where !wasActive, .playInAdhan where !wasActive: mayStart = isActive
         case .stop, .otherMusic: mayStart = false
         case .lateStarted, .lateFailed, .lateRetryDue, .lateReachedEnd:
             if session != before || !effects.isEmpty { return broken("a late answer had an effect") }
@@ -389,7 +412,12 @@ private struct Walk {
         for effect in effects {
             if let problem = apply(effect) { return broken(problem) }
         }
+        if session.phase == .failed { mayStart = false }
         return stateProblem.map(broken)
+    }
+
+    var phase: QuranSession.Phase {
+        session.phase
     }
 
     private var isActive: Bool {
@@ -408,13 +436,14 @@ private struct Walk {
 
     private mutating func apply(_ effect: QuranSession.Effect) -> String? {
         switch effect {
-        case .open(let item, _, let attempt):
+        case .open(let item, let place, let attempt):
             if adhan { return "opened during the adhan" }
             if stream != .closed { return "opened a second stream" }
             if !hasSlot { return "opened without the slot" }
             if !mayStart { return "opened without being asked" }
             if attempt <= lastAttempt || attempt != session.attempt { return "attempt did not grow" }
             if item != session.item { return "opened another item" }
+            if case .station = item, place != 0 { return "opened live radio at a place" }
             lastAttempt = attempt
             stream = .running
         case .resume:
