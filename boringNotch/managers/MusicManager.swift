@@ -239,6 +239,14 @@ class MusicManager: ObservableObject {
             quranPlayer.sourceReported(state)
         } else if !isOwn {
             updateFromPlaybackState(state)
+            let supportsFavorite = sourceController?.supportsFavorite ?? false
+            if supportsFavorite != canFavoriteTrack {
+                canFavoriteTrack = supportsFavorite
+            }
+            let supportsVolumeControl = sourceController?.supportsVolumeControl ?? false
+            if supportsVolumeControl != volumeControlSupported {
+                volumeControlSupported = supportsVolumeControl
+            }
         }
     }
 
