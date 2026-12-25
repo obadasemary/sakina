@@ -135,6 +135,26 @@ struct AdhanSoundSessionTests {
         #expect(session.end(resumesPlayback: true, playerHasQuit: true, at: seconds(80)) == true)
     }
 
+    @Test func anAdhanThatInterruptsATestKeepsTheStationChosenInIt() {
+        var session = AdhanSoundSession()
+        #expect(session.start(.test, musicIsPlaying: true, at: start) == true)
+        session.playbackChanged(isPlaying: false)
+        session.startAfterwards()
+        #expect(session.start(.adhan, musicIsPlaying: true, at: seconds(5)) == true)
+        #expect(session.end(resumesPlayback: true, playerHasQuit: true, at: seconds(90)) == true)
+    }
+
+    @Test func anAdhanForgetsAStationThatOtherMusicReplacedInTheTest() {
+        var session = AdhanSoundSession()
+        #expect(session.start(.test, musicIsPlaying: true, at: start) == true)
+        session.playbackChanged(isPlaying: false)
+        session.startAfterwards()
+        session.playbackChanged(isPlaying: true)
+        #expect(session.start(.adhan, musicIsPlaying: true, at: seconds(5)) == true)
+        session.playbackChanged(isPlaying: false)
+        #expect(session.end(resumesPlayback: true, playerHasQuit: true, at: seconds(90)) == false)
+    }
+
     @Test func theLastWishDuringTheAdhanCounts() {
         var session = AdhanSoundSession()
         #expect(session.start(.adhan, musicIsPlaying: true, at: start) == true)

@@ -115,13 +115,38 @@ struct QuranSessionTests {
         #expect(session.engineFailed(attempt: 5, at: 0) == [.closeStream, .retry(after: 3, attempt: 5)])
     }
 
-    @Test func aSuccessfulStartResetsTheRetries() {
+    @Test func aStartAloneDoesNotResetTheRetries() {
         var session = QuranSession()
         _ = session.choose(cairo, adhanSounds: false)
-        _ = session.engineFailed(attempt: 1, at: 0)
+        for (index, wait) in [3.0, 9, 18].enumerated() {
+            let attempt = index + 1
+            session.engineStarted(attempt: attempt)
+            #expect(session.engineFailed(attempt: attempt, at: 1) == [.closeStream, .retry(after: wait, attempt: attempt)])
+            _ = session.retryDue(attempt: attempt)
+        }
+        session.engineStarted(attempt: 4)
+        #expect(session.engineFailed(attempt: 4, at: 1) == [.closeStream])
+        #expect(session.phase == .failed)
+    }
+
+    @Test(arguments: [(29.9, 9.0), (30, 3)])
+    func thirtySecondsOfPlayingResetTheRetries(played: TimeInterval, wait: TimeInterval) {
+        var session = playing(cairo)
+        _ = session.engineFailed(attempt: 1, at: 1)
         _ = session.retryDue(attempt: 1)
         session.engineStarted(attempt: 2)
-        #expect(session.engineFailed(attempt: 2, at: 60) == [.closeStream, .retry(after: 3, attempt: 2)])
+        #expect(session.engineFailed(attempt: 2, at: played) == [.closeStream, .retry(after: wait, attempt: 2)])
+    }
+
+    @Test func aSurahCountsWhatItPlayedNotItsPlace() {
+        var session = playing(mulk)
+        _ = session.engineFailed(attempt: 1, at: 40)
+        _ = session.retryDue(attempt: 1)
+        session.engineStarted(attempt: 2)
+        #expect(session.engineFailed(attempt: 2, at: 41) == [.closeStream, .retry(after: 9, attempt: 2)])
+        _ = session.retryDue(attempt: 2)
+        session.engineStarted(attempt: 3)
+        #expect(session.engineFailed(attempt: 3, at: 71) == [.closeStream, .retry(after: 3, attempt: 3)])
     }
 
     @Test func aStationThatEndsIsALostConnection() {

@@ -19,7 +19,9 @@ public struct AdhanSoundSession: Sendable {
         let shouldPause = musicIsPlaying || isResuming(at: now)
         resumedAt = nil
         if shouldPause || interruption == nil {
+            let startsSakina = interruption?.isWaitingForSakina == true
             interruption = PlaybackInterruption(wasPlaying: shouldPause)
+            if startsSakina { interruption?.startAfterwards() }
         }
         return shouldPause
     }

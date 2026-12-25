@@ -27,6 +27,7 @@ public struct QuranSession: Equatable, Sendable {
     }
 
     private static let retryDelays: [TimeInterval] = [3, 9, 18]
+    private static let steadyPlaying: TimeInterval = 30
 
     public private(set) var item: QuranItem?
     public private(set) var phase = Phase.idle
@@ -82,11 +83,11 @@ public struct QuranSession: Equatable, Sendable {
         guard attempt == self.attempt, stream == .opening else { return }
         stream = .started
         phase = .playing
-        retries = 0
     }
 
     public mutating func engineFailed(attempt: Int, at place: TimeInterval) -> [Effect] {
         guard attempt == self.attempt, stream != .closed else { return [] }
+        if stream == .started, place - self.place >= Self.steadyPlaying { retries = 0 }
         remember(place)
         let closing = closeStream()
         guard isActive, wait == nil else { return closing }

@@ -8,6 +8,10 @@ public struct PlaybackInterruption: Sendable {
         self.wasPlaying = wasPlaying
     }
 
+    var isWaitingForSakina: Bool {
+        startsSakina && !wasRestartedByUser
+    }
+
     public func shouldResume(playerHasQuit: Bool) -> Bool {
         wasPlaying && !wasRestartedByUser && (startsSakina || !playerHasQuit)
     }
