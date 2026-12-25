@@ -95,6 +95,54 @@ final class StoreFixtureTests {
         expectTasks(tasks, in: PlannerStore(url: url))
     }
 
+    @Test func phase4bStoreGainsFocusAndKeepsItsTasks() throws {
+        let url = try copy(of: "Planner-1.0.0")
+        let tasks = try plannedTasks()
+        let stretch = FocusSession.Stretch(
+            id: UUID(), startedAt: Date(timeIntervalSinceReferenceDate: 800_000_000), taskName: "Reading", seconds: 1500
+        )
+        do {
+            let store = PlannerStore(url: url)
+            expectTasks(tasks, in: store)
+            #expect(store.focusSeconds(on: today) == 0)
+            #expect(store.savedSession == nil)
+            store.save(stretch, nil, on: today)
+            #expect(store.isSaving)
+        }
+        let store = PlannerStore(url: url)
+        expectTasks(tasks, in: store)
+        #expect(store.focusSeconds(on: today) == 1500)
+        let file = StoreFile(PlannerSchema.self, migrations: PlannerMigrations.self, url: url) { _ in }
+        let records = try ModelContext(file.container).fetch(FetchDescriptor<PlannerSchema.FocusRecord>())
+        #expect(records.map(\.id) == [stretch.id])
+        #expect(records.map(\.day) == [today.id])
+        #expect(records.map(\.startedAt) == [stretch.startedAt])
+        #expect(records.map(\.taskName) == ["Reading"])
+    }
+
+    @Test(arguments: [true, false])
+    func aSakinaFromPhase4bLeavesVersion2Untouched(isMigrated: Bool) throws {
+        let url = isMigrated ? try copy(of: "Planner-1.0.0") : folder.appending(path: "New.store")
+        do {
+            let store = PlannerStore(url: url)
+            store.save(FocusSession.Stretch(id: UUID(), startedAt: .now, taskName: nil, seconds: 60), nil, on: today)
+            #expect(store.isSaving)
+        }
+        try runSQL("PRAGMA wal_checkpoint(TRUNCATE)", on: url)
+        let before = try Data(contentsOf: url)
+
+        let task = try #require(plannedTasks().first)
+        let old = StoreFile(PlannerSchemaV1.self, url: url) { context in
+            _ = try context.fetch(FetchDescriptor<PlannerSchemaV1.TaskRecord>())
+        }
+        #expect(!old.isSaving)
+        old.save { $0.insert(PlannerSchemaV1.TaskRecord(task)) }
+        #expect(!old.isSaving)
+        #expect(try Data(contentsOf: url) == before)
+        #expect(PlannerStore(url: url).focusSeconds(on: today) == 60)
+        #expect(PlannerStore(url: url).isSaving)
+    }
+
     @Test func aStoreWhoseSecondListCannotBeReadShowsNeither() throws {
         let url = try copy(of: "Worship-1.0.0")
         try runSQL("ALTER TABLE ZCUSTOMDHIKRRECORD RENAME TO ZHIDDEN", on: url)
