@@ -44,6 +44,116 @@ struct DayActivitiesTests {
         #expect(slot.layout(on: main).wings == .taskStart)
     }
 
+    @Test func aTimerAsksForTheWingsUntilItEnds() throws {
+        let request = try #require(NotchRequest.focusTimer(FocusSession(.stopwatch, at: at(0))))
+        #expect(request.id == "focusTimer")
+        #expect(request.priority == .timer)
+        #expect(request.places == [.wings])
+        #expect(request.isActive)
+        #expect(request.lifetime == .untilWithdrawn)
+        #expect(request.whenBlocked == .wait(until: nil))
+        #expect(request.visibility == .unlessNotchHidden)
+        #expect(!request.blocksHoverOpen)
+    }
+
+    @Test func timeIsUpTakesTheWingsAndTheRow() {
+        let request = NotchRequest.focusFinished(at: date(100))
+        #expect(request.id == "focusFinished")
+        #expect(request.priority == .timely)
+        #expect(request.places == [.wings, .row, .header])
+        #expect(request.isActive)
+        #expect(request.lifetime == .seconds(30))
+        #expect(request.whenBlocked == .wait(until: date(700)))
+        #expect(request.visibility == .always)
+        #expect(request.blocksHoverOpen)
+    }
+
+    @Test(arguments: [FocusSession.Phase.focus, .shortBreak])
+    func aRunningTimerSharesTheWingsWithMusic(phase: FocusSession.Phase) throws {
+        var session = FocusSession(.pomodoro(FocusLengths()), at: at(0))
+        if phase == .shortBreak { _ = session.advance(to: at(1500)) }
+        #expect(session.phase == phase)
+        var slot = NotchSlot()
+        slot.post(.music(isPlaying: true), at: at(1500))
+        slot.post(try #require(.focusTimer(session)), at: at(1500))
+        #expect(slot.layout(on: main).wings == .music)
+        #expect(slot.layout(on: main).sharedTimer == .focusTimer)
+    }
+
+    @Test func aPausedTimerShowsOnlyWithoutMusic() throws {
+        var session = FocusSession(.timer(minutes: 25), at: at(0))
+        session.pause(at: at(60))
+        var slot = NotchSlot()
+        slot.post(.music(isPlaying: true), at: at(60))
+        slot.post(try #require(.focusTimer(session)), at: at(60))
+        #expect(slot.layout(on: main).wings == .music)
+        #expect(slot.layout(on: main).sharedTimer == nil)
+        slot.withdraw(.music)
+        #expect(slot.layout(on: main).wings == .focusTimer)
+    }
+
+    @Test func aWaitingPomodoroShowsNothing() {
+        var session = FocusSession(.pomodoro(FocusLengths()), at: at(0))
+        _ = session.advance(to: at(1800))
+        #expect(session.phase == .waiting)
+        #expect(NotchRequest.focusTimer(session) == nil)
+        #expect(NotchRequest.focusTimer(nil) == nil)
+    }
+
+    @Test func aTimerThatIsOverShowsNothing() {
+        var session = FocusSession(.timer(minutes: 5), at: at(0))
+        session.pause(at: at(300))
+        #expect(session.isOver)
+        #expect(NotchRequest.focusTimer(session) == nil)
+    }
+
+    @Test func timeIsUpWaitsTenMinutesForTheAdhan() {
+        var slot = NotchSlot()
+        slot.post(.prayerAlert(isAdhan: true), at: at(0))
+        slot.post(.focusFinished(at: date(0)), at: at(0))
+        expect([.shown(.adhan)], from: &slot, at: 0)
+
+        var late = slot
+        expect([.ended(.focusFinished, .waitedTooLong)], from: &late, at: 660)
+        late.withdraw(.adhan)
+        expect([], from: &late, at: 660)
+        #expect(late.layout(on: main).wings == nil)
+
+        slot.withdraw(.adhan)
+        expect([.shown(.focusFinished)], from: &slot, at: 540)
+        #expect(slot.layout(on: main).wings == .focusFinished)
+        #expect(slot.layout(on: main).row == .focusFinished)
+        expect([.ended(.focusFinished, .expired)], from: &slot, at: 570)
+    }
+
+    @Test func aSecondTimeIsUpReplacesOneThatWaits() {
+        var slot = NotchSlot()
+        slot.post(.prayerAlert(isAdhan: true), at: at(0))
+        slot.post(.focusFinished(at: date(0)), at: at(0))
+        expect([.shown(.adhan)], from: &slot, at: 0)
+        slot.post(.focusFinished(at: date(300)), at: at(300))
+        expect([], from: &slot, at: 660)
+        slot.withdraw(.adhan)
+        expect([.shown(.focusFinished)], from: &slot, at: 660)
+        expect([.ended(.focusFinished, .expired)], from: &slot, at: 690)
+        #expect(slot.layout(on: main).wings == nil)
+    }
+
+    @Test(arguments: [true, false])
+    func timeIsUpAndATaskComeInOrder(isTaskFirst: Bool) {
+        let requests: [NotchRequest] = [.taskStart(until: date(3600)), .focusFinished(at: date(0))]
+        let inOrder = isTaskFirst ? requests : requests.reversed()
+        let (first, second) = (inOrder[0].id, inOrder[1].id)
+        var slot = NotchSlot()
+        inOrder.forEach { slot.post($0, at: at(0)) }
+        expect([.shown(first)], from: &slot, at: 0)
+        #expect(slot.layout(on: main).wings == first)
+        #expect(slot.layout(on: main).row == first)
+        expect([.ended(first, .expired), .shown(second)], from: &slot, at: 30)
+        #expect(slot.layout(on: main).wings == second)
+        expect([.ended(second, .expired)], from: &slot, at: 60)
+    }
+
     private func expect(
         _ events: [NotchEvent], from slot: inout NotchSlot, at seconds: TimeInterval,
         sourceLocation: SourceLocation = #_sourceLocation
