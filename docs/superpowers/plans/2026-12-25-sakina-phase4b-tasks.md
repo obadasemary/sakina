@@ -167,6 +167,7 @@ public struct TaskDraft: Equatable, Sendable {
 ```swift
 @Test func elevenStaysElevenInAnotherTimeZone()   // 11:00 in Cairo and in New York: hour 11 in both, day unchanged
 @Test func aTaskMayEndAfterMidnight()             // 23:30 + 90 min ends 01:00 the next day
+@Test func elevenStaysElevenOnClockChangeDays()   // Cairo 2027-04-30 and New York 2027-11-07: the start's hour is 11
 @Test func aTaskOnAClockChangeKeepsItsLength()    // New York 2027-03-14, 02:30 for 60 min: starts 03:30, lasts 3600 s
 @Test func runningIncludesTheStartAndNotTheEnd()
 @Test func aDoneTaskIsNotRunning()
@@ -182,11 +183,11 @@ public struct TaskDraft: Equatable, Sendable {
 @Test func editingMovesATaskToItsNewDay()
 @Test func deletingSurvivesReopening()
 @Test func aFailedSaveKeepsTheChangeUntilTheNextOne()     // save, done and delete, each
-@Test func aFileFromANewerVersionIsLeftUntouched()        // labelled 2.0.0: same bytes after, isSaving false
+@Test func aFileFromANewerVersionIsLeftUntouched()        // labelled one major version above the current schema, not a fixed number: same bytes after, isSaving false
 @Test func changesReachWhoeverReadThem()
 ```
 - [ ] **Step 2: Run them.** Expected: FAIL, types missing.
-- [ ] **Step 3: Implement.** `PlannerSchemaV1` is version 1.0.0 with one model, `TaskRecord` (`id` unique, `name`, `day`, `startMinute`, `minutes`, `isDone`). It stores what the clock said, never a `Date`. The store caches by day and keeps unsaved changes, as `WorshipStore` does.
+- [ ] **Step 3: Implement.** `PlannerSchemaV1` is version 1.0.0 with one model, `TaskRecord` (`id` unique, `name`, `day`, `startMinute`, `minutes`, `isDone`). It stores what the clock said, never a `Date`. A start is made from calendar components (day, hour, minute), never by adding minutes to the start of the day, which is an hour off when the clocks change. The store caches by day and keeps unsaved changes, as `WorshipStore` does.
 - [ ] **Step 4: Run all package tests.** Expected: PASS.
 - [ ] **Step 5: Commit** "Add timed tasks and their own store".
 
@@ -247,7 +248,7 @@ extension NotchRequest { public static func taskStart(until end: Date) -> NotchR
 
 **Files:**
 - Create: `PageRail.swift`, `Day/PlannerServices.swift`, `Day/DayPage.swift`, `Day/DayTabView.swift`, `Day/DayNotchState.swift`, `Day/TasksView.swift`
-- Modify: `Worship/WorshipTabView.swift`, `Worship/WorshipPage.swift`, `Settings/SakinaDefaults.swift`, `enums/generic.swift`, `TabSelectionView.swift`, `ContentView.swift`, `Localizable.xcstrings`
+- Modify: `Worship/WorshipTabView.swift`, `Worship/WorshipPage.swift`, `Worship/WorshipNotchState.swift`, `Settings/SakinaDefaults.swift`, `enums/generic.swift`, `TabSelectionView.swift`, `ContentView.swift`, `Localizable.xcstrings`
 
 **Interfaces:**
 - Consumes: Tasks 1, 3 and 4.
@@ -275,7 +276,7 @@ enum DayPage: String, RailPage, Defaults.Serializable { case tasks }        // k
 - [ ] **Step 1: Move `WorshipRail` into `PageRail`** and render the Prayer tab before and after. Expected: identical pictures.
 - [ ] **Step 2: Add the tab.** `NotchViews.today`, icon `sun.max.fill`, "Today" / "اليوم", after Prayer. With one page the rail still shows its one icon.
 - [ ] **Step 3: Build `PlannerServices`.** The file is `Sakina/Planner.store`; in Debug with `--now` it is `Planner-now.store`, through the same `LaunchClock`. It holds the part's only timer, set to `TaskAlertPlanner.nextWake`. It updates after a store change, wake, clock change and time zone change. The zone is reset first with `TimeZone.ReferenceType.resetSystemTimeZone()`, as `DhikrReminder` does.
-- [ ] **Step 4: Build the Tasks page** like the mockup: arrows with the date, "New task", then rows of circle, time range and name. The arrows go to any day. The chosen day is kept per notch in `DayNotchState` and returns to today when the notch closes. A running task has `Color.prayerCurrent` behind it, green text and "Now, … left", which redraws once a minute only while shown. A done task is dimmed. An empty day has one quiet line. `NotSavingText` shows when `store.isSaving` is false. More rows than fit scroll and report `onScrollAreaHover`.
+- [ ] **Step 4: Build the Tasks page** like the mockup: arrows with the date, "New task", then rows of circle, time range and name. The arrows go to any day. The chosen day is kept per notch in `DayNotchState`, which `WorshipNotchState.Scope` puts in the environment beside its own state, so `ContentView` needs no second modifier. It returns to today when the notch closes. A running task has `Color.prayerCurrent` behind it, green text and "Now, … left", which redraws once a minute only while shown. A done task is dimmed. An empty day has one quiet line. `NotSavingText` shows when `store.isSaving` is false. More rows than fit scroll and report `onScrollAreaHover`.
 - [ ] **Step 5: Check.** Render ar and en: no tasks, 4 tasks, 9 tasks, two overlapping, a 60-letter name, a mixed Arabic and English name, tomorrow, not saving. Then the Arabic check and the build. Expected: matches section 6, and four tabs clear the camera.
 - [ ] **Step 6: Commit** "Add the Today tab with the day's tasks".
 
@@ -322,5 +323,6 @@ extension KeyboardShortcuts.Name { static let newTask: Self }     // "newTask", 
 - [ ] **Step 1: Write `Fixtures/Planner-1.0.0.store`** the same way as in Task 2: five tasks over three days, one done, one past midnight, one with an Arabic name. Add `opensThePlannerStoreOfPhase4b` to `StoreFixtureTests`. From the first build that runs on the user's Mac, or the merge if that is earlier, this file and `PlannerSchemaV1` are never changed: a later change is a new version.
 - [ ] **Step 2: Run everything:** package tests, the Arabic check, Debug and Release builds.
 - [ ] **Step 3: Idle check in the harness.** With no task left today: one timer, set to midnight, and no redraw with the notch closed.
-- [ ] **Step 4: Update** the README's feature list and the roadmap. Whole-branch review, fixes, then push and open the PR against `main`.
-- [ ] **Step 5: Add to "For the user to try"** in `autonomy.md`: typing in the entry window over another app, the shortcut, an alert with its sound on, an alert after real sleep, two displays. Then message the coordinator.
+- [ ] **Step 4: Ask for a measurement.** When the coordinator runs this build on the user's Mac, `scripts/performance/measure.py` in its idle state stays within its limits. It only reads the running app; never start one for it.
+- [ ] **Step 5: Update** the README's feature list and the roadmap. Whole-branch review, fixes, then push and open the PR against `main`.
+- [ ] **Step 6: Add to "For the user to try"** in `autonomy.md`: typing in the entry window over another app, the shortcut, an alert with its sound on, an alert after real sleep, two displays. Then message the coordinator.

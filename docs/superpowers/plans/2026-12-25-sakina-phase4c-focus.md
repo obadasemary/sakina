@@ -175,9 +175,11 @@ struct SavedFocusSession: Codable, Equatable { var session: FocusSession; var da
 
 @Test func aSessionBelongsToTheDayItStartedIn()           // 04:50 to 05:15 with Fajr at 05:00
 @Test func lessThanAMinuteIsNotKept()                     // 59 s no, 60 s yes; a session of 59 s leaves no record
-@Test func aCrashLosesAtMostAMinute()                     // 10:30 elapsed, a new tracker on the same file: 600 s, paused
+@Test func aCrashLosesAtMostAMinute()                     // 10:30 elapsed, a new tracker on the same file: 600 s, paused; the same when awakeTime starts again near zero, as after a restart
+@Test func aSavedSessionThatCannotBeReadIsDropped()       // no session, stretches kept, isSaving stays true
 @Test func quittingLosesNothing()
 @Test func aTimerThatEndedWhileClosedIsReported()         // ended 9 min ago: one event; 11 min ago: none; both saved
+@Test func aTimerThatEndedLongAgoInSleepIsQuiet()         // advance() on wake: 9 min ago one event, 11 min ago none; both saved
 @Test func aTimerStillRunningAfterALaunchGoesOn()         // time closed is not counted as focus
 @Test func breaksAreNotCounted()
 @Test func endingEarlyKeepsWhatWasDone()
@@ -187,7 +189,7 @@ struct SavedFocusSession: Codable, Equatable { var session: FocusSession; var da
 @Test func aFailedSaveIsRepeatedWithTheNextOne()
 ```
 - [ ] **Step 2: Run them.** Expected: FAIL.
-- [ ] **Step 3: Implement.** `PlannerSchemaV2` is 2.0.0: `PlannerSchemaV1.TaskRecord` unchanged, plus `FocusRecord` (`id` unique, `day`, `startedAt`, `seconds`, `taskName`) and `FocusStateRecord` (`id` unique and always 0, `data`). `PlannerMigrations` has one lightweight stage from V1 to V2; this shape was tried on 2026-12-25 and keeps the old rows. The task's name is stored, not its id, so deleting a task leaves its focus readable. While a session runs, the tracker saves the stretch and the session together, in one save, once a minute. A stretch replaces the one with the same id, and under 60 seconds it is not written. A nil session clears the saved one. The day is chosen when a stretch starts, and each focus phase of a Pomodoro is its own stretch.
+- [ ] **Step 3: Implement.** `PlannerSchemaV2` is 2.0.0: `PlannerSchemaV1.TaskRecord` unchanged, plus `FocusRecord` (`id` unique, `day`, `startedAt`, `seconds`, `taskName`) and `FocusStateRecord` (`id` unique and always 0, `data`). `PlannerMigrations` has one lightweight stage from V1 to V2; this shape was tried on 2026-12-25 and keeps the old rows. The task's name is stored, not its id, so deleting a task leaves its focus readable. While a session runs, the tracker saves the stretch and the session together, in one save, once a minute. A stretch replaces the one with the same id, and under 60 seconds it is not written. A nil session clears the saved one. `advance` and `restore` both leave out an event older than ten minutes. `restore` counts from the new `awakeTime`, never from the saved one. The day is chosen when a stretch starts, and each focus phase of a Pomodoro is its own stretch.
 - [ ] **Step 4: Run all package tests.** Expected: PASS.
 - [ ] **Step 5: Commit** "Keep focus time through quitting and crashes".
 
@@ -265,5 +267,6 @@ Defaults: `focusLengths` (`FocusLengths()`), `focusSound` (`true`), `focusGoalMi
 - [ ] **Step 1: Write `Fixtures/Planner-2.0.0.store`** as in 4b's Task 2: tasks, stretches on three days, and a paused Pomodoro in round 2. Add `opensThePlannerStoreOfPhase4c`. Frozen from the first build that runs on the user's Mac, or the merge, as in 4b.
 - [ ] **Step 2: Run everything:** package tests, the Arabic check, Debug and Release builds.
 - [ ] **Step 3: Idle check in the harness.** With no session, and with one paused or waiting: `FocusController` has no timer. Running with the notch hidden: one wake a minute and no redraw.
-- [ ] **Step 4: Update** the README and roadmap. Tell phase 7's thread, through the coordinator, that the two ids and `FocusController.shared.tracker.session` are merged. Whole-branch review, fixes, push, PR against `main`.
-- [ ] **Step 5: Add to "For the user to try":** a timer through a closed lid, the sound when time is up, a Pomodoro with music, "Start focus" from a task alert. Message the coordinator.
+- [ ] **Step 4: Ask for a measurement** with `scripts/performance/measure.py` when the coordinator runs this build, as in 4b: idle, then with a session running.
+- [ ] **Step 5: Update** the README and roadmap. Tell phase 7's thread, through the coordinator, that the two ids and `FocusController.shared.tracker.session` are merged. Whole-branch review, fixes, push, PR against `main`.
+- [ ] **Step 6: Add to "For the user to try":** a timer through a closed lid, the sound when time is up, a Pomodoro with music, "Start focus" from a task alert. Message the coordinator.

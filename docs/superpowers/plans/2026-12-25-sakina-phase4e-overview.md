@@ -115,7 +115,7 @@ public struct DayHistory: Equatable, Sendable {
 
 **Files:**
 - Create: `Day/OverviewView.swift`, `Day/OverviewClock.swift`
-- Modify: `Day/DayPage.swift` (`case overview` first, icon `square.grid.2x2.fill`), `Day/DayTabView.swift`, `Settings/SakinaDefaults.swift` (`dayPage` now starts as `.overview`), `Localizable.xcstrings`
+- Modify: `Day/DayPage.swift` (`case overview` first, icon `square.grid.2x2.fill`), `Day/DayTabView.swift`, `Settings/SakinaDefaults.swift` (`dayPage` is stored under the new key "todayPage" and starts as `.overview`, so that whoever used 4b to 4d also lands on it once), `Localizable.xcstrings`
 
 **Interfaces:**
 - Consumes: Task 1, `WorshipServices`, `PlannerServices`, `FocusController.shared.tracker`, `MusicManager.shared`, `HabitCircle`.
@@ -145,6 +145,6 @@ public struct DayHistory: Equatable, Sendable {
 
 - [ ] **Step 1: Run everything:** package tests, the Arabic check, Debug and Release builds.
 - [ ] **Step 2: Go through the design's "Done when" list,** one line of evidence for each: every page in ar and en against the mockup; a task alert during an adhan, and the song after both; the habit at 00:30; marks and focus after a new launch, a crash and each old fixture.
-- [ ] **Step 3: Idle check in the harness.** With no task left today, no session and the reminder off, phase 4 has one timer, for the next change of day, and nothing redraws with the notch closed.
+- [ ] **Step 3: Idle check in the harness.** With no task left today, no session and the reminder off, phase 4 has one timer, for the next change of day, and nothing redraws with the notch closed. When the coordinator runs this build, `scripts/performance/measure.py` stays within its idle and open limits.
 - [ ] **Step 4: Update** the README and mark phase 4 done in the roadmap. Whole-branch review, fixes, push, PR against `main`.
 - [ ] **Step 5: Add to "For the user to try":** a day used from morning to night, then the same day in history. Message the coordinator.

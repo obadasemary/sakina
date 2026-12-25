@@ -168,6 +168,6 @@ extension PlannerStore {
 - [ ] **Step 1: Build the list in Settings → Today:** color, name, edit, move up and down, remove, and "Add habit", with the same controls as My adhkar in Settings → Worship. The editor uses `EditorSheet` with a name and the eight colors. A new habit gets the first color not in use.
 - [ ] **Step 2: Check.** Render ar and en: empty, 4 and 9 habits, the editor with a blank name (saving disabled).
 - [ ] **Step 3: Write the fixture** as in 4b's Task 2: the content of 2.0.0 plus three habits, one hidden, and marks on ten days. Add `opensThePlannerStoreOfPhase4d`. Frozen from the first build that runs on the user's Mac, or the merge, as in 4b.
-- [ ] **Step 4: Run everything:** package tests, the Arabic check, Debug and Release builds. In the harness, the Habits page adds no timer.
+- [ ] **Step 4: Run everything:** package tests, the Arabic check, Debug and Release builds. In the harness, the Habits page adds no timer. When the coordinator runs this build, ask for an idle measurement with `scripts/performance/measure.py`.
 - [ ] **Step 5: Commit** "Add, order and remove habits in Settings". Update the README and roadmap. Whole-branch review, fixes, push, PR against `main`.
 - [ ] **Step 6: Add to "For the user to try":** a habit marked after midnight and again in the morning. Message the coordinator.
