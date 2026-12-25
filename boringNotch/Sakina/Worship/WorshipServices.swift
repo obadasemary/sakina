@@ -62,9 +62,9 @@ final class WorshipServices {
 
     func start() {
         guard changeTask == nil else { return }
-        updateAfter(NSWorkspace.didWakeNotification, in: NSWorkspace.shared.notificationCenter)
-        updateAfter(.NSSystemClockDidChange, in: .default)
-        observeLocation()
+        NSWorkspace.shared.notificationCenter.observe(NSWorkspace.didWakeNotification, for: self) { $0.update() }
+        NotificationCenter.default.observe(.NSSystemClockDidChange, for: self) { $0.update() }
+        PrayerLocationProvider.onChange(for: self) { $0.update() }
         preferencesTask = Task { [weak self] in
             for await _ in Defaults.updates(.prayerPreferences, initial: false) {
                 self?.update()
@@ -162,25 +162,6 @@ final class WorshipServices {
         store.setQuranPages(after.pagesToday, on: day)
         guard store.summary(of: day).quranPages == after.pagesToday else { return }
         Defaults[.quranCurrentPage] = after.currentPage
-    }
-
-    private func updateAfter(_ name: Notification.Name, in center: NotificationCenter) {
-        center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated {
-                self?.update()
-            }
-        }
-    }
-
-    private func observeLocation() {
-        withObservationTracking {
-            _ = PrayerLocationProvider.shared.revision
-        } onChange: { [weak self] in
-            Task { @MainActor in
-                self?.observeLocation()
-                self?.update()
-            }
-        }
     }
 
     private func update() {
