@@ -1211,9 +1211,11 @@
 				INFOPLIST_KEY_LSBackgroundOnly = NO;
 				INFOPLIST_KEY_LSUIElement = YES;
 				INFOPLIST_KEY_NSAppleEventsUsageDescription = "Sakina sends commands to your music app to show and control what's playing.";
+				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Sakina shows your calendar events in the notch.";
 				INFOPLIST_KEY_NSCalendarsUsageDescription = "Sakina shows your calendar events in the notch.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Sakina shows a live view from your camera in the mirror. Nothing is recorded.";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				INFOPLIST_KEY_NSRemindersFullAccessUsageDescription = "Sakina shows your scheduled reminders next to your calendar events.";
 				INFOPLIST_KEY_NSRemindersUsageDescription = "Sakina shows your scheduled reminders next to your calendar events.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -1265,9 +1267,11 @@
 				INFOPLIST_KEY_LSBackgroundOnly = NO;
 				INFOPLIST_KEY_LSUIElement = YES;
 				INFOPLIST_KEY_NSAppleEventsUsageDescription = "Sakina sends commands to your music app to show and control what's playing.";
+				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Sakina shows your calendar events in the notch.";
 				INFOPLIST_KEY_NSCalendarsUsageDescription = "Sakina shows your calendar events in the notch.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Sakina shows a live view from your camera in the mirror. Nothing is recorded.";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				INFOPLIST_KEY_NSRemindersFullAccessUsageDescription = "Sakina shows your scheduled reminders next to your calendar events.";
 				INFOPLIST_KEY_NSRemindersUsageDescription = "Sakina shows your scheduled reminders next to your calendar events.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
