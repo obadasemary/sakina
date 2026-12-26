@@ -15,12 +15,18 @@ final class LinkCleanedActivity: NotchActivityContent {
     }
 }
 
+extension PrayerTimeText {
+    func trackers(_ count: Int) -> String {
+        String(localized: "\(number(count)) trackers (\(count))", locale: locale)
+    }
+}
+
 private struct TrackerCount: View {
     let count: Int
     let text: PrayerTimeText
 
     var body: some View {
-        Text(String(localized: "\(text.number(count)) trackers (\(count))", locale: text.locale))
+        Text(text.trackers(count))
             .font(.system(size: 12))
             .foregroundStyle(Color.prayerSecondary)
             .lineLimit(1)

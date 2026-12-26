@@ -36,6 +36,7 @@ extension Defaults.Keys {
     static let focusGoalMinutes = Key<Int>("focusGoalMinutes", default: 120)
     static let focusMode = Key<FocusMode>("focusMode", default: .pomodoro)
     static let focusTimerMinutes = Key<Int>("focusTimerMinutes", default: 25)
+    static let toolsPage = Key<ToolsPage>("toolsPage", default: .clipboard)
     static let recordsClipboard = Key<Bool>("recordsClipboard", default: false)
     static let cleansLinks = Key<Bool>("cleansLinks", default: false)
     static let clipboardLifetime = Key<ClipboardLifetime>("clipboardLifetime", default: .day)

@@ -29,6 +29,7 @@ public enum NotchViews {
     case shelf
     case prayer
     case today
+    case tools
 }
 
 enum SettingsEnum {

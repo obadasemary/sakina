@@ -10,12 +10,16 @@ final class WorshipNotchState {
 
         @State private var worshipState = WorshipNotchState()
         @State private var dayState = DayNotchState()
+        @State private var toolsState = ToolsNotchState()
 
         func body(content: Content) -> some View {
             content
                 .environment(worshipState)
                 .environment(dayState)
+                .environment(toolsState)
+                .onAppear { toolsState.watchLock() }
                 .onChange(of: notchState) {
+                    toolsState.coverClipboard()
                     switch notchState {
                     case .closed:
                         worshipState.chosenAdhkarSet = nil
