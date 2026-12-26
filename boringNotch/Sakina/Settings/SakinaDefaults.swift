@@ -61,6 +61,7 @@ extension Defaults.Keys {
     static let clockStyle = Key<ClockStyle>("clockStyle", default: .horizon)
     static let showsClock = Key<Bool>("showsClock", default: true)
     static let clockFont = Key<ClockFont>("clockFont", default: .plain)
+    static let homeColumn = Key<HomeColumn?>("homeColumn")
 
     static func prayerAlertMode(for prayer: SakinaPrayer) -> Key<PrayerAlertMode> {
         Key("prayerAlertMode-\(prayer.rawValue)", default: .adhan)

@@ -360,6 +360,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
+        HomeColumn.saveFirstChoice()
         NotchActivities.start()
 
         if !Defaults[.showOnAllDisplays], !ScreenLock.shared.isLocked {
