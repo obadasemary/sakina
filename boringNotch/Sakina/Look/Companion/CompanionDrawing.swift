@@ -13,18 +13,16 @@ struct CompanionDrawing: View, Animatable {
 
     let shape: CompanionShape
     let light: RGB
-    var glow: Double
-    var strength: Double
+    nonisolated var glow: Double
+    nonisolated var strength: Double
     let breath: Double
     let flicker: Double
 
     nonisolated var animatableData: AnimatablePair<Double, Double> {
-        get { MainActor.assumeIsolated { AnimatablePair(glow, strength) } }
+        get { AnimatablePair(glow, strength) }
         set {
-            MainActor.assumeIsolated {
-                glow = newValue.first
-                strength = newValue.second
-            }
+            glow = newValue.first
+            strength = newValue.second
         }
     }
 

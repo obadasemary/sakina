@@ -38,12 +38,26 @@ public enum HijriDate {
         for day: WorshipDay,
         timeZone: TimeZone,
         locale: Locale,
-        dayOffset: Int = 0
+        dayOffset: Int = 0,
+        format: Format = .full
     ) -> String {
+        string(
+            for: noon(of: day, in: timeZone), timeZone: timeZone, locale: locale, dayOffset: dayOffset, format: format
+        )
+    }
+
+    public static func components(
+        for day: WorshipDay,
+        timeZone: TimeZone,
+        dayOffset: Int = 0
+    ) -> (year: Int, month: Int, day: Int) {
+        components(for: noon(of: day, in: timeZone), timeZone: timeZone, dayOffset: dayOffset)
+    }
+
+    private static func noon(of day: WorshipDay, in timeZone: TimeZone) -> Date {
         var gregorian = Calendar(identifier: .gregorian)
         gregorian.timeZone = timeZone
-        let noon = CivilDay(id: day.id).date(atMinute: 720, in: gregorian)
-        return string(for: noon, timeZone: timeZone, locale: locale, dayOffset: dayOffset)
+        return CivilDay(id: day.id).date(atMinute: 720, in: gregorian)
     }
 
     private static func calendar(in timeZone: TimeZone) -> Calendar {

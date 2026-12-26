@@ -34,9 +34,10 @@ struct ClockContext {
         let makkahText = text(in: TimeZone(identifier: "Asia/Riyadh") ?? .gmt)
         let prayerText = services.timeText
         let offset = Defaults[.hijriDayOffset]
+        let worshipDay = services.clock.day(at: now)
         func hijri(_ format: HijriDate.Format) -> String {
             HijriDate.string(
-                for: now, timeZone: services.timeZone, locale: prayerText.locale, dayOffset: offset, format: format
+                for: worshipDay, timeZone: services.timeZone, locale: prayerText.locale, dayOffset: offset, format: format
             )
         }
         var calendar = Calendar(identifier: .gregorian)
@@ -57,12 +58,12 @@ struct ClockContext {
         gregorian = macText.date(now)
         self.hijri = hijri(.short)
         hijriMonthYear = hijri(.monthYear)
-        hijriDay = HijriDate.components(for: now, timeZone: services.timeZone, dayOffset: offset).day
+        hijriDay = HijriDate.components(for: worshipDay, timeZone: services.timeZone, dayOffset: offset).day
         hijriDayText = prayerText.number(hijriDay)
         makkahTime = makkahText.shortTime(now)
         makkahPeriod = makkahText.period(now)
         let isInCity = services.timeZone.secondsFromGMT(for: now) == macTimeZone.secondsFromGMT(for: now)
-        city = isInCity ? services.configuration?.location.displayName : nil
+        city = isInCity ? services.configuration.map { CityCatalog.name(for: $0.location) } : nil
         next = services.configuration?.scheduler.next(after: now)
         isRTL = Locale.Language(identifier: CityCatalog.language).characterDirection == .rightToLeft
     }

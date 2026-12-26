@@ -65,4 +65,13 @@ struct HijriDateTests {
         #expect(written(.short) == short)
         #expect(written(.monthYear) == monthYear)
     }
+
+    @Test func worshipDayGivesTheSameDateInEveryFormat() throws {
+        let cairo = try #require(TimeZone(identifier: "Africa/Cairo"))
+        let day = WorshipDay(id: "2026-12-24")
+        #expect(HijriDate.components(for: day, timeZone: cairo) == (1448, 7, 15))
+        #expect(HijriDate.components(for: day, timeZone: cairo, dayOffset: 1) == (1448, 7, 16))
+        let short = HijriDate.string(for: day, timeZone: cairo, locale: Locale(identifier: "en_US"), format: .short)
+        #expect(short == "15 Rajab 1448")
+    }
 }

@@ -81,7 +81,7 @@ struct ToolsActivitiesTests {
         }
     }
 
-    @Test func keepAwakeCoversTheFace() {
+    @Test func keepAwakeCoversTheCompanion() {
         var slot = NotchSlot()
         slot.post(.keepAwake(), at: at(0))
         slot.post(.companion(), at: at(1))
