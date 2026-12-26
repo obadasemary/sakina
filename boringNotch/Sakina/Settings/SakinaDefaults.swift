@@ -9,6 +9,7 @@ extension TasbeehTarget: @retroactive Defaults.Serializable {}
 extension ReminderSchedule: @retroactive Defaults.Serializable {}
 extension FocusLengths: @retroactive Defaults.Serializable {}
 extension ClipboardLifetime: @retroactive Defaults.Serializable {}
+extension ShortcutTiles: @retroactive Defaults.Serializable {}
 
 extension Defaults.Keys {
     static let prayerPreferences = Key<PrayerPreferences>("prayerSettings", default: PrayerPreferences())
@@ -43,7 +44,13 @@ extension Defaults.Keys {
     static let clipboardLifetime = Key<ClipboardLifetime>("clipboardLifetime", default: .day)
     static let neverRecordApps = Key<Set<String>>("neverRecordApps", default: ClipboardFilter.defaultNeverRecord)
     static let skipsSecrets = Key<Bool>("skipsSecrets", default: true)
+    static let shortcutTiles = Key<ShortcutTiles>("shortcutTiles", default: ShortcutTiles())
+    static let alertCharger = Key<Bool>("alertCharger", default: true)
+    static let alertLowBattery = Key<Bool>("alertLowBattery", default: true)
+    static let alertFullyCharged = Key<Bool>("alertFullyCharged", default: false)
+    static let alertAirDropSent = Key<Bool>("alertAirDropSent", default: false)
     static let alertLinkCleaned = Key<Bool>("alertLinkCleaned", default: true)
+    static let alertKeepAwakeEnded = Key<Bool>("alertKeepAwakeEnded", default: true)
 
     static func prayerAlertMode(for prayer: SakinaPrayer) -> Key<PrayerAlertMode> {
         Key("prayerAlertMode-\(prayer.rawValue)", default: .adhan)

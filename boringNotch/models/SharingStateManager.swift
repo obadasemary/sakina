@@ -72,7 +72,8 @@ final class SharingStateManager: ObservableObject {
 	}
 }
 
-final class SharingLifecycleDelegate: NSObject, NSSharingServiceDelegate, NSSharingServicePickerDelegate {
+@MainActor
+final class SharingLifecycleDelegate: NSObject, NSSharingServiceDelegate, @preconcurrency NSSharingServicePickerDelegate {
 	let id: UUID
 	private let onEnd: () -> Void
 	private let onBegin: () -> Void
@@ -81,6 +82,7 @@ final class SharingLifecycleDelegate: NSObject, NSSharingServiceDelegate, NSShar
 	private var pickerActive = false
 	private var serviceInProgress = false
 	private var finished = false
+	private var ended = false
 	private var timeoutTask: Task<Void, Never>?
 
 	init(id: UUID, onEnd: @escaping () -> Void, onBegin: @escaping () -> Void, onFinish: @escaping () -> Void) {
@@ -124,23 +126,27 @@ final class SharingLifecycleDelegate: NSObject, NSSharingServiceDelegate, NSShar
 		}
 	}
 
-	private func finishIfNeeded() {
-		guard !finished else { return }
-		finished = true
-		timeoutTask?.cancel()
-		onFinish()
+	func finishIfNeeded() {
+		if !finished {
+			finished = true
+			timeoutTask?.cancel()
+			onFinish()
+		}
+		guard !ended, !AirDropSent.shared.isHolding(self) else { return }
+		ended = true
 		onEnd()
 	}
 
 	// MARK: - NSSharingServicePickerDelegate
 
 	func sharingServicePicker(_ sharingServicePicker: NSSharingServicePicker, didChoose service: NSSharingService?) {
-		if service == nil {
+		guard let service else {
 			endPicker()
 			return
 		}
 
-		service?.delegate = self
+		service.delegate = self
+		AirDropSent.shared.hold(self, for: service)
 		serviceInProgress = true
 		startTimeoutFallback()
 	}
@@ -155,10 +161,12 @@ final class SharingLifecycleDelegate: NSObject, NSSharingServiceDelegate, NSShar
 	}
 
 	func sharingService(_ sharingService: NSSharingService, didShareItems items: [Any]) {
+		AirDropSent.shared.finished(self, succeeded: true)
 		finishIfNeeded()
 	}
 
 	func sharingService(_ sharingService: NSSharingService, didFailToShareItems items: [Any], error: Error) {
+		AirDropSent.shared.finished(self, succeeded: false)
 		finishIfNeeded()
 	}
 }

@@ -105,6 +105,20 @@ public struct SystemReader: Sendable {
         return nil
     }
 
+    public func power() -> PowerState {
+        PowerState(battery: battery(), hasBattery: hasBattery())
+    }
+
+    private func hasBattery() -> Bool {
+        let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"))
+        guard service != IO_OBJECT_NULL else { return false }
+        defer { IOObjectRelease(service) }
+        let isInstalled = IORegistryEntryCreateCFProperty(
+            service, "BatteryInstalled" as CFString, kCFAllocatorDefault, 0
+        )?.takeRetainedValue() as? Bool
+        return isInstalled ?? true
+    }
+
     private func pressure() -> MemoryPressure? {
         var level: Int32 = 0
         var size = MemoryLayout<Int32>.size

@@ -1,3 +1,4 @@
+import Defaults
 import Observation
 
 @MainActor
@@ -7,7 +8,7 @@ final class ToolsNotchState {
     @ObservationIgnored private var isWatchingLock = false
 
     func showClipboard() {
-        showsClipboard = !ScreenLock.shared.isLocked
+        showsClipboard = Defaults[.toolsPage] == .clipboard && !ScreenLock.shared.isLocked
     }
 
     func coverClipboard() {

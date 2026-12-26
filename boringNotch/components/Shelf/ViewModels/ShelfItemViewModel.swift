@@ -21,7 +21,6 @@ final class ShelfItemViewModel: ObservableObject {
     @Published var draftTitle: String = ""
     private var sharingLifecycle: SharingLifecycleDelegate?
     private var quickShareLifecycle: SharingLifecycleDelegate?
-    private var sharingAccessingURLs: [URL] = []
     private static var copiedURLs: [URL] = []
 
     private let selection = ShelfSelectionModel.shared
@@ -146,14 +145,13 @@ final class ShelfItemViewModel: ObservableObject {
             
             guard !itemsToShare.isEmpty else { return }
              
-            stopSharingAccessingURLs()
             // Start security-scoped access for all file URLs and keep it active during sharing
-            sharingAccessingURLs = fileURLs.filter { $0.startAccessingSecurityScopedResource() }
+            let accessedURLs = fileURLs.filter { $0.startAccessingSecurityScopedResource() }
             
             // Create and retain lifecycle delegate for the entire share operation
             let lifecycle = SharingStateManager.shared.makeDelegate { [weak self] in
                 self?.sharingLifecycle = nil
-                self?.stopSharingAccessingURLs()
+                accessedURLs.forEach { $0.stopAccessingSecurityScopedResource() }
             }
             self.sharingLifecycle = lifecycle
             
@@ -168,13 +166,6 @@ final class ShelfItemViewModel: ObservableObject {
         }
     }
     
-    private func stopSharingAccessingURLs() {
-        for url in sharingAccessingURLs {
-            url.stopAccessingSecurityScopedResource()
-        }
-        sharingAccessingURLs.removeAll()
-    }
-
     /// Call this closure to request a QuickLook preview for the given URLs.
     var onQuickLookRequest: (([URL]) -> Void)?
 

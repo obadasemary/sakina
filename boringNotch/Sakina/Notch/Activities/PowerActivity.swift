@@ -15,15 +15,28 @@ final class PowerActivity: NotchActivityContent {
             trailing: AnyView(PowerLevel(battery: battery))
         )
     }
+
+    func ended(_ reason: NotchEndReason) {
+        PowerAlerts.shared.ended()
+    }
 }
 
 private struct PowerStatus: View {
     @ObservedObject var battery: BatteryStatusViewModel
 
     var body: some View {
-        Text(battery.statusText)
+        status
             .font(.subheadline)
             .foregroundStyle(.white)
+            .lineLimit(1)
+    }
+
+    private var status: Text {
+        switch PowerAlerts.shared.alert {
+        case .low: Text("Low battery")
+        case .full: Text("Fully charged")
+        case nil: Text(battery.statusText)
+        }
     }
 }
 
@@ -31,12 +44,15 @@ private struct PowerLevel: View {
     @ObservedObject var battery: BatteryStatusViewModel
 
     var body: some View {
+        let alerts = PowerAlerts.shared
+        let isAlert = alerts.alert != nil
+        let isPluggedIn = isAlert ? alerts.alert == .full : battery.isPluggedIn
         BoringBatteryView(
             batteryWidth: 30,
-            isCharging: battery.isCharging,
+            isCharging: battery.isCharging && isPluggedIn,
             isInLowPowerMode: battery.isInLowPowerMode,
-            isPluggedIn: battery.isPluggedIn,
-            levelBattery: battery.levelBattery,
+            isPluggedIn: isPluggedIn,
+            levelBattery: isAlert ? Float(alerts.percent) : battery.levelBattery,
             isForNotification: true
         )
         .frame(width: 76, alignment: .trailing)

@@ -1,6 +1,6 @@
 # Sakina (سكينة)
 
-Sakina is a free, open-source macOS app that turns the MacBook notch into a calm, useful space, with prayer times and the adhan, adhkar and tasbeeh, Quran radio, timed tasks, focus timers, habits, an overview of the day, clipboard history, music controls, calendar and reminders, a file shelf and system HUDs.
+Sakina is a free, open-source macOS app that turns the MacBook notch into a calm, useful space, with prayer times and the adhan, adhkar and tasbeeh, Quran radio, timed tasks, focus timers, habits, an overview of the day, clipboard history, a system monitor, keep awake, one-tap shortcuts, music controls, calendar and reminders, a file shelf and system HUDs.
 
 Sakina is in early development. The latest version is [0.1.2](https://github.com/obadasemary/sakina/releases/tag/v0.1.2).
 
@@ -129,7 +129,7 @@ A habit is daily, and either done or not done.
 
 ## Tools
 
-The Tools tab has one page so far, the clipboard. Clipboard history and link cleaning are both off until you turn them on.
+The Tools tab has three pages: the clipboard, the system monitor, and shortcuts with keep awake. Clipboard history and link cleaning are both off until you turn them on.
 
 ### Clipboard history
 
@@ -156,7 +156,28 @@ The Tools tab has one page so far, the clipboard. Clipboard history and link cle
 
 - macOS can ask before Sakina reads what you copy. Choose "Always Allow", or it asks again.
 - While history or link cleaning is on, Sakina checks once a second whether you copied something. With both off, or while paused, it does not check.
-- In Settings, the Tools page has both switches, how long to remember, the apps to leave out and a button to clear the history. The Alerts page has the alert for cleaned links and the one for tasks, and leads to the adhan and dhikr reminder settings.
+- In Settings, the Tools page has both switches, how long to remember, the apps to leave out, a button to clear the history and your shortcuts.
+
+### System monitor
+
+- The page shows how busy the processor is, how much memory is in use and its pressure, the network speed down and up, and the battery with its charge cycles. A Mac without a battery shows the first three.
+- It reads them every 2 seconds, and only while the page is open. Nothing is saved or sent.
+
+### Keep awake
+
+- Keeps your Mac and its screen awake for 30 minutes, 1 hour, 2 hours, or until you stop it. A cup in the notch shows that it is on, unless something more important is there, such as music.
+- It ends by itself when the time is up, when you quit Sakina, and when the battery falls under 20% without a charger. It never starts by itself. The screen stays on too, which uses more battery.
+
+### Shortcuts
+
+- Up to 8 tiles, each one a shortcut from Apple's Shortcuts app, an app or a web link. Click a tile to run it. Add, rename, reorder and remove them in the Tools settings.
+- If a shortcut could not run, its tile says so the next time you open the page. A tile whose shortcut or app is gone is dimmed until you remove it.
+
+### Alerts
+
+- The Alerts page in Settings has switches for these alerts: the start of a task, the charger with Low Power Mode, low battery at 20% and 10%, fully charged, AirDrop, cleaned links and the end of keep awake. It also leads to the adhan and dhikr reminder settings.
+- "Fully charged" and "AirDrop" are off until you turn them on. The AirDrop alert says when a file from the shelf finishes sending. It has not been tried with a real device yet.
+- If you had turned the power notifications off before, the three battery alerts stay off.
 
 ## Languages
 
@@ -172,10 +193,10 @@ Done:
 2. Worship: adhkar, tasbeeh, the dhikr reminder, and prayer and Quran marks
 3. Quran radio, with verses and lyrics beside what is playing
 4. Productivity: one priority order for what the closed notch shows, timed tasks with a start alert, focus timers with a daily goal, habits with streaks, an overview of the day and a history of earlier days
+5. Utilities: clipboard history with link cleaning, a system monitor, keep awake, one-tap shortcuts, and one page to choose alerts
 
 Next, in this order:
 
-5. Utilities: a system monitor, keep-awake, one-tap shortcuts and more alerts to choose from. Clipboard history and link cleaning are done
 6. Look: island and clock styles, a companion and a YouTube panel
 7. Lock screen: radio, timer, headphones and charging
 8. Release 1.0: an adhan that respects Focus, a full pass over Arabic and English, a performance budget and a review of the religious content

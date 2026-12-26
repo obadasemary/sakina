@@ -21,6 +21,7 @@ struct DynamicNotchApp: App {
     let updaterController: SPUStandardUpdaterController
 
     init() {
+        PowerAlerts.moveOldSwitch()
         ShortcutRecorderText.repair()
         updaterController = SPUStandardUpdaterController(
             startingUpdater: true, updaterDelegate: ReadyUpdate.shared, userDriverDelegate: nil)
@@ -81,6 +82,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         NotificationCenter.default.removeObserver(self)
         MusicManager.shared.destroy()
+        AirDropSent.shared.endAll()
         cleanupDragDetectors()
         cleanupWindows()
         XPCHelperClient.shared.stopMonitoringAccessibilityAuthorization()
@@ -108,6 +110,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func cleanupWindows(shouldInvert: Bool = false) {
         let shouldCleanupMulti = shouldInvert ? !Defaults[.showOnAllDisplays] : Defaults[.showOnAllDisplays]
+        SystemMonitor.shared.stopAll()
         
         if shouldCleanupMulti {
             windows.values.forEach { window in

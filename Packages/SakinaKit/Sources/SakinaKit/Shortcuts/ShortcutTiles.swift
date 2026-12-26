@@ -17,7 +17,7 @@ public struct ShortcutTile: Codable, Identifiable, Equatable, Sendable {
 }
 
 public struct ShortcutTiles: Codable, Equatable, Sendable {
-    private static let limit = 8
+    public static let limit = 8
 
     public private(set) var tiles: [ShortcutTile]
 

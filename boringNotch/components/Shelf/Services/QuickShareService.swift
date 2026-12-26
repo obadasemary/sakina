@@ -22,8 +22,6 @@ class QuickShareService: ObservableObject {
     @Published var availableProviders: [QuickShareProvider] = []
     @Published var isPickerOpen = false
     private var cachedServices: [String: NSSharingService] = [:]
-    // Hold security-scoped URLs during sharing
-    private var sharingAccessingURLs: [URL] = []
     private var lifecycleDelegate: SharingLifecycleDelegate?
    
     init() {
@@ -110,21 +108,24 @@ class QuickShareService: ObservableObject {
     
     // MARK: - Sharing
     @MainActor
-    func shareFilesOrText(_ items: [Any], using provider: QuickShareProvider, from view: NSView?) async {
+    func shareFilesOrText(
+        _ items: [Any], using provider: QuickShareProvider, from view: NSView?, onEnd: @escaping () -> Void = {}
+    ) async {
         let fileURLs = items.compactMap { $0 as? URL }.filter { $0.isFileURL }
-        // Stop any previous sharing access
-        stopSharingAccessingURLs()
         // Start security-scoped access for all file URLs
-        sharingAccessingURLs = fileURLs.filter { $0.startAccessingSecurityScopedResource() }
+        let accessedURLs = fileURLs.filter { $0.startAccessingSecurityScopedResource() }
 
         // Setup lifecycle delegate to keep notch open during picker/service
         let delegate = SharingStateManager.shared.makeDelegate { [weak self] in
             self?.lifecycleDelegate = nil
-            self?.stopSharingAccessingURLs()
+            accessedURLs.forEach { $0.stopAccessingSecurityScopedResource() }
+            onEnd()
         }
         lifecycleDelegate = delegate
 
-        if let svc = cachedServices[provider.id], svc.canPerform(withItems: items) {
+        if let cached = cachedServices[provider.id], cached.canPerform(withItems: items) {
+            let svc = cached.isAirDrop ? .airDrop ?? cached : cached
+            AirDropSent.shared.hold(delegate, for: svc)
             // For direct service path, explicitly mark service interaction start
             delegate.markServiceBegan()
             svc.delegate = delegate
@@ -141,13 +142,6 @@ class QuickShareService: ObservableObject {
         }
     }
 
-    private func stopSharingAccessingURLs() {
-        NSLog("Stopping sharing access to URLs")
-        for url in sharingAccessingURLs {
-            url.stopAccessingSecurityScopedResource()
-        }
-        sharingAccessingURLs.removeAll()
-    }
 // MARK: - SharingServiceDelegate
 
 private class SharingServiceDelegate: NSObject {}
@@ -173,8 +167,9 @@ private class SharingServiceDelegate: NSObject {}
                 await shareFilesOrText([text], using: shareProvider, from: view)
             } else {
                 if let tempTextURL = await TemporaryFileStorageService.shared.createTempFile(for: .text(text)) {
-                    await shareFilesOrText([tempTextURL], using: shareProvider, from: view)
-                    TemporaryFileStorageService.shared.removeTemporaryFileIfNeeded(at: tempTextURL)
+                    await shareFilesOrText([tempTextURL], using: shareProvider, from: view) {
+                        TemporaryFileStorageService.shared.removeTemporaryFileIfNeeded(at: tempTextURL)
+                    }
                 } else {
                     await shareFilesOrText([text], using: shareProvider, from: view)
                 }

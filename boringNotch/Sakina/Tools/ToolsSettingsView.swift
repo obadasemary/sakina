@@ -4,21 +4,41 @@ import SakinaKit
 import SwiftUI
 
 struct ToolsSettingsView: View {
+    @ObservedObject private var navigation = SettingsNavigation.shared
+    @State private var editor: TileEditor?
+
     private var controller: ClipboardController { .shared }
 
     var body: some View {
-        Form {
-            ClipboardAccessSection(controller: controller)
-            ClipboardSettingsSection(controller: controller)
-            NeverRecordSection()
-            SecretsSection(controller: controller)
+        ScrollViewReader { proxy in
+            Form {
+                ClipboardAccessSection(controller: controller)
+                ClipboardSettingsSection(controller: controller)
+                NeverRecordSection()
+                SecretsSection(controller: controller)
+                ShortcutTilesSection(editor: $editor)
+                    .id(SettingsNavigation.ScrollTarget.shortcuts)
+            }
+            .onAppear(perform: refresh)
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                refresh()
+            }
+            .accentColor(.effectiveAccent)
+            .navigationTitle("Tools")
+            .onChange(of: navigation.scrollTarget, initial: true) {
+                guard let target = navigation.scrollTarget else { return }
+                Task {
+                    proxy.scrollTo(target, anchor: .top)
+                    navigation.clearScrollTarget()
+                }
+            }
+            .sheet(item: $editor, content: TileEditorSheet.init)
         }
-        .onAppear { controller.refreshAccess() }
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            controller.refreshAccess()
-        }
-        .accentColor(.effectiveAccent)
-        .navigationTitle("Tools")
+    }
+
+    private func refresh() {
+        controller.refreshAccess()
+        ShortcutRunner.shared.check()
     }
 }
 
@@ -58,6 +78,11 @@ private struct ClipboardSettingsSection: View {
             Toggle(isOn: cleansCopiedLinks) {
                 Text("Clean links")
                 Text("Replaces the copied link with one without utm, fbclid and similar.")
+            }
+            if controller.isPaused, recordsClipboard || cleansLinks {
+                Text(recordsClipboard ? "Paused. New copies aren't recorded." : "Paused. Links aren't cleaned.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
             Picker("Remember for", selection: $lifetime) {
                 ForEach(ClipboardLifetime.allCases, id: \.self) { lifetime in
@@ -114,14 +139,14 @@ private struct NeverRecordSection: View {
                         isPresented: $isChoosing, allowedContentTypes: [.application], allowsMultipleSelection: true
                     ) { result in
                         if let urls = try? result.get() {
-                            identifiers.formUnion(urls.compactMap(UnrecordedApp.identifier))
+                            identifiers.formUnion(urls.compactMap(KnownApp.identifier))
                         }
                     }
                     .fileDialogDefaultDirectory(URL(filePath: "/Applications"))
             }
             ForEach(apps) { app in
                 HStack(spacing: 8) {
-                    icon(of: app)
+                    KnownAppIcon(id: app.id, isInstalled: app.isInstalled)
                         .frame(width: 18, height: 18)
                         .accessibilityHidden(true)
                     Text(app.name)
@@ -136,27 +161,15 @@ private struct NeverRecordSection: View {
         }
     }
 
-    @ViewBuilder
-    private func icon(of app: UnrecordedApp) -> some View {
-        if app.isInstalled {
-            AppIcon(for: app.id)
-                .resizable()
-        } else {
-            Image(systemName: "app.dashed")
-                .font(.system(size: 15))
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    private var apps: [UnrecordedApp] {
-        identifiers.map(UnrecordedApp.init).sorted {
+    private var apps: [KnownApp] {
+        identifiers.map(KnownApp.init).sorted {
             let order = $0.name.localizedStandardCompare($1.name)
             return order == .orderedSame ? $0.id < $1.id : order == .orderedAscending
         }
     }
 }
 
-struct UnrecordedApp: Identifiable {
+struct KnownApp: Identifiable {
     let id: String
     let name: String
     let isInstalled: Bool
@@ -168,11 +181,15 @@ struct UnrecordedApp: Identifiable {
         if id == ClipboardFilter.passwordsMenuBar {
             name = String(localized: "Passwords menu bar")
         } else if let url {
-            let name = FileManager.default.displayName(atPath: url.path)
-            self.name = name.hasSuffix(".app") ? String(name.dropLast(4)) : name
+            name = Self.name(at: url)
         } else {
             name = ClipboardFilter.defaultAppNames[id] ?? id
         }
+    }
+
+    static func name(at url: URL) -> String {
+        let name = FileManager.default.displayName(atPath: url.path)
+        return name.hasSuffix(".app") ? String(name.dropLast(4)) : name
     }
 
     static func identifier(at url: URL) -> String? {
@@ -183,6 +200,22 @@ struct UnrecordedApp: Identifiable {
             }
         }
         return Bundle(url: url)?.bundleIdentifier
+    }
+}
+
+struct KnownAppIcon: View {
+    let id: String
+    let isInstalled: Bool
+
+    var body: some View {
+        if isInstalled {
+            AppIcon(for: id)
+                .resizable()
+        } else {
+            Image(systemName: "app.dashed")
+                .font(.system(size: 15))
+                .foregroundStyle(.secondary)
+        }
     }
 }
 

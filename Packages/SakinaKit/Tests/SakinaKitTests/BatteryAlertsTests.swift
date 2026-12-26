@@ -1,5 +1,6 @@
-import Testing
+import Foundation
 import SakinaKit
+import Testing
 
 struct BatteryAlertsTests {
     private func alerts(_ readings: [(Int, Bool)]) -> [BatteryAlerts.Alert?] {
@@ -72,5 +73,29 @@ struct BatteryAlertsTests {
             let switches = PowerAlertSwitches(oldSwitch: old)
             #expect([switches.charger, switches.low, switches.full] == [true, true, false])
         }
+    }
+
+    @Test func theSwitchMovesOnlyWhileNoNewKeyIsStored() throws {
+        let name = "PowerAlertSwitches-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let new = ["charger", "low", "full"]
+        func moved() -> PowerAlertSwitches? {
+            PowerAlertSwitches(movedFrom: "old", to: new, in: defaults, domain: name)
+        }
+        defaults.register(defaults: ["old": true, "charger": true, "low": true, "full": false])
+        #expect(defaults.object(forKey: "charger") != nil)
+        #expect(moved() == nil)
+        defaults.set(1, forKey: "other")
+        #expect(moved() == PowerAlertSwitches(oldSwitch: nil))
+        defaults.set(false, forKey: "old")
+        #expect(moved() == PowerAlertSwitches(oldSwitch: false))
+        for key in new {
+            defaults.set(true, forKey: key)
+            #expect(moved() == nil)
+            defaults.removeObject(forKey: key)
+        }
+        defaults.set(true, forKey: "old")
+        #expect(moved() == PowerAlertSwitches(oldSwitch: true))
     }
 }

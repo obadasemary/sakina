@@ -7,6 +7,7 @@ public enum SecretDetector {
     ]
     private static let privateKeyStart = "-----BEGIN "
     private static let privateKeyEnds = ["PRIVATE KEY-----", "PRIVATE KEY BLOCK-----"]
+    private static let bearer = "bearer".map(String.init)
     private static let shortestKey = 20
     private static let quotes: Set<Unicode.Scalar> = ["\"", "'", "`", "“", "”", "‘", "’"]
     private static let cardLengths = 13...19
@@ -45,9 +46,12 @@ public enum SecretDetector {
     private static func holdsNamedKey(_ text: String) -> Bool {
         let scalars = text.unicodeScalars
         var isInLink = false
+        var isInWord = false
         for index in scalars.indices {
             let scalar = scalars[index]
-            if scalar.properties.isWhitespace || quotes.contains(scalar) {
+            if !isInWord, startsWithBearerKey(scalars[index...]) { return true }
+            isInWord = scalar.properties.isAlphabetic
+            if scalar.properties.isWhitespace || scalar == ";" || quotes.contains(scalar) {
                 isInLink = false
             } else if scalar == ":" || scalar == "=" {
                 let rest = scalars[scalars.index(after: index)...]
@@ -59,6 +63,13 @@ public enum SecretDetector {
             }
         }
         return false
+    }
+
+    private static func startsWithBearerKey(_ text: Substring.UnicodeScalarView) -> Bool {
+        let word = text.prefix(bearer.count)
+        guard word.elementsEqual(bearer, by: { $0.properties.lowercaseMapping == $1 }) else { return false }
+        let rest = text[word.endIndex...]
+        return rest.first?.properties.isWhitespace == true && startsWithKey(rest)
     }
 
     private static func startsWithKey(_ rest: Substring.UnicodeScalarView) -> Bool {

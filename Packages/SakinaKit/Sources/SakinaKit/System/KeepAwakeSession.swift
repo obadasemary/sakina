@@ -13,6 +13,19 @@ public enum KeepAwakeLength: CaseIterable, Sendable {
     }
 }
 
+public enum PowerState: Equatable, Sendable {
+    case noBattery, unread
+    case battery(percent: Int, isPluggedIn: Bool)
+
+    public init(battery: BatteryUse?, hasBattery: Bool) {
+        if let battery {
+            self = .battery(percent: battery.percent, isPluggedIn: battery.isPluggedIn)
+        } else {
+            self = hasBattery ? .unread : .noBattery
+        }
+    }
+}
+
 public struct KeepAwakeSession: Equatable, Sendable {
     public enum End: Equatable, Sendable { case timeUp, lowBattery }
 
@@ -24,14 +37,24 @@ public struct KeepAwakeSession: Equatable, Sendable {
         endsAt = length.seconds.map(startedAt.addingTimeInterval)
     }
 
-    public static func canStart(batteryPercent: Int?, isPluggedIn: Bool) -> Bool {
-        guard let batteryPercent, !isPluggedIn else { return true }
-        return batteryPercent >= 20
+    public static func canStart(on power: PowerState) -> Bool {
+        switch power {
+        case .noBattery: true
+        case .unread: false
+        case .battery(let percent, let isPluggedIn): isPluggedIn || percent >= 20
+        }
     }
 
-    public func end(at now: Date, batteryPercent: Int?, isPluggedIn: Bool) -> End? {
+    public func end(at now: Date, on power: PowerState, isSecondReading: Bool = false) -> End? {
         if let endsAt, now >= endsAt { return .timeUp }
-        return Self.canStart(batteryPercent: batteryPercent, isPluggedIn: isPluggedIn) ? nil : .lowBattery
+        if power == .unread, !isSecondReading { return nil }
+        return Self.canStart(on: power) ? nil : .lowBattery
+    }
+
+    public func renewed(at now: Date) -> KeepAwakeSession {
+        let latest = KeepAwakeSession(length: length, startedAt: now)
+        guard let endsAt, let latestEnd = latest.endsAt, endsAt > latestEnd else { return self }
+        return latest
     }
 
     public func timeLeft(at now: Date) -> TimeInterval? {

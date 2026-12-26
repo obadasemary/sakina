@@ -54,7 +54,9 @@ struct SecretDetectorTests {
     @Test(arguments: [
         "KEY=%", "export OPENAI_API_KEY=%", "KEY = %", "key: %", "key:\t%", "KEY=\"%\"", "KEY='%'", "KEY=“%”",
         "\"key\": \"%\",", "{\"url\":\"https://a.com/?a=1\",\"key\":\"%\"}", "A=1\nB=2\nKEY=%\nC=3", "a:b=%;c",
-        "KEY==%", "k\u{200B}ey:\u{200B}%",
+        "KEY==%", "k\u{200B}ey:\u{200B}%", "URL=https://a.com;KEY=%", "URL=https://a.com/?a=1;b=2;KEY=\"%\"",
+        "Authorization: Bearer %", "authorization: bearer %", "Bearer %", "-H \"Authorization: Bearer %\"",
+        "token = BEARER\t%", "Authorization:Bearer  \"%\"", "see https://a.com Bearer %",
     ])
     func findsKeysAfterAName(line: String) {
         for prefix in ["s" + "k-", "gh" + "p_", "AK" + "IA"] {
@@ -70,6 +72,9 @@ struct SecretDetectorTests {
         "https://a.com/?p=sk-beauty-cream-for-dry-skin", "see https://a.com/?p=sk-beauty-cream-for-dry-skin",
         "10:30", "at 10:30: sk-", "name: a plain value that is quite long", "lang=sk-SK;region=europe-central-1",
         "stamp: 1703592000003", "card: 4111 1111 1111 1111", "key:\n" + "s" + "k-aaaaaaaaaaaaaaaaaaaaaaaa", "=", ":", "a=\"",
+        "the bearer of this letter", "Bearer", "Bearer\n" + "s" + "k-aaaaaaaaaaaaaaaaaaaaaaaa",
+        "forbearer " + "s" + "k-aaaaaaaaaaaaaaaaaaaaaaaa", "Bearer" + "s" + "k-aaaaaaaaaaaaaaaaaaaaaaaa",
+        "https://a.com/a;b?p=1", "https://a.com/;p=sk-beauty", "see https://a.com; it is long",
     ])
     func ordinaryValuesAreNotSecret(text: String) {
         #expect(!SecretDetector.looksSecret(text))
@@ -109,7 +114,8 @@ struct SecretDetectorTests {
     @Test(arguments: [
         "-----BEGIN ", "-----BEGIN  PRIV" + "ATE KEY ", "-----BEGIN \n", "-----BEGIN PRIV" + "ATE KEY\n", "-", " ",
         "\n", "4", "4 ", "\u{200B}", "\u{0301}\u{0316}", "=", ":", "= ", "=\"", "=s" + "k-", "=s" + "k-a", "://",
-        "=\u{0301}", "=" + String(repeating: " ", count: 1000),
+        "=\u{0301}", "=" + String(repeating: " ", count: 1000), "Bearer ", ": Bearer ", "bearer", ";", "://;",
+        "Bearer" + String(repeating: " ", count: 1000),
     ])
     func hostileTextIsCheckedInTime(part: String) {
         let text = hostileText(part)
