@@ -259,7 +259,8 @@ public struct ClipboardFilter: Equatable, Sendable {
     public static let neverReadTypes: Set<String>          // the ten names in the first test below
     public static let knownTypes: Set<String>              // anything outside it means: do not read
     public static let allowedLinkTypes: Set<String>        // a subset of knownTypes
-    public static let defaultNeverRecord: Set<String>      // com.apple.Passwords, com.apple.keychainaccess,
+    public static let defaultNeverRecord: Set<String>      // com.apple.Passwords, com.apple.Passwords.MenuBarExtra,
+                                                           // com.apple.systempreferences, com.apple.keychainaccess,
                                                            // com.1password.1password, com.agilebits.onepassword7, com.bitwarden.desktop
     @MainActor public func content(of clipboard: any ClipboardAccess, appsInFront: Set<String>) -> ClipboardContent?
     @MainActor public func canReplaceLink(on clipboard: any ClipboardAccess) -> Bool

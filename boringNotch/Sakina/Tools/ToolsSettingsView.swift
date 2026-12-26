@@ -110,11 +110,18 @@ private struct NeverRecordSection: View {
         Section {
             LabeledContent("Never record from") {
                 RowButton(title: "Add", icon: "plus") { isChoosing = true }
+                    .fileImporter(
+                        isPresented: $isChoosing, allowedContentTypes: [.application], allowsMultipleSelection: true
+                    ) { result in
+                        if let urls = try? result.get() {
+                            identifiers.formUnion(urls.compactMap(UnrecordedApp.identifier))
+                        }
+                    }
+                    .fileDialogDefaultDirectory(URL(filePath: "/Applications"))
             }
             ForEach(apps) { app in
                 HStack(spacing: 8) {
-                    AppIcon(for: app.id)
-                        .resizable()
+                    icon(of: app)
                         .frame(width: 18, height: 18)
                         .accessibilityHidden(true)
                     Text(app.name)
@@ -127,14 +134,18 @@ private struct NeverRecordSection: View {
                 .accessibilityLabel(app.name)
             }
         }
-        .fileImporter(
-            isPresented: $isChoosing, allowedContentTypes: [.application], allowsMultipleSelection: true
-        ) { result in
-            if let urls = try? result.get() {
-                identifiers.formUnion(urls.compactMap(UnrecordedApp.identifier))
-            }
+    }
+
+    @ViewBuilder
+    private func icon(of app: UnrecordedApp) -> some View {
+        if app.isInstalled {
+            AppIcon(for: app.id)
+                .resizable()
+        } else {
+            Image(systemName: "app.dashed")
+                .font(.system(size: 15))
+                .foregroundStyle(.secondary)
         }
-        .fileDialogDefaultDirectory(URL(filePath: "/Applications"))
     }
 
     private var apps: [UnrecordedApp] {
@@ -148,10 +159,15 @@ private struct NeverRecordSection: View {
 struct UnrecordedApp: Identifiable {
     let id: String
     let name: String
+    let isInstalled: Bool
 
     init(id: String) {
         self.id = id
-        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) {
+        let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id)
+        isInstalled = url != nil
+        if id == ClipboardFilter.passwordsMenuBar {
+            name = String(localized: "Passwords menu bar")
+        } else if let url {
             let name = FileManager.default.displayName(atPath: url.path)
             self.name = name.hasSuffix(".app") ? String(name.dropLast(4)) : name
         } else {

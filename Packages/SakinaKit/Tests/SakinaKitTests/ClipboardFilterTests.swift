@@ -108,12 +108,14 @@ struct ClipboardFilterTests {
     }
 
     @Test(arguments: [
-        "com.apple.Passwords", "com.apple.keychainaccess", "com.1password.1password", "com.agilebits.onepassword7",
-        "com.bitwarden.desktop",
+        "com.apple.Passwords", "com.apple.Passwords.MenuBarExtra", "com.apple.systempreferences",
+        "com.apple.keychainaccess", "com.1password.1password", "com.agilebits.onepassword7", "com.bitwarden.desktop",
     ])
     func aCopyWhileAPasswordAppWasInFrontIsNeverRead(app: String) {
         let clipboard = FakeClipboard([Self.text: "hello"])
         #expect(content(of: clipboard, appsInFront: ["com.apple.Safari", app]) == nil)
+        #expect(ClipboardFilter.defaultNeverRecord.contains(app))
+        #expect(ClipboardFilter.defaultNeverRecord.count == 7)
         #expect(clipboard.reads.isEmpty)
     }
 

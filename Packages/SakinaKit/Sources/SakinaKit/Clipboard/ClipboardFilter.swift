@@ -32,7 +32,8 @@ public struct ClipboardFilter: Equatable, Sendable {
     ])
     public static let defaultNeverRecord = Set(defaultAppNames.keys)
     public static let defaultAppNames = [
-        "com.apple.Passwords": "Passwords", "com.apple.keychainaccess": "Keychain Access",
+        "com.apple.Passwords": "Passwords", passwordsMenuBar: "Passwords menu bar",
+        "com.apple.systempreferences": "System Settings", "com.apple.keychainaccess": "Keychain Access",
         "com.1password.1password": "1Password", "com.agilebits.onepassword7": "1Password 7",
         "com.bitwarden.desktop": "Bitwarden",
     ]
@@ -40,6 +41,7 @@ public struct ClipboardFilter: Equatable, Sendable {
     private static let plainTextTypes = [
         "public.utf8-plain-text", "public.utf16-plain-text", "public.utf16-external-plain-text",
         "NSStringPboardType",
+    public static let passwordsMenuBar = "com.apple.Passwords.MenuBarExtra"
     ]
     private static let imageTypes = ["public.png", "public.tiff"]
     private static let urlType = "public.url"

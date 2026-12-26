@@ -28031,6 +28031,22 @@
         }
       }
     },
+    "Passwords menu bar" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كلمات السر في شريط القوائم"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passwords menu bar"
+          }
+        }
+      }
+    },
     "Pause" : {
       "localizations" : {
         "ar" : {

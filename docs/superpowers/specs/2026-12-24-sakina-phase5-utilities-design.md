@@ -88,7 +88,9 @@ only if every check passes:
    Reading it would also pull the content across the network.
 3. An app on the "never record" list was in front at any moment since the
    last check, or is named by `org.nspasteboard.source`. The list starts with
-   Passwords, Keychain Access, 1Password and Bitwarden.
+   Passwords, its menu bar item (`com.apple.Passwords.MenuBarExtra`), System
+   Settings, Keychain Access, 1Password and Bitwarden. Whether a copy from the menu
+   bar item is caught is not known until the trial.
 4. The Mac is locked or asleep, or the user paused recording. What was copied
    meanwhile is not picked up afterwards.
 5. After reading: with "Skip what looks secret" on, text that is a card number
