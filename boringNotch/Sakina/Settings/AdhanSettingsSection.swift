@@ -69,6 +69,7 @@ struct AdhanSettingsSection: View {
 struct QuietInMacFocusToggle: View {
     @Default(.quietsAdhanInMacFocus) private var isOn
     @State private var focus: MacFocus?
+    @State private var isWindowOpen = true
 
     private let readFocus: () -> MacFocus
 
@@ -81,9 +82,17 @@ struct QuietInMacFocusToggle: View {
             Text("Quiet the adhan during macOS Focus")
             Text(note)
         }
-        .task(id: isOn) {
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) { notification in
+            guard isSettings(notification) else { return }
+            isWindowOpen = false
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { notification in
+            guard isSettings(notification) else { return }
+            isWindowOpen = true
+        }
+        .task(id: isOn && isWindowOpen) {
             focus = nil
-            guard isOn else { return }
+            guard isOn, isWindowOpen else { return }
             await MacFocusStatus.askForPermission()
             while !Task.isCancelled {
                 focus = readFocus()
@@ -95,12 +104,19 @@ struct QuietInMacFocusToggle: View {
         }
     }
 
+    private func isSettings(_ notification: Notification) -> Bool {
+        notification.object as? NSWindow === SettingsWindowController.shared.window
+    }
+
     private var note: LocalizedStringKey {
-        switch focus {
+        guard isOn else {
+            return "The adhan shows in the notch without sound, unless that Focus allows Sakina."
+        }
+        return switch focus {
         case .on: "A Focus is on now, so the adhan shows in the notch without sound."
         case .notAllowed: "Sakina isn't allowed to see your Focus, so the adhan plays."
-        case .unknown: "Sakina can't tell whether a Focus is on, so the adhan plays."
-        case .off, nil: "The adhan shows in the notch without sound, unless that Focus allows Sakina."
+        case .unknown, nil: "Sakina can't tell whether a Focus is on, so the adhan plays."
+        case .off: "The adhan shows in the notch without sound, unless that Focus allows Sakina."
         }
     }
 }

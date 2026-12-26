@@ -108,7 +108,7 @@ jobs:
             exit 1
           }
 
-      - name: Install the Focus profile
+      - name: Read the Focus profile
         if: inputs.adhan_focus
         env:
           PROVISIONING_PROFILE_BASE64: ${{ secrets.PROVISIONING_PROFILE_BASE64 }}
@@ -120,9 +120,6 @@ jobs:
           }
           PROFILE="$RUNNER_TEMP/Sakina.provisionprofile"
           printf '%s' "$PROVISIONING_PROFILE_BASE64" | base64 --decode > "$PROFILE"
-          FOLDER="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
-          mkdir -p "$FOLDER"
-          cp "$PROFILE" "$FOLDER/$(python3 scripts/release/provisioning.py uuid "$PROFILE").provisionprofile"
           echo "PROVISIONING_PROFILE=$PROFILE" >> "$GITHUB_ENV"
 
       - name: Build, sign and notarize
