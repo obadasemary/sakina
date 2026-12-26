@@ -29711,6 +29711,38 @@
           }
         }
       }
+    },
+    "Sent" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تم الإرسال"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sent"
+          }
+        }
+      }
+    },
+    "When a file from the shelf finishes sending." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عند انتهاء إرسال ملف من الرف."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When a file from the shelf finishes sending."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -6,6 +6,7 @@ struct AlertsSettingsView: View {
     @Default(.alertCharger) private var showsCharger
     @Default(.alertLowBattery) private var showsLowBattery
     @Default(.alertFullyCharged) private var showsFullyCharged
+    @Default(.alertAirDropSent) private var showsAirDropSent
     @Default(.alertLinkCleaned) private var showsCleanedLinks
     @Default(.alertKeepAwakeEnded) private var showsKeepAwakeEnded
 
@@ -31,6 +32,10 @@ struct AlertsSettingsView: View {
                     Text("At 20% and 10%.")
                 }
                 Toggle("Fully charged", isOn: $showsFullyCharged)
+                Toggle(isOn: $showsAirDropSent) {
+                    Text(verbatim: "AirDrop")
+                    Text("When a file from the shelf finishes sending.")
+                }
                 Toggle("Cleaned links", isOn: $showsCleanedLinks)
                 Toggle("Keep awake ended", isOn: $showsKeepAwakeEnded)
             }

@@ -281,6 +281,11 @@ shortcut, AirDrop) are still open.
   page title and canonical address. For X, two posts opened with and without `s`
   and `t` gave the same post through its public embed service; the page itself says
   nothing without a browser. All four rules stay.
+- **AirDrop, still open.** Sakina now listens until macOS reports the end, for one
+  hour at most, and keeps the file open until then. It was checked with made-up
+  reports only. A small file, one that takes over 10 seconds, a declined one and a
+  cancelled one still have to be sent to a real phone. Until then the alert is off
+  by default, and it is removed if macOS reports a declined or unfinished file as sent.
 
 ## How it is built
 

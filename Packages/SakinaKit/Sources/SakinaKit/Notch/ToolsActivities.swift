@@ -4,6 +4,7 @@ extension NotchActivityID {
     public static let linkCleaned: NotchActivityID = "linkCleaned"
     public static let keepAwake: NotchActivityID = "keepAwake"
     public static let keepAwakeEnded: NotchActivityID = "keepAwakeEnded"
+    public static let airDropSent: NotchActivityID = "airDropSent"
 }
 
 extension NotchRequest {
@@ -29,5 +30,12 @@ extension NotchRequest {
         var request = power()
         request.whenBlocked = .wait(until: now.addingTimeInterval(60))
         return request
+    }
+
+    public static func airDropSent() -> NotchRequest {
+        NotchRequest(
+            id: .airDropSent, priority: .system, places: [.wings], lifetime: .seconds(3), whenBlocked: .skip,
+            visibility: .unlessNotchHidden
+        )
     }
 }

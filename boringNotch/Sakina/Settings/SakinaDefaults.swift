@@ -48,6 +48,7 @@ extension Defaults.Keys {
     static let alertCharger = Key<Bool>("alertCharger", default: true)
     static let alertLowBattery = Key<Bool>("alertLowBattery", default: true)
     static let alertFullyCharged = Key<Bool>("alertFullyCharged", default: false)
+    static let alertAirDropSent = Key<Bool>("alertAirDropSent", default: false)
     static let alertLinkCleaned = Key<Bool>("alertLinkCleaned", default: true)
     static let alertKeepAwakeEnded = Key<Bool>("alertKeepAwakeEnded", default: true)
 

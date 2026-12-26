@@ -8,7 +8,7 @@ enum NotchActivities {
         let contents: [any NotchActivityContent] = [
             PowerActivity(), HUDActivity(), AdhanActivity(), music, SongTitleActivity(), face, DhikrActivity(),
             TaskAlertActivity(), FocusTimerActivity(), FocusFinishedActivity(),
-            LinkCleanedActivity(), KeepAwakeActivity(), KeepAwakeEndedActivity(),
+            LinkCleanedActivity(), KeepAwakeActivity(), KeepAwakeEndedActivity(), AirDropSentActivity(),
         ]
         contents.forEach(NotchSlotController.shared.register)
         music.start()

@@ -165,6 +165,25 @@ struct ToolsActivitiesTests {
         expect([.ended(.keepAwakeEnded, .expired)], from: &slot, at: 6)
     }
 
+    @Test func aSentFileIsAShortSystemNotice() {
+        let request = NotchRequest.airDropSent()
+        #expect(request.id == "airDropSent")
+        #expect(request.priority == .system)
+        #expect(request.places == [.wings])
+        #expect(request.isActive)
+        #expect(request.lifetime == .seconds(3))
+        #expect(request.whenBlocked == .skip)
+        #expect(request.visibility == .unlessNotchHidden)
+        #expect(!request.blocksHoverOpen)
+    }
+
+    @Test func aSentFileIsSkippedInAnOpenNotch() {
+        var slot = NotchSlot()
+        slot.post(.airDropSent(), at: at(0))
+        #expect(slot.update(screens: [NotchScreen(id: "main", isOpen: true)], at: at(0))
+            == [.ended(.airDropSent, .skipped)])
+    }
+
     private func expect(
         _ events: [NotchEvent], from slot: inout NotchSlot, at seconds: TimeInterval,
         sourceLocation: SourceLocation = #_sourceLocation
