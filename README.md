@@ -127,6 +127,14 @@ A habit is daily, and either done or not done.
 - In Settings, the Today page has the task alert and its sound, the focus and break lengths, the sound when time is up, the daily goal, your habits and the shortcut.
 - Tasks, focus time and habits are saved on your Mac and are not sent anywhere.
 
+## Look
+
+The Look page in Settings changes how the open notch looks. The closed notch is always black, like the camera area.
+
+- **Island style** is Night (black), Morning (light), Glass (see-through) or Sky. Sky takes its colors from the time of day at your city, from Fajr to Isha. Glass is solid when "Reduce transparency" is on in your Mac's Accessibility settings.
+- **Color** is the color of the chosen icons and the countdown. It follows the sky, or stays gold, sea, rose or sand.
+- **Horizon line** runs along the bottom of the open notch from Fajr to Isha, with a dot for each prayer and a marker for now. It needs your city, and you can turn it off.
+
 ## Tools
 
 The Tools tab has three pages: the clipboard, the system monitor, and shortcuts with keep awake. Clipboard history and link cleaning are both off until you turn them on.

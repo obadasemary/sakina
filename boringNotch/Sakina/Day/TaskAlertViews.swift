@@ -5,7 +5,7 @@ struct TimelyAlertWings<Buttons: View> {
     static var sideWidth: CGFloat { 130 }
 
     let icon: String
-    var tint = Color.prayerGreen
+    var tint = LookStyle.Role.visible(.sakinaGreen)
     let text: String
     var width = Self.sideWidth
     @ViewBuilder let buttons: Buttons
@@ -30,14 +30,14 @@ struct TimelyAlertRow<Buttons: View>: View {
         HStack(spacing: 8) {
             Text(title)
                 .font(.system(size: 13.5, weight: .bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(.look(.ink))
                 .lineLimit(2)
                 .help(title)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if let detail {
                 Text(detail)
                     .font(.system(size: 12))
-                    .foregroundStyle(Color.prayerSecondary)
+                    .foregroundStyle(.look(.secondary))
                     .lineLimit(1)
                     .help(detail)
             }
@@ -52,7 +52,7 @@ struct TimelyAlertRow<Buttons: View>: View {
 
 struct TimelyAlertHeader<Buttons: View>: View {
     let icon: String?
-    var tint = Color.prayerGreen
+    var tint = LookStyle.Role.visible(.sakinaGreen)
     let title: String
     var detail: String?
     @ViewBuilder let buttons: Buttons
@@ -63,11 +63,11 @@ struct TimelyAlertHeader<Buttons: View>: View {
                 TimelyAlertIcon(name: icon, tint: tint)
             }
             Text(title)
-                .foregroundStyle(.white)
+                .foregroundStyle(.look(.ink))
                 .help(title)
             if let detail {
                 Text(detail)
-                    .foregroundStyle(Color.prayerSecondary)
+                    .foregroundStyle(.look(.secondary))
                     .help(detail)
             }
             buttons
@@ -102,7 +102,7 @@ struct TimelyAlertOKButton: View {
 
 private struct TimelyAlertLabel: View {
     let icon: String
-    let tint: Color
+    let tint: LookStyle.Role
     let text: String
 
     var body: some View {
@@ -110,7 +110,7 @@ private struct TimelyAlertLabel: View {
             TimelyAlertIcon(name: icon, tint: tint)
             Text(text)
                 .fontWeight(.bold)
-                .foregroundStyle(.white)
+                .foregroundStyle(.look(.ink))
         }
         .font(.system(size: 12))
         .lineLimit(1)
@@ -119,11 +119,11 @@ private struct TimelyAlertLabel: View {
 
 private struct TimelyAlertIcon: View {
     let name: String
-    let tint: Color
+    let tint: LookStyle.Role
 
     var body: some View {
         Image(systemName: name)
-            .foregroundStyle(tint)
+            .foregroundStyle(.look(tint))
             .accessibilityHidden(true)
     }
 }

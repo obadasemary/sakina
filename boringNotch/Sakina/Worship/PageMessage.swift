@@ -10,10 +10,10 @@ struct PageMessage: View {
         VStack(spacing: 10) {
             Image(systemName: icon)
                 .font(.title2)
-                .foregroundStyle(Color.prayerGold)
+                .foregroundStyle(.look(.accent))
             Text(title)
                 .font(.headline)
-                .foregroundStyle(.white)
+                .foregroundStyle(.look(.ink))
             Button(button, action: action)
         }
     }

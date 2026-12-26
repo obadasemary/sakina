@@ -7,6 +7,7 @@ import SwiftUI
 final class WorshipNotchState {
     struct Scope: ViewModifier {
         let notchState: NotchState
+        let notch: ObjectIdentifier
 
         @State private var worshipState = WorshipNotchState()
         @State private var dayState = DayNotchState()
@@ -18,6 +19,10 @@ final class WorshipNotchState {
                 .environment(dayState)
                 .environment(toolsState)
                 .onAppear { toolsState.watchLock() }
+                .onChange(of: notchState, initial: true) {
+                    LookState.shared.setOpen(notchState == .open, notch: notch)
+                }
+                .onDisappear { LookState.shared.setOpen(false, notch: notch) }
                 .onChange(of: notchState) {
                     toolsState.coverClipboard()
                     switch notchState {

@@ -25,7 +25,7 @@ final class KeepAwakeEndedActivity: NotchActivityContent {
 
     func wings(in context: NotchContext) -> NotchWings? {
         TimelyAlertWings(
-            icon: KeepAwake.icon, tint: .prayerGold, text: String(localized: "Keep awake ended"), width: 145
+            icon: KeepAwake.icon, tint: .accent, text: String(localized: "Keep awake ended"), width: 145
         ) {
             EmptyView()
         }

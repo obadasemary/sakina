@@ -10,6 +10,8 @@ extension ReminderSchedule: @retroactive Defaults.Serializable {}
 extension FocusLengths: @retroactive Defaults.Serializable {}
 extension ClipboardLifetime: @retroactive Defaults.Serializable {}
 extension ShortcutTiles: @retroactive Defaults.Serializable {}
+extension IslandStyle: @retroactive Defaults.Serializable {}
+extension LookColor: @retroactive Defaults.Serializable {}
 
 extension Defaults.Keys {
     static let prayerPreferences = Key<PrayerPreferences>("prayerSettings", default: PrayerPreferences())
@@ -51,6 +53,9 @@ extension Defaults.Keys {
     static let alertAirDropSent = Key<Bool>("alertAirDropSent", default: false)
     static let alertLinkCleaned = Key<Bool>("alertLinkCleaned", default: true)
     static let alertKeepAwakeEnded = Key<Bool>("alertKeepAwakeEnded", default: true)
+    static let islandStyle = Key<IslandStyle>("islandStyle", default: .night)
+    static let lookColor = Key<LookColor>("lookColor", default: .sky)
+    static let showsHorizon = Key<Bool>("showsHorizon", default: true)
 
     static func prayerAlertMode(for prayer: SakinaPrayer) -> Key<PrayerAlertMode> {
         Key("prayerAlertMode-\(prayer.rawValue)", default: .adhan)

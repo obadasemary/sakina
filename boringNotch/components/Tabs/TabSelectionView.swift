@@ -40,7 +40,7 @@ struct TabSelectionView: View {
                         }
                     }
                     .frame(height: 26)
-                    .foregroundStyle(tab.view == coordinator.currentView ? .white : .gray)
+                    .foregroundStyle(.look(tab.view == coordinator.currentView ? .ink : .secondary))
                     .background {
                         if tab.view == coordinator.currentView {
                             Capsule()

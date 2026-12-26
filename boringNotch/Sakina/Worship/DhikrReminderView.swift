@@ -7,7 +7,7 @@ struct DhikrReminderView: View {
         BalancedLines(maxWidth: 240) {
             Text(phrase)
                 .font(.dhikr(size: 15))
-                .foregroundStyle(.white)
+                .foregroundStyle(.look(.ink))
                 .multilineTextAlignment(.center)
         }
         .environment(\.layoutDirection, .rightToLeft)

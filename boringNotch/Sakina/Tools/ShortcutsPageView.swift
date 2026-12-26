@@ -46,6 +46,7 @@ private struct ShortcutTileButton: View {
     let state: ShortcutRunner.State
     let action: () -> Void
 
+    @Environment(\.look) private var look
     @State private var isHovered = false
 
     private var canRun: Bool { state == .ready || state == .failed }
@@ -53,19 +54,19 @@ private struct ShortcutTileButton: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 7) {
-                ShortcutTileIcon(action: tile.action, isMissing: state == .missing, color: .white)
+                ShortcutTileIcon(action: tile.action, isMissing: state == .missing, color: look.color(.ink))
                     .font(.system(size: 12))
                     .frame(width: 16, height: 16)
                     .opacity(state == .missing ? 0.45 : 1)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(tile.name)
                         .font(.system(size: 11.5))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(.look(.ink))
                         .opacity(state == .missing ? 0.45 : 1)
                     if let note = state.note {
                         Text(note)
                             .font(.system(size: 9.5))
-                            .foregroundStyle(state == .failed ? Color.dayFocus : .prayerSecondary)
+                            .foregroundStyle(.look(state == .failed ? .readable(.focusOrange) : .secondary))
                     }
                 }
                 .lineLimit(1)
@@ -73,7 +74,7 @@ private struct ShortcutTileButton: View {
             }
             .padding(.horizontal, 10)
             .frame(height: Self.height)
-            .background(isHovered && canRun ? Color.prayerControl : .prayerCard, in: Self.shape)
+            .lookSurface(isHovered && canRun ? .control : .card, in: Self.shape)
             .contentShape(Self.shape)
         }
         .buttonStyle(ShortcutTileStyle())
@@ -106,12 +107,12 @@ private struct AddShortcutButton: View {
                     .lineLimit(1)
             }
             .font(.system(size: 11.5))
-            .foregroundStyle(Color.prayerSecondary)
+            .foregroundStyle(.look(.secondary))
             .frame(maxWidth: .infinity)
             .frame(height: ShortcutTileButton.height)
             .overlay {
                 ShortcutTileButton.shape
-                    .strokeBorder(Color.shortcutOutline, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                    .strokeBorder(.look(.secondary).opacity(0.45), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
             }
             .contentShape(ShortcutTileButton.shape)
         }
@@ -141,12 +142,12 @@ private struct KeepAwakeRow: View {
             HStack(spacing: 10) {
                 Image(systemName: KeepAwake.icon)
                     .font(.system(size: 13))
-                    .foregroundStyle(isOn ? Color.prayerGold : .prayerSecondary)
+                    .foregroundStyle(.look(isOn ? .accent : .secondary))
                     .accessibilityHidden(true)
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(isOn ? "Mac stays awake" : "Keep awake")
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(.look(.ink))
                     if let session = controller.session {
                         KeepAwakeTimeLeft(session: session, controller: controller, text: text)
                     }
@@ -161,13 +162,13 @@ private struct KeepAwakeRow: View {
             if let caption {
                 Text(caption)
                     .font(.system(size: 10.5))
-                    .foregroundStyle(Color.prayerSecondary)
+                    .foregroundStyle(.look(.secondary))
             }
         }
         .lineLimit(1)
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
-        .background(isOn ? Color.keepAwakeCard : .prayerCard, in: RoundedRectangle(cornerRadius: 12))
+        .lookSurface(isOn ? .selected : .card, in: RoundedRectangle(cornerRadius: 12))
         .onAppear { controller.check() }
     }
 
@@ -199,7 +200,7 @@ private struct KeepAwakeTimeLeft: View {
                 if let left = session.timeLeft(at: controller.now) {
                     Text("\(text.minutesLeft(left)) left")
                         .font(.system(size: 10.5))
-                        .foregroundStyle(Color.prayerSecondary)
+                        .foregroundStyle(.look(.secondary))
                 }
             }
         }
@@ -222,10 +223,16 @@ private struct KeepAwakeLengthButton: View {
         Button(action: action) {
             Text(title)
                 .font(.system(size: 10.5, weight: isChosen ? .semibold : .regular))
-                .foregroundStyle(isChosen ? .black : .white)
+                .foregroundStyle(.look(isChosen ? .inkOverAccent : .ink))
                 .padding(.horizontal, 9)
                 .frame(height: 20)
-                .background(isChosen ? Color.prayerGold : .prayerControl, in: Capsule())
+                .background {
+                    if isChosen {
+                        Capsule()
+                            .fill(.look(.accent))
+                    }
+                }
+                .lookSurface(isChosen ? nil : .control, in: Capsule())
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
@@ -256,9 +263,4 @@ private extension PrayerTimeText {
             .locale(locale)
         )
     }
-}
-
-private extension Color {
-    static let shortcutOutline = Color(red: 72 / 255, green: 72 / 255, blue: 74 / 255)
-    static let keepAwakeCard = Color(red: 44 / 255, green: 38 / 255, blue: 20 / 255)
 }

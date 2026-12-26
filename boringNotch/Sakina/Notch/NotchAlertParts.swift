@@ -16,10 +16,16 @@ struct NotchAlertButton: View {
         Button(action: action) {
             title
                 .font(.system(size: 11, weight: isProminent ? .semibold : .regular))
-                .foregroundStyle(isProminent ? .black : .white)
+                .foregroundStyle(.look(isProminent ? .inkOver(.sakinaGreen) : .ink))
                 .padding(.horizontal, 10)
                 .padding(.vertical, 3)
-                .background(isProminent ? Color.prayerGreen : Color.prayerControl, in: Capsule())
+                .background {
+                    if isProminent {
+                        Capsule()
+                            .fill(.look(.visible(.sakinaGreen)))
+                    }
+                }
+                .lookSurface(isProminent ? nil : .control, in: Capsule())
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
@@ -36,9 +42,9 @@ struct NotchAlertIconButton: View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(.system(size: 9, weight: .bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(.look(.ink))
                 .frame(width: 20, height: 20)
-                .background(Color.prayerControl, in: Circle())
+                .lookSurface(.control, in: Circle())
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)

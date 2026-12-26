@@ -5,6 +5,7 @@ struct TaskEntryView: View {
     static let width: CGFloat = 330
 
     @Bindable var entry: TaskEntry
+    let palette: LookPalette
 
     @FocusState private var isNameFocused: Bool
     @State private var isChoosingDay = false
@@ -32,7 +33,7 @@ struct TaskEntryView: View {
             if let note {
                 Text(note)
                     .font(.system(size: 11))
-                    .foregroundStyle(Color.prayerSecondary)
+                    .foregroundStyle(.look(.secondary))
                     .fixedSize(horizontal: false, vertical: true)
             }
             if entry.task != nil {
@@ -40,12 +41,17 @@ struct TaskEntryView: View {
             }
         }
         .font(.system(size: 11.5))
-        .foregroundStyle(.white)
+        .foregroundStyle(.look(.ink))
         .buttonStyle(.plain)
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
         .frame(width: Self.width)
-        .background(Color.prayerCard, in: RoundedRectangle(cornerRadius: 14))
+        .lookSurface(.card, in: RoundedRectangle(cornerRadius: 14))
+        .background {
+            IslandFill(palette: palette, isSolid: true)
+                .clipShape(RoundedRectangle(cornerRadius: 14))
+        }
+        .look(palette)
         .environment(\.layoutDirection, CityCatalog.layoutDirection)
         .onAppear { isNameFocused = true }
     }
@@ -78,10 +84,10 @@ struct TaskEntryView: View {
             .onSubmit(entry.save)
             .padding(.horizontal, 10)
             .frame(height: 28)
-            .background(.black, in: RoundedRectangle(cornerRadius: 8))
+            .lookSurface(.control, in: RoundedRectangle(cornerRadius: 8))
             .overlay {
                 RoundedRectangle(cornerRadius: 8)
-                    .strokeBorder(isNameFocused ? Color.prayerGold : Color.prayerSecondary.opacity(0.4))
+                    .strokeBorder(.look(isNameFocused ? .accent : .secondary).opacity(isNameFocused ? 1 : 0.4))
             }
     }
 
@@ -143,10 +149,10 @@ struct TaskEntryView: View {
         Button(action: entry.save) {
             Text(entry.task == nil ? "Add" : "Save")
                 .fontWeight(.semibold)
-                .foregroundStyle(.black)
+                .foregroundStyle(.look(.inkOver(.sakinaGreen)))
                 .padding(.horizontal, 12)
                 .frame(height: 22)
-                .background(Color.prayerGreen, in: Capsule())
+                .background(.look(.visible(.sakinaGreen)), in: Capsule())
                 .contentShape(Capsule())
         }
         .disabled(!entry.draft.isValid)
@@ -183,10 +189,10 @@ private struct TimeChip: View {
 extension View {
     func chip(isChosen: Bool) -> some View {
         lineLimit(1)
-            .foregroundStyle(isChosen ? Color.prayerGold : .white)
+            .foregroundStyle(.look(isChosen ? .accent : .ink))
             .padding(.horizontal, 10)
             .frame(height: 22)
-            .background(isChosen ? Color.prayerGold.opacity(0.18) : Color.prayerControl, in: Capsule())
+            .lookSurface(isChosen ? .selected : .control, in: Capsule())
             .contentShape(Capsule())
     }
 }

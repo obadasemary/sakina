@@ -75,11 +75,11 @@ private struct ClipboardIntro: View {
                         HStack(spacing: 8) {
                             Image(systemName: "checkmark")
                                 .font(.system(size: 10, weight: .semibold))
-                                .foregroundStyle(Color.prayerGreen)
+                                .foregroundStyle(.look(.readable(.sakinaGreen)))
                                 .accessibilityHidden(true)
                             Text(Self.lines[index])
                                 .font(.system(size: 12))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(.look(.ink))
                         }
                     }
                 }
@@ -88,10 +88,10 @@ private struct ClipboardIntro: View {
                 Button(action: turnOn) {
                     Text("Turn on")
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(.black)
+                        .foregroundStyle(.look(.inkOverAccent))
                         .padding(.horizontal, 18)
                         .frame(height: 26)
-                        .background(Color.prayerGold, in: Capsule())
+                        .background(.look(.accent), in: Capsule())
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
@@ -99,7 +99,7 @@ private struct ClipboardIntro: View {
             if willAsk {
                 Text("macOS will ask before Sakina reads what you copy. Choose Always Allow.")
                     .font(.system(size: 11))
-                    .foregroundStyle(Color.prayerSecondary)
+                    .foregroundStyle(.look(.secondary))
             }
         }
     }
@@ -113,11 +113,11 @@ private struct ClipboardCover: View {
             VStack(spacing: 8) {
                 Image(systemName: "eye.slash.fill")
                     .font(.system(size: 17))
-                    .foregroundStyle(Color.prayerGold)
+                    .foregroundStyle(.look(.accent))
                     .accessibilityHidden(true)
                 Text("Click to show what you copied")
                     .font(.system(size: 12.5))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.look(.ink))
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .contentShape(Rectangle())
@@ -137,7 +137,7 @@ private struct ClipboardHistoryPage: View {
                 PageTitle(text: "Clipboard history")
                 caption(items.count)
                     .font(.system(size: 10.5))
-                    .foregroundStyle(Color.prayerSecondary)
+                    .foregroundStyle(.look(.secondary))
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if controller.isPaused {
                     ResumeButton(controller: controller)
@@ -238,7 +238,7 @@ private struct ClipboardRow: View {
             }
             .padding(.horizontal, 10)
             .frame(height: 34)
-            .background(isHovered ? Color.prayerControl : .prayerCard, in: RoundedRectangle(cornerRadius: 9))
+            .lookSurface(isHovered ? .control : .card, in: RoundedRectangle(cornerRadius: 9))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -282,7 +282,7 @@ private struct ClipboardRow: View {
         HStack(spacing: 3) {
             if isCopied {
                 Text("Copied")
-                    .foregroundStyle(Color.prayerGreen)
+                    .foregroundStyle(.look(.readable(.sakinaGreen)))
             } else {
                 Text(appAndAge)
                 if item.originalLink != nil {
@@ -292,7 +292,7 @@ private struct ClipboardRow: View {
             }
         }
         .font(.system(size: 9.5))
-        .foregroundStyle(Color.prayerSecondary)
+        .foregroundStyle(.look(.secondary))
         .lineLimit(1)
     }
 
@@ -328,7 +328,7 @@ private struct CleanedLinkPage: View {
                 if controller.isPaused {
                     Text("Paused. Links aren't cleaned.")
                         .font(.system(size: 10.5))
-                        .foregroundStyle(Color.prayerSecondary)
+                        .foregroundStyle(.look(.secondary))
                         .frame(maxWidth: .infinity, alignment: .leading)
                     ResumeButton(controller: controller)
                 } else {
@@ -357,7 +357,7 @@ private struct CleanedLinkPage: View {
                 HStack(spacing: 6) {
                     CheckedText(text: "Link cleaned")
                     Text(PlannerServices.shared.timeText.trackers(cleaned.removedCount))
-                        .foregroundStyle(Color.prayerSecondary)
+                        .foregroundStyle(.look(.secondary))
                 }
                 .font(.system(size: 10))
                 .lineLimit(1)
@@ -367,7 +367,7 @@ private struct CleanedLinkPage: View {
         }
         .padding(.horizontal, 10)
         .frame(height: 44)
-        .background(Color.prayerCard, in: RoundedRectangle(cornerRadius: 9))
+        .lookSurface(.card, in: RoundedRectangle(cornerRadius: 9))
     }
 }
 
@@ -377,7 +377,7 @@ private struct PageTitle: View {
     var body: some View {
         Text(text)
             .font(.system(size: 12.5, weight: .semibold))
-            .foregroundStyle(.white)
+            .foregroundStyle(.look(.ink))
             .fixedSize()
             .accessibilityAddTraits(.isHeader)
     }
@@ -405,10 +405,10 @@ private struct PageButton: View {
                 Text(title)
                     .font(.system(size: 11, weight: .medium))
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(.look(.ink))
             .padding(.horizontal, 11)
             .frame(height: 22)
-            .background(Color.prayerControl, in: Capsule())
+            .lookSurface(.control, in: Capsule())
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
@@ -423,7 +423,7 @@ private struct ItemIcon: View {
     var body: some View {
         Image(systemName: name)
             .font(.system(size: 11))
-            .foregroundStyle(Color.prayerSecondary)
+            .foregroundStyle(.look(.secondary))
             .frame(width: width)
             .accessibilityHidden(true)
     }
@@ -439,7 +439,7 @@ private struct CheckedText: View {
                 .accessibilityHidden(true)
             Text(text)
         }
-        .foregroundStyle(Color.prayerGreen)
+        .foregroundStyle(.look(.readable(.sakinaGreen)))
         .fixedSize()
     }
 }
@@ -452,7 +452,7 @@ private struct CopiedText: View {
     var body: some View {
         Text(verbatim: text)
             .font(.system(size: 11.5))
-            .foregroundStyle(.white)
+            .foregroundStyle(.look(.ink))
             .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
             .environment(\.layoutDirection, direction)

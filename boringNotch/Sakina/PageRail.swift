@@ -16,12 +16,9 @@ struct PageRail<Page: RailPage>: View {
                 } label: {
                     Image(systemName: page.icon)
                         .font(.system(size: 14))
-                        .foregroundStyle(page == selection ? Color.prayerGold : Color.prayerSecondary)
+                        .foregroundStyle(.look(page == selection ? .accent : .secondary))
                         .frame(width: 32, height: 26)
-                        .background(
-                            page == selection ? Color.prayerControl : .clear,
-                            in: RoundedRectangle(cornerRadius: 8)
-                        )
+                        .lookSurface(page == selection ? .control : nil, in: RoundedRectangle(cornerRadius: 8))
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

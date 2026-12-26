@@ -176,11 +176,11 @@ private struct TaskSection: View {
             label: DayPage.tasks.title, value: String(localized: "\(task.name), \(status)"),
             isCurrent: progress != nil, action: open
         ) {
-            CardCaption(text: status, tint: progress == nil ? .prayerSecondary : .prayerGreen)
+            CardCaption(text: status, tint: progress == nil ? .secondary : .readable(.sakinaGreen))
             Text(task.name)
                 .fontWeight(.bold)
             if let progress {
-                ProgressTrack(fraction: progress, tint: .prayerGreen, height: 4)
+                ProgressTrack(fraction: progress, tint: .sakinaGreen, height: 4)
                     .padding(.top, 5)
             }
         }
@@ -238,7 +238,7 @@ private struct PrayerCountdown: View {
             Text(worship.timeText.countdown(time.timeIntervalSince(worship.currentDate())))
                 .fontWeight(.semibold)
                 .monospacedDigit()
-                .foregroundStyle(Color.prayerGold)
+                .foregroundStyle(.look(.accent))
                 .environment(\.layoutDirection, .leftToRight)
         }
     }
@@ -280,6 +280,7 @@ private struct HabitSection: View {
                     circles
                 }
                 .padding(.horizontal, CardMetrics.padding)
+                .lookInk(on: .card)
             }
             .accessibilityElement(children: .contain)
         }
@@ -295,7 +296,7 @@ private struct HabitSection: View {
                     .number.sign(strategy: .always()).locale(text.locale)
                 ))
                     .font(.system(size: 11))
-                    .foregroundStyle(Color.prayerSecondary)
+                    .foregroundStyle(.look(.secondary))
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
@@ -317,7 +318,7 @@ private struct FocusSection: View {
                 CardCaption(text: DayPage.focus.title)
                 Text(progress)
                     .monospacedDigit()
-                ProgressTrack(fraction: Double(seconds) / Double(max(goal, 1)), tint: .dayFocus, height: 4)
+                ProgressTrack(fraction: Double(seconds) / Double(max(goal, 1)), tint: .focusOrange, height: 4)
                     .padding(.top, 5)
             }
         } else {

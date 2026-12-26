@@ -19,15 +19,12 @@ struct OverviewCard<Content: View>: View {
                 content
             }
             .font(.system(size: 12))
-            .foregroundStyle(.white)
+            .foregroundStyle(.look(.ink))
             .lineLimit(1)
             .padding(.horizontal, CardMetrics.padding)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .background {
-                RoundedRectangle(cornerRadius: CardMetrics.cornerRadius)
-                    .fill(isCurrent ? Color.prayerCurrent : .prayerCard)
-                    .strokeBorder(isCurrent ? Color.prayerGreen.opacity(0.5) : .clear)
-            }
+            .currentOutline(isCurrent, cornerRadius: CardMetrics.cornerRadius)
+            .lookSurface(isCurrent ? .current : .card, in: RoundedRectangle(cornerRadius: CardMetrics.cornerRadius))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -38,13 +35,13 @@ struct OverviewCard<Content: View>: View {
 
 struct CardCaption: View {
     let text: String
-    var tint = Color.prayerSecondary
+    var tint = LookStyle.Role.secondary
 
     var body: some View {
         Text(text)
             .font(.system(size: 10.5))
             .monospacedDigit()
-            .foregroundStyle(tint)
+            .foregroundStyle(.look(tint))
             .lineLimit(1)
     }
 }
@@ -69,7 +66,7 @@ struct QuietText: View {
     var body: some View {
         Text(text)
             .font(.system(size: 12))
-            .foregroundStyle(Color.prayerSecondary)
+            .foregroundStyle(.look(.secondary))
             .lineLimit(2)
     }
 }
@@ -100,6 +97,13 @@ struct UnreadableLine: View {
 }
 
 extension View {
+    func currentOutline(_ isCurrent: Bool, cornerRadius: CGFloat) -> some View {
+        background {
+            RoundedRectangle(cornerRadius: cornerRadius)
+                .strokeBorder(.look(.visible(.sakinaGreen)).opacity(isCurrent ? 0.5 : 0))
+        }
+    }
+
     func placedAsQuietPart() -> some View {
         padding(.horizontal, CardMetrics.padding)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)

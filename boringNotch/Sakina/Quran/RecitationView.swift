@@ -32,17 +32,17 @@ struct RecitationView: View {
             Text(title)
                 .font(.system(size: 11.5, weight: .semibold))
                 .monospacedDigit()
-                .foregroundStyle(.white)
+                .foregroundStyle(.look(.ink))
             Spacer()
             Text(Recitations.reciters.first { $0.id == reciter }?.name.text(in: CityCatalog.language) ?? "")
                 .font(.system(size: 11.5))
-                .foregroundStyle(Color.prayerSecondary)
+                .foregroundStyle(.look(.secondary))
             Button(action: close) {
                 Image(systemName: "xmark")
                     .font(.system(size: 9, weight: .bold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.look(.ink))
                     .frame(width: 20, height: 20)
-                    .background(Color.prayerControl, in: Circle())
+                    .lookSurface(.control, in: Circle())
                     .contentShape(Circle())
             }
             .buttonStyle(.plain)
@@ -65,7 +65,7 @@ struct RecitationView: View {
                 if showsVerses, player.lacksVerses {
                     Text("No verse times for this recording")
                         .font(.system(size: 11.5))
-                        .foregroundStyle(Color.prayerSecondary)
+                        .foregroundStyle(.look(.secondary))
                 }
             }
             .accessibilityElement(children: .combine)
@@ -88,7 +88,7 @@ struct RecitationView: View {
                 Button("Not answering, try again") { player.choose(.surah(reciter: reciter, number: surah)) }
                     .buttonStyle(.plain)
                     .font(.system(size: 11.5))
-                    .foregroundStyle(Color.prayerGold)
+                    .foregroundStyle(.look(.accent))
                 Spacer()
             } else {
                 TimeBar(player: player, text: text, jump: jump)
@@ -128,7 +128,7 @@ struct RecitationView: View {
         Button { act(action) } label: {
             Image(systemName: symbol)
                 .font(.system(size: 13))
-                .foregroundStyle(.white)
+                .foregroundStyle(.look(.ink))
                 .frame(width: 20, height: 20)
                 .contentShape(Rectangle())
         }
@@ -161,19 +161,12 @@ private struct TimeBar: View {
         let place = min(player.playedPlace, player.length)
         return HStack(spacing: 12) {
             Text(text.playbackTime(place))
-            GeometryReader { proxy in
-                Rectangle()
-                    .fill(Color.prayerGold)
-                    .frame(width: player.length > 0 ? proxy.size.width * place / player.length : 0)
-            }
-            .background(Color.prayerSecondary.opacity(0.26))
-            .clipShape(Capsule())
-            .frame(height: 4)
+            ProgressTrack(fraction: player.length > 0 ? place / player.length : 0, height: 4)
             Text(text.playbackTime(player.length))
         }
         .font(.system(size: 10.5))
         .monospacedDigit()
-        .foregroundStyle(Color.prayerSecondary)
+        .foregroundStyle(.look(.secondary))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(text.playbackTime(place)) of \(text.playbackTime(player.length))")
         .accessibilityAddTraits(.isStaticText)

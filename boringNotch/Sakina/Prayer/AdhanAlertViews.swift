@@ -32,16 +32,16 @@ struct AdhanAlertLabel: View {
     var body: some View {
         HStack(spacing: 7) {
             Image(systemName: "moon.fill")
-                .foregroundStyle(isLate ? Color.prayerSecondary : Color.prayerGold)
+                .foregroundStyle(.look(isLate ? .secondary : .accent))
             if isLate {
                 Text("Missed \(alert.event.prayer.title) · \(time)")
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.look(.ink))
             } else {
                 Text(alert.event.prayer.title)
                     .fontWeight(.bold)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.look(.ink))
                 Text(time)
-                    .foregroundStyle(Color.prayerSecondary)
+                    .foregroundStyle(.look(.secondary))
             }
         }
         .font(.system(size: 12))
@@ -87,7 +87,7 @@ private struct AdhanLevelMeter: View {
             HStack(spacing: 2) {
                 ForEach(weights.indices, id: \.self) { index in
                     Capsule()
-                        .fill(Color.prayerGold)
+                        .fill(.look(.accent))
                         .frame(width: 2, height: 3 + 12 * weights[index] * level)
                 }
             }

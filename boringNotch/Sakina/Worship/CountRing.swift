@@ -8,26 +8,28 @@ struct CountRing: View {
     let value: String
     let caption: String?
 
+    @Environment(\.look) private var look
+
     var body: some View {
         ZStack {
             Circle()
-                .strokeBorder(Color.prayerControl, lineWidth: Self.lineWidth)
+                .strokeBorder(.look(.fill(.control)), lineWidth: Self.lineWidth)
             Circle()
                 .inset(by: Self.lineWidth / 2)
                 .trim(from: 0, to: min(max(fraction, 0), 1))
-                .stroke(Color.prayerGold, lineWidth: Self.lineWidth)
+                .stroke(Color(look.on(track: look.fill(of: .control)).visible(look.accent)), lineWidth: Self.lineWidth)
                 .rotationEffect(.degrees(-90))
                 .environment(\.layoutDirection, .leftToRight)
             VStack(spacing: 0) {
                 Text(value)
                     .font(.system(size: 22, weight: .semibold))
                     .monospacedDigit()
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.look(.ink))
                     .minimumScaleFactor(0.6)
                 if let caption {
                     Text(caption)
                         .font(.system(size: 10))
-                        .foregroundStyle(Color.prayerSecondary)
+                        .foregroundStyle(.look(.secondary))
                 }
             }
             .lineLimit(1)

@@ -21,7 +21,7 @@ struct TasksView: View {
             } else if isSaving {
                 Text("No tasks on this day.")
                     .font(.system(size: 12))
-                    .foregroundStyle(Color.prayerSecondary)
+                    .foregroundStyle(.look(.secondary))
                     .frame(maxHeight: .infinity)
             }
         }
@@ -47,7 +47,7 @@ struct TasksView: View {
                 RoundArrow(symbol: "chevron.backward", label: "Previous day") { show(day.adding(-1)) }
                 Text(services.timeText.day(day.start(in: services.calendar)))
                     .font(.system(size: 12.5, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.look(.ink))
                     .frame(minWidth: RoundArrow.dateWidth)
                 RoundArrow(symbol: "chevron.forward", label: "Next day") { show(day.adding(1)) }
             }
@@ -64,10 +64,10 @@ struct TasksView: View {
                     Text("New task")
                         .font(.system(size: 12))
                 }
-                .foregroundStyle(.white)
+                .foregroundStyle(.look(.ink))
                 .padding(.horizontal, 10)
                 .frame(height: 22)
-                .background(Color.prayerControl, in: Capsule())
+                .lookSurface(.control, in: Capsule())
                 .contentShape(Capsule())
             }
             .buttonStyle(.plain)
@@ -187,12 +187,12 @@ private struct TaskRow: View {
                 Text(time)
                     .font(.system(size: 11))
                     .monospacedDigit()
-                    .foregroundStyle(isRunning ? Color.prayerGreen : Color.prayerSecondary)
+                    .foregroundStyle(.look(isRunning ? .readable(.sakinaGreen) : .secondary))
                     .frame(width: 104, alignment: .leading)
                 Button(action: edit) {
                     Text(task.name)
                         .font(.system(size: 12.5, weight: .medium))
-                        .foregroundStyle(task.isDone ? Color.prayerSecondary : .white)
+                        .foregroundStyle(.look(task.isDone ? .secondary : .ink))
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                         .contentShape(Rectangle())
                 }
@@ -202,7 +202,7 @@ private struct TaskRow: View {
                     Text("Now · \(timeLeft) left")
                         .font(.system(size: 11))
                         .monospacedDigit()
-                        .foregroundStyle(Color.prayerGreen)
+                        .foregroundStyle(.look(.readable(.sakinaGreen)))
                         .fixedSize()
                 }
             }
@@ -211,12 +211,7 @@ private struct TaskRow: View {
         .lineLimit(1)
         .padding(.trailing, 10)
         .frame(height: 21)
-        .background {
-            if isRunning {
-                RoundedRectangle(cornerRadius: 9)
-                    .fill(Color.prayerCurrent)
-                    .strokeBorder(Color.prayerGreen.opacity(0.5))
-            }
-        }
+        .currentOutline(isRunning, cornerRadius: 9)
+        .lookSurface(isRunning ? .current : nil, in: RoundedRectangle(cornerRadius: 9))
     }
 }

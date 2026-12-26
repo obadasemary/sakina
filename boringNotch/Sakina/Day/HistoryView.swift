@@ -91,7 +91,7 @@ struct HistoryView: View {
             FlowLayout(spacing: 6) {
                 ForEach(history.habits) { habit in
                     let isDone = history.doneHabits.contains(habit.id)
-                    HabitMark(color: habit.color.color, isDone: isDone)
+                    HabitMark(color: habit.color.rgb, isDone: isDone)
                         .contentShape(Circle())
                         .tooltip(habit.name)
                         .accessibilityElement()
@@ -167,19 +167,19 @@ private struct HistoryCard<Content: View>: View {
             CardCaption(text: title)
                 .padding(.horizontal, CardMetrics.padding)
                 .accessibilityAddTraits(.isHeader)
-            ScrollArea(fadesTop: true, background: .prayerCard, onOverflowChange: onOverflowChange) {
+            ScrollArea(fadesTop: true, onOverflowChange: onOverflowChange) {
                 VStack(alignment: .leading, spacing: 0) {
                     content
                 }
                 .font(.system(size: 12))
-                .foregroundStyle(.white)
+                .foregroundStyle(.look(.ink))
                 .padding(.horizontal, CardMetrics.padding)
                 .padding(.bottom, 7)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .padding(.top, 7)
-        .background(Color.prayerCard)
+        .lookSurface(.card, in: RoundedRectangle(cornerRadius: CardMetrics.cornerRadius))
         .clipShape(RoundedRectangle(cornerRadius: CardMetrics.cornerRadius))
         .accessibilityElement(children: .contain)
     }

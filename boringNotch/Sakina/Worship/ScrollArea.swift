@@ -11,7 +11,6 @@ struct ScrollArea<Content: View>: View {
     var scrollsByDragging = false
     var fadesTop = false
     var fadesBottom = true
-    var background = Color.black
     let onOverflowChange: (Bool) -> Void
     @ViewBuilder let content: Content
 
@@ -40,21 +39,11 @@ struct ScrollArea<Content: View>: View {
         .scrollBounceBehavior(.basedOnSize)
         .scrollIndicatorsFlash(onAppear: true)
         .mask {
-            VStack(spacing: 0) {
-                LinearGradient(
-                    colors: [.black.opacity(fadesTop && overflow.hasMoreAbove ? 0 : 1), .black], startPoint: .top,
-                    endPoint: .bottom
-                )
-                .frame(height: 8)
-                Color.black
-            }
-        }
-        .overlay(alignment: .bottom) {
-            LinearGradient(colors: [background.opacity(0), background], startPoint: .top, endPoint: .bottom)
-                .frame(height: 12)
-                .opacity(fadesBottom && overflow.hasMoreBelow ? 1 : 0)
+            Rectangle()
+                .fadedEdge(.top, length: 8, isFaded: fadesTop && overflow.hasMoreAbove)
+                .fadedEdge(.bottom, length: 12, isFaded: fadesBottom && overflow.hasMoreBelow)
                 .animation(.smooth(duration: 0.2), value: overflow.hasMoreBelow)
-                .allowsHitTesting(false)
+                .compositingGroup()
         }
         .onChange(of: overflow.scrolls, initial: true) { onOverflowChange(overflow.scrolls) }
         .onDisappear { onOverflowChange(false) }
@@ -62,6 +51,22 @@ struct ScrollArea<Content: View>: View {
 }
 
 extension View {
+    func fadedEdge(_ edge: Edge, length: CGFloat, isFaded: Bool = true) -> some View {
+        let isVertical = edge == .top || edge == .bottom
+        let (alignment, start, end): (Alignment, UnitPoint, UnitPoint) = switch edge {
+        case .top: (.top, .top, .bottom)
+        case .bottom: (.bottom, .bottom, .top)
+        case .leading: (.leading, .leading, .trailing)
+        case .trailing: (.trailing, .trailing, .leading)
+        }
+        return overlay(alignment: alignment) {
+            LinearGradient(colors: [.black, .clear], startPoint: start, endPoint: end)
+                .frame(width: isVertical ? nil : length, height: isVertical ? length : nil)
+                .opacity(isFaded ? 1 : 0)
+                .blendMode(.destinationOut)
+        }
+    }
+
     func onScrollAreaHover(whileScrollable isScrollable: Bool, _ report: @escaping (Bool) -> Void) -> some View {
         modifier(ScrollAreaHover(isScrollable: isScrollable, report: report))
     }

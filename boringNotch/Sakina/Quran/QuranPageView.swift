@@ -55,7 +55,7 @@ struct QuranPageView: View {
             sectionButton("Surahs", .surahs)
         }
         .padding(2)
-        .background(Color.prayerCard, in: Capsule())
+        .lookSurface(.card, in: Capsule())
     }
 
     private func sectionButton(_ title: LocalizedStringKey, _ target: Section) -> some View {
@@ -64,10 +64,10 @@ struct QuranPageView: View {
         } label: {
             Text(title)
                 .font(.system(size: 11.5))
-                .foregroundStyle(section == target ? Color.prayerGold : Color.prayerSecondary)
+                .foregroundStyle(.look(section == target ? .accent : .secondary))
                 .padding(.horizontal, 13)
                 .frame(height: 20)
-                .background(section == target ? Color.prayerGold.opacity(0.25) : .clear, in: Capsule())
+                .lookSurface(section == target ? .selected : nil, in: Capsule())
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
@@ -86,10 +86,10 @@ struct QuranPageView: View {
                         Text("LIVE")
                             .font(.system(size: 10.5, weight: .semibold))
                     }
-                    .foregroundStyle(.red)
+                    .foregroundStyle(.look(.readable(.alertRed)))
                     Text(station.name.text(in: CityCatalog.language))
                         .font(.system(size: 11.5, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(.look(.ink))
                 }
                 .lineLimit(1)
                 .accessibilityElement(children: .combine)
@@ -105,7 +105,7 @@ struct QuranPageView: View {
                     Image(systemName: "chevron.forward")
                         .font(.system(size: 9, weight: .bold))
                 }
-                .foregroundStyle(Color.prayerGold)
+                .foregroundStyle(.look(.accent))
                 .lineLimit(1)
                 .frame(maxHeight: .infinity)
                 .contentShape(Rectangle())

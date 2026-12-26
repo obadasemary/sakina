@@ -8,6 +8,7 @@
 
 import Combine
 import Defaults
+import SakinaKit
 import SwiftUI
 
 // MARK: - Music Player Components
@@ -89,6 +90,13 @@ struct AlbumArtView: View {
             .foregroundColor(Color.black)
             .opacity(musicManager.isPlaying ? 0 : 0.8)
             .blur(radius: 50)
+            .clipShape(
+                RoundedRectangle(
+                    cornerRadius: Defaults[.cornerRadiusScaling]
+                        ? MusicPlayerImageSizes.cornerRadiusInset.opened
+                        : MusicPlayerImageSizes.cornerRadiusInset.closed)
+            )
+            .scaleEffect(musicManager.isPlaying ? 1 : 0.85)
     }
                 
 
@@ -121,6 +129,7 @@ struct AlbumArtView: View {
 }
 
 struct MusicControlsView: View {
+    @Environment(\.look) private var look
     @ObservedObject var musicManager = MusicManager.shared
         @EnvironmentObject var vm: BoringViewModel
         @ObservedObject var webcamManager = WebcamManager.shared
@@ -167,7 +176,7 @@ struct MusicControlsView: View {
     private func songInfo(width: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             MarqueeText(
-                $musicManager.songTitle, font: .headline, nsFont: .headline, textColor: .white,
+                $musicManager.songTitle, font: .headline, nsFont: .headline, textColor: look.color(.ink),
                 frameWidth: width)
             MarqueeText(
                 $musicManager.artistName,
@@ -182,7 +191,7 @@ struct MusicControlsView: View {
 
     private var artistColor: Color {
         Defaults[.playerColorTinting]
-            ? Color(nsColor: musicManager.avgColor).ensureMinimumBrightness(factor: 0.6) : .gray
+            ? look.color(.readable(RGB(musicManager.avgColor))) : look.color(.secondary)
     }
 
     private var textHeight: CGFloat? {
@@ -200,7 +209,7 @@ struct MusicControlsView: View {
         let artistWidth = min(fullWidth.rounded(.up) + 1, width * 0.4)
         return HStack(spacing: 8) {
             MarqueeText(
-                $musicManager.songTitle, font: .headline, nsFont: .headline, textColor: .white,
+                $musicManager.songTitle, font: .headline, nsFont: .headline, textColor: look.color(.ink),
                 frameWidth: max(width - artistWidth - 8, 0))
             Text(musicManager.artistName)
                 .font(Font(artistFont))
@@ -265,7 +274,7 @@ struct MusicControlsView: View {
     private func slotView(for slot: MusicControlButton) -> some View {
         switch slot {
         case .shuffle:
-            HoverButton(icon: "shuffle", iconColor: musicManager.isShuffled ? .red : .primary, scale: .medium) {
+            HoverButton(icon: "shuffle", iconColor: musicManager.isShuffled ? .visible(.alertRed) : .ink, scale: .medium) {
                 MusicManager.shared.toggleShuffle()
             }
             .dimmed(quranPlayer != nil)
@@ -327,12 +336,12 @@ struct MusicControlsView: View {
         }
     }
 
-    private var repeatIconColor: Color {
+    private var repeatIconColor: LookStyle.Role {
         switch musicManager.repeatMode {
         case .off:
-            return .primary
+            return .ink
         case .all, .one:
-            return .red
+            return .visible(.alertRed)
         }
     }
 }
@@ -352,8 +361,8 @@ struct FavoriteControlButton: View {
         musicManager.isFavoriteTrack ? "heart.fill" : "heart"
     }
 
-    private var iconColor: Color {
-        musicManager.isFavoriteTrack ? .red : .primary
+    private var iconColor: LookStyle.Role {
+        musicManager.isFavoriteTrack ? .visible(.alertRed) : .ink
     }
 }
 
@@ -374,6 +383,7 @@ private extension Array where Element == MusicControlButton {
 // MARK: - Volume Control View
 
 struct VolumeControlView: View {
+    @Environment(\.look) private var look
     @ObservedObject var musicManager = MusicManager.shared
     @State private var volumeSliderValue: Double = 0.5
     @State private var dragging: Bool = false
@@ -392,7 +402,7 @@ struct VolumeControlView: View {
             }) {
                 Image(systemName: volumeIcon)
                     .font(.system(size: 14, weight: .medium))
-                    .foregroundColor(musicManager.volumeControlSupported ? .white : .gray)
+                    .foregroundStyle(.look(musicManager.volumeControlSupported ? .ink : .secondary))
             }
             .buttonStyle(PlainButtonStyle())
             .disabled(!musicManager.volumeControlSupported)
@@ -402,7 +412,7 @@ struct VolumeControlView: View {
                 CustomSlider(
                     value: $volumeSliderValue,
                     range: 0.0...1.0,
-                    color: .white,
+                    color: look.color(.ink),
                     dragging: $dragging,
                     lastDragged: .constant(Date.distantPast),
                     onValueChange: { newValue in
@@ -517,6 +527,7 @@ struct NotchHomeView: View {
 }
 
 struct MusicSliderView: View {
+    @Environment(\.look) private var look
     @Binding var sliderValue: Double
     @Binding var duration: Double
     @Binding var lastDragged: Date
@@ -536,9 +547,7 @@ struct MusicSliderView: View {
             CustomSlider(
                 value: $sliderValue,
                 range: 0...duration,
-                color: Defaults[.sliderColor] == SliderColorEnum.albumArt
-                    ? Color(nsColor: color).ensureMinimumBrightness(factor: 0.8)
-                    : Defaults[.sliderColor] == SliderColorEnum.accent ? .effectiveAccent : .white,
+                color: look.on(track: look.track).color(sliderRole),
                 dragging: $dragging,
                 lastDragged: $lastDragged,
                 onValueChange: onValueChange
@@ -552,10 +561,7 @@ struct MusicSliderView: View {
                     Text(timeString(from: duration))
                 }
                 .fontWeight(.medium)
-                .foregroundColor(
-                    Defaults[.playerColorTinting]
-                        ? Color(nsColor: color).ensureMinimumBrightness(factor: 0.6) : .gray
-                )
+                .foregroundStyle(.look(Defaults[.playerColorTinting] ? .readable(RGB(color)) : .secondary))
                 .font(.caption)
             }
         }
@@ -563,6 +569,14 @@ struct MusicSliderView: View {
         .onChange(of: currentDate) {
            guard !dragging, timestampDate.timeIntervalSince(lastDragged) > -1 else { return }
             sliderValue = MusicManager.shared.estimatedPlaybackPosition(at: currentDate)
+        }
+    }
+
+    private var sliderRole: LookStyle.Role {
+        switch Defaults[.sliderColor] {
+        case .albumArt: .visible(RGB(color))
+        case .accent: .visible(RGB(.effectiveAccent))
+        case .white: .ink
         }
     }
 
@@ -586,7 +600,7 @@ struct MusicSliderView: View {
 struct CustomSlider: View {
     @Binding var value: Double
     var range: ClosedRange<Double>
-    var color: Color = .white
+    var color: Color
     @Binding var dragging: Bool
     @Binding var lastDragged: Date
     var onValueChange: ((Double) -> Void)?
@@ -603,7 +617,7 @@ struct CustomSlider: View {
 
             ZStack(alignment: .leading) {
                 Rectangle()
-                    .fill(.gray.opacity(0.3))
+                    .fill(.look(.track))
                     .frame(height: height)
 
                 Rectangle()

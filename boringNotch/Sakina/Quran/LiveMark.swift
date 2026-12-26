@@ -17,7 +17,7 @@ struct LiveMark: View {
             }
         }
         .font(.system(size: 10.5))
-        .foregroundStyle(music.isPlaying ? Color.red : Color.prayerSecondary)
+        .foregroundStyle(.look(music.isPlaying ? .readable(.alertRed) : .secondary))
         .lineLimit(1)
         .accessibilityElement(children: .combine)
     }

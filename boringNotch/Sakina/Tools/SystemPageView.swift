@@ -53,11 +53,11 @@ struct SystemPageView: View {
             NetworkRate(icon: "arrow.down", rate: monitor.network.map { text.rate($0.down) }) {
                 String(localized: "Down \($0)", locale: text.locale)
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(.look(.ink))
             NetworkRate(icon: "arrow.up", rate: monitor.network.map { text.rate($0.up) }) {
                 String(localized: "Up \($0)", locale: text.locale)
             }
-            .foregroundStyle(Color.prayerSecondary)
+            .foregroundStyle(.look(.secondary))
             Spacer(minLength: 0)
             Sparkline(values: monitor.points.map(\.down), top: Self.quietNetwork)
         }
@@ -67,7 +67,7 @@ struct SystemPageView: View {
         SystemTile(title: "tools.battery") {
             percent(battery.percent)
             Spacer(minLength: 0)
-            LevelBar(level: Double(battery.percent) / 100, color: .prayerGreen)
+            LevelBar(level: Double(battery.percent) / 100, color: .visible(.sakinaGreen))
             TileCaption(text: caption(of: battery))
         }
     }
@@ -93,7 +93,7 @@ private struct SystemTile<Content: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             Text(title)
                 .font(.system(size: 11))
-                .foregroundStyle(Color.prayerSecondary)
+                .foregroundStyle(.look(.secondary))
             content
         }
         .lineLimit(1)
@@ -101,7 +101,7 @@ private struct SystemTile<Content: View>: View {
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
         .frame(height: 104)
-        .background(Color.prayerCard, in: RoundedRectangle(cornerRadius: 12))
+        .lookSurface(.card, in: RoundedRectangle(cornerRadius: 12))
         .accessibilityElement(children: .combine)
     }
 }
@@ -109,22 +109,30 @@ private struct SystemTile<Content: View>: View {
 private struct BigNumber: View {
     static let missing = BigNumber(number: "–", in: "–")
 
-    private let text: AttributedString
+    private let number: String
+    private let sentence: String
+
+    @Environment(\.look) private var look
 
     init(number: String, in sentence: String) {
-        var text = AttributedString(sentence)
-        text.font = .system(size: 11)
-        text.foregroundColor = .prayerSecondary
-        if let range = text.range(of: number) {
-            text[range].font = .system(size: 21, weight: .semibold).monospacedDigit()
-            text[range].foregroundColor = .white
-        }
-        self.text = text
+        self.number = number
+        self.sentence = sentence
     }
 
     var body: some View {
         Text(text)
             .minimumScaleFactor(0.7)
+    }
+
+    private var text: AttributedString {
+        var text = AttributedString(sentence)
+        text.font = .system(size: 11)
+        text.foregroundColor = look.color(.secondary)
+        if let range = text.range(of: number) {
+            text[range].font = .system(size: 21, weight: .semibold).monospacedDigit()
+            text[range].foregroundColor = look.color(.ink)
+        }
+        return text
     }
 }
 
@@ -154,7 +162,7 @@ private struct TileCaption: View {
     var body: some View {
         Text(text)
             .font(.system(size: 10))
-            .foregroundStyle(Color.prayerSecondary)
+            .foregroundStyle(.look(.secondary))
             .minimumScaleFactor(0.8)
             .padding(.top, 6)
     }
@@ -162,16 +170,18 @@ private struct TileCaption: View {
 
 private struct LevelBar: View {
     let level: Double
-    let color: Color
+    let color: LookStyle.Role
+
+    @Environment(\.look) private var look
 
     var body: some View {
         GeometryReader { area in
             Capsule()
-                .fill(color)
+                .fill(look.on(track: look.fill(of: .control)).color(color))
                 .frame(width: area.size.width * min(max(level, 0), 1))
         }
         .frame(height: 5)
-        .background(Color.prayerControl)
+        .background(.look(.fill(.control)))
         .clipShape(Capsule())
         .accessibilityHidden(true)
     }
@@ -183,7 +193,7 @@ private struct Sparkline: View {
 
     var body: some View {
         Line(values: values, top: max(top, values.max() ?? 0))
-            .stroke(Color.prayerGold, style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
+            .stroke(.look(.accent), style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
             .padding(1)
             .frame(height: 24)
             .accessibilityHidden(true)
@@ -214,11 +224,11 @@ private extension MemoryPressure {
         }
     }
 
-    var color: Color {
+    var color: LookStyle.Role {
         switch self {
-        case .normal: .prayerGreen
-        case .warning: .prayerGold
-        case .critical: .red
+        case .normal: .visible(.sakinaGreen)
+        case .warning: .visible(.sakinaGold)
+        case .critical: .visible(.alertRed)
         }
     }
 }
