@@ -21,6 +21,7 @@ struct DynamicNotchApp: App {
     let updaterController: SPUStandardUpdaterController
 
     init() {
+        PowerAlerts.moveOldSwitch()
         ShortcutRecorderText.repair()
         updaterController = SPUStandardUpdaterController(
             startingUpdater: true, updaterDelegate: ReadyUpdate.shared, userDriverDelegate: nil)

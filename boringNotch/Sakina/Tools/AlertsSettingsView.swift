@@ -3,6 +3,9 @@ import SwiftUI
 
 struct AlertsSettingsView: View {
     @Default(.taskAlert) private var showsTaskAlert
+    @Default(.alertCharger) private var showsCharger
+    @Default(.alertLowBattery) private var showsLowBattery
+    @Default(.alertFullyCharged) private var showsFullyCharged
     @Default(.alertLinkCleaned) private var showsCleanedLinks
     @Default(.alertKeepAwakeEnded) private var showsKeepAwakeEnded
 
@@ -19,6 +22,15 @@ struct AlertsSettingsView: View {
                     PageLink(title: "Worship", open: SettingsNavigation.shared.showWorshipSettings)
                 }
                 Toggle("Task start alert", isOn: $showsTaskAlert)
+                Toggle(isOn: $showsCharger) {
+                    Text("Charger")
+                    Text("Connected or disconnected, and Low Power Mode.")
+                }
+                Toggle(isOn: $showsLowBattery) {
+                    Text("Low battery")
+                    Text("At 20% and 10%.")
+                }
+                Toggle("Fully charged", isOn: $showsFullyCharged)
                 Toggle("Cleaned links", isOn: $showsCleanedLinks)
                 Toggle("Keep awake ended", isOn: $showsKeepAwakeEnded)
             }

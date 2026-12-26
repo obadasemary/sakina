@@ -112,6 +112,59 @@ struct ToolsActivitiesTests {
         }
     }
 
+    @Test func aLowBatteryIsASystemNoticeThatWaitsAMinute() {
+        let request = NotchRequest.lowBattery(at: at(0).date)
+        #expect(request.id == .power)
+        #expect(request.priority == .system)
+        #expect(request.places == [.wings])
+        #expect(request.isActive)
+        #expect(request.lifetime == .seconds(3))
+        #expect(request.whenBlocked == .wait(until: at(60).date))
+        #expect(request.visibility == NotchRequest.power().visibility)
+        #expect(!request.blocksHoverOpen)
+    }
+
+    @Test func aLowBatteryWaitsForAnOpenNotchUpToAMinute() {
+        for (closedAt, events) in [
+            (59.0, [NotchEvent.shown(.power)]), (61, [.ended(.power, .waitedTooLong)]),
+        ] {
+            var slot = NotchSlot()
+            slot.post(.lowBattery(at: at(0).date), at: at(0))
+            #expect(slot.update(screens: [NotchScreen(id: "main", isOpen: true)], at: at(0)).isEmpty)
+            expect(events, from: &slot, at: closedAt)
+        }
+    }
+
+    @Test func aLowerLevelReplacesTheOneThatWaits() {
+        var slot = NotchSlot()
+        slot.post(.lowBattery(at: at(0).date), at: at(0))
+        slot.post(.lowBattery(at: at(50).date), at: at(50))
+        #expect(slot.update(screens: [NotchScreen(id: "main", isOpen: true)], at: at(50)).isEmpty)
+        expect([.shown(.power)], from: &slot, at: 100)
+        expect([.ended(.power, .expired)], from: &slot, at: 103)
+    }
+
+    @Test func aChargerReplacesALowBattery() {
+        var slot = NotchSlot()
+        slot.post(.lowBattery(at: at(0).date), at: at(0))
+        expect([.shown(.power)], from: &slot, at: 0)
+        slot.post(.power(), at: at(2))
+        expect([.shown(.power)], from: &slot, at: 4)
+        expect([.ended(.power, .expired)], from: &slot, at: 5)
+        #expect(slot.delayUntilNextChange(at: at(5)) == nil)
+    }
+
+    @Test(arguments: [false, true]) func aLowBatteryAndTheEndOfKeepAwakeAreBothSeen(isEndFirst: Bool) {
+        var slot = NotchSlot()
+        let requests = [NotchRequest.lowBattery(at: at(0).date), .keepAwakeEnded(at: at(0).date)]
+        for request in isEndFirst ? requests.reversed() : requests {
+            slot.post(request, at: at(0))
+        }
+        expect([.shown(.power)], from: &slot, at: 0)
+        expect([.ended(.power, .expired), .shown(.keepAwakeEnded)], from: &slot, at: 3)
+        expect([.ended(.keepAwakeEnded, .expired)], from: &slot, at: 6)
+    }
+
     private func expect(
         _ events: [NotchEvent], from slot: inout NotchSlot, at seconds: TimeInterval,
         sourceLocation: SourceLocation = #_sourceLocation

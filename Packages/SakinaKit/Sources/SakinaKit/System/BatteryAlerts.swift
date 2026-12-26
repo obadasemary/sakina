@@ -1,3 +1,5 @@
+import Foundation
+
 public struct BatteryAlerts: Sendable {
     public enum Alert: Equatable, Sendable { case low(Int), full }
 
@@ -38,5 +40,11 @@ public struct PowerAlertSwitches: Equatable, Sendable {
         charger = oldSwitch ?? true
         low = oldSwitch ?? true
         full = false
+    }
+
+    public init?(movedFrom oldKey: String, to newKeys: [String], in defaults: UserDefaults, domain: String) {
+        guard let stored = defaults.persistentDomain(forName: domain), newKeys.allSatisfy({ stored[$0] == nil })
+        else { return nil }
+        self.init(oldSwitch: stored[oldKey] as? Bool)
     }
 }

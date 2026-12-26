@@ -16,6 +16,7 @@ enum NotchActivities {
         PlannerServices.shared.start()
         FocusController.shared.start()
         ClipboardController.shared.start()
+        PowerAlerts.shared.start()
         KeepAwake.shared.start()
     }
 }

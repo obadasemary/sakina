@@ -24,4 +24,10 @@ extension NotchRequest {
             whenBlocked: .wait(until: now.addingTimeInterval(60)), visibility: .unlessNotchHidden
         )
     }
+
+    public static func lowBattery(at now: Date) -> NotchRequest {
+        var request = power()
+        request.whenBlocked = .wait(until: now.addingTimeInterval(60))
+        return request
+    }
 }

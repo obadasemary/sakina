@@ -56,7 +56,7 @@ class BatteryStatusViewModel: ObservableObject {
             print("🔌 Power source: \(isPluggedIn ? "Connected" : "Disconnected")")
             withAnimation {
                 self.isPluggedIn = isPluggedIn
-                self.statusText = isPluggedIn ? "Plugged In" : "Unplugged"
+                self.statusText = String(localized: isPluggedIn ? "Plugged in" : "Unplugged")
                 self.notifyImportanChangeStatus()
             }
 
@@ -71,20 +71,22 @@ class BatteryStatusViewModel: ObservableObject {
             self.notifyImportanChangeStatus()
             withAnimation {
                 self.isInLowPowerMode = isEnabled
-                self.statusText = "Low Power: \(self.isInLowPowerMode ? "On" : "Off")"
+                self.statusText = String(localized: isEnabled ? "Low Power: On" : "Low Power: Off")
             }
 
         case .isChargingChanged(let isCharging):
             print("🔌 Charging: \(isCharging ? "Yes" : "No")")
             print("maxCapacity: \(self.maxCapacity)")
             print("levelBattery: \(self.levelBattery)")
-            self.notifyImportanChangeStatus()
+            let isNews = isCharging || (self.isPluggedIn && self.levelBattery < self.maxCapacity)
+            if isNews {
+                self.notifyImportanChangeStatus()
+            }
             withAnimation {
                 self.isCharging = isCharging
-                self.statusText =
-                    isCharging
-                    ? "Charging battery"
-                    : (self.levelBattery < self.maxCapacity ? "Not charging" : "Full charge")
+                if isNews {
+                    self.statusText = String(localized: isCharging ? "Charging battery" : "Not charging")
+                }
             }
 
         case .timeToFullChargeChanged(let time):
@@ -114,7 +116,7 @@ class BatteryStatusViewModel: ObservableObject {
             self.isInLowPowerMode = batteryInfo.isInLowPowerMode
             self.timeToFullCharge = batteryInfo.timeToFullCharge
             self.maxCapacity = batteryInfo.maxCapacity
-            self.statusText = batteryInfo.isPluggedIn ? "Plugged In" : "Unplugged"
+            self.statusText = String(localized: batteryInfo.isPluggedIn ? "Plugged in" : "Unplugged")
         }
     }
 

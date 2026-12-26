@@ -278,10 +278,10 @@ class BoringViewCoordinator: ObservableObject {
     ) {
         Task { @MainActor in
             if type == .battery {
-                if status && Defaults[.showPowerStatusNotifications] {
-                    NotchSlotController.shared.post(.power())
+                if status {
+                    PowerAlerts.shared.postStatus()
                 } else {
-                    NotchSlotController.shared.withdraw(.power)
+                    PowerAlerts.shared.withdraw()
                 }
                 return
             }

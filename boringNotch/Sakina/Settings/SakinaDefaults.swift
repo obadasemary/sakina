@@ -45,6 +45,9 @@ extension Defaults.Keys {
     static let neverRecordApps = Key<Set<String>>("neverRecordApps", default: ClipboardFilter.defaultNeverRecord)
     static let skipsSecrets = Key<Bool>("skipsSecrets", default: true)
     static let shortcutTiles = Key<ShortcutTiles>("shortcutTiles", default: ShortcutTiles())
+    static let alertCharger = Key<Bool>("alertCharger", default: true)
+    static let alertLowBattery = Key<Bool>("alertLowBattery", default: true)
+    static let alertFullyCharged = Key<Bool>("alertFullyCharged", default: false)
     static let alertLinkCleaned = Key<Bool>("alertLinkCleaned", default: true)
     static let alertKeepAwakeEnded = Key<Bool>("alertKeepAwakeEnded", default: true)
 

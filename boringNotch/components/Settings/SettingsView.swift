@@ -387,9 +387,6 @@ struct Charge: View {
                 Defaults.Toggle(key: .showBatteryIndicator) {
                     Text("Show battery indicator")
                 }
-                Defaults.Toggle(key: .showPowerStatusNotifications) {
-                    Text("Show power status notifications")
-                }
             } header: {
                 Text("General")
             }
