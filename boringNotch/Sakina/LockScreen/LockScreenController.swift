@@ -16,23 +16,43 @@ final class LockScreenController {
 
     enum Absence {
         case screenSaver, displaySleep, sleep, otherUser
+
+        static var current: Set<Absence> {
+            var absences: Set<Absence> = []
+            if !NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.ScreenSaver.Engine").isEmpty {
+                absences.insert(.screenSaver)
+            }
+            if CGDisplayIsAsleep(CGMainDisplayID()) != 0 {
+                absences.insert(.displaySleep)
+            }
+            let session = CGSessionCopyCurrentDictionary() as? [String: Any]
+            if session?[kCGSessionOnConsoleKey] as? Bool == false {
+                absences.insert(.otherUser)
+            }
+            return absences
+        }
     }
 
     private static let settlingTime: Duration = .seconds(5)
     private static let macOSVersion = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
 
     private let functions: SkyLightFunctions?
+    private let currentAbsences: () -> Set<Absence>
     private let model = LockScreenItemModel()
     private var windows: [LockScreenWindow] = []
     private var space: Int32?
     private var isLocked = false
     private var absences: Set<Absence> = []
     private var isFollowingItem = false
-    private var music: AnyCancellable?
+    private var publishedFacts: AnyCancellable?
     private var settlingTask: Task<Void, Never>?
 
-    init(functions: SkyLightFunctions? = .system()) {
+    init(
+        functions: SkyLightFunctions? = .system(),
+        currentAbsences: @escaping () -> Set<Absence> = { Absence.current }
+    ) {
         self.functions = functions
+        self.currentAbsences = currentAbsences
     }
 
     var isAvailable: Bool {
@@ -59,6 +79,7 @@ final class LockScreenController {
         workspace.observe(NSWorkspace.didWakeNotification, for: self) { $0.ended(.sleep) }
         workspace.observe(NSWorkspace.sessionDidResignActiveNotification, for: self) { $0.began(.otherUser) }
         workspace.observe(NSWorkspace.sessionDidBecomeActiveNotification, for: self) { $0.ended(.otherUser) }
+        absences = currentAbsences()
         NotchSlotController.shared.lockedScreen = { [weak self] in self?.screen }
         lockChanged(to: ScreenLock.shared.isLocked)
     }
@@ -119,22 +140,24 @@ final class LockScreenController {
     private func update() {
         NotchSlotController.shared.lockedScreenChanged()
         guard isPresenting else {
-            music = nil
+            publishedFacts = nil
             closeWindows()
             return
         }
-        followMusic()
+        followPublishedFacts()
         followItem()
     }
 
-    private func followMusic() {
-        guard music == nil else { return }
-        let manager = MusicManager.shared
-        music = Publishers.Merge3(
-            manager.$isPlaying.map { _ in }, manager.$isConnecting.map { _ in }, manager.$bundleIdentifier.map { _ in }
+    private func followPublishedFacts() {
+        guard publishedFacts == nil else { return }
+        let music = MusicManager.shared
+        let battery = BatteryStatusViewModel.shared
+        publishedFacts = Publishers.Merge6(
+            music.$isPlaying.map { _ in }, music.$isConnecting.map { _ in }, music.$bundleIdentifier.map { _ in },
+            battery.$levelBattery.map { _ in }, battery.$isPluggedIn.map { _ in }, battery.$isCharging.map { _ in }
         )
         .receive(on: DispatchQueue.main)
-        .dropFirst(3)
+        .dropFirst(6)
         .sink { [weak self] in
             MainActor.assumeIsolated {
                 self?.update()

@@ -234,8 +234,9 @@ arbiter, so the unlocked notch shows it too.
   lock, unlock, screen saver and display events.
 - Upstream files change only where they join: lock handling and window creation in
   `boringNotchApp.swift`, the notch window class, and the Advanced switch.
-- A debug launch argument shows the lock window on the desktop, so the look can be
-  tested without locking.
+- The look and the order of events are checked without locking, in an offscreen build
+  that is not committed. It has stand-ins for the lock state and SkyLight, and draws
+  every item to an image.
 
 ## Checks that need the user
 

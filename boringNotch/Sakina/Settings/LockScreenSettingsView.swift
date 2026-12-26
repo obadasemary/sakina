@@ -41,6 +41,7 @@ struct LockScreenSettingsView: View {
                 Toggle("Adhan", isOn: $showsAdhan)
             } footer: {
                 Text("Titles, names, tasks and other private details never show on the lock screen.")
+                Text("Headphones and charging also need their switch in Alerts. Songs and radio need “Show music live activity” in Media.")
             }
             .disabled(status != .on)
         }

@@ -30620,6 +30620,22 @@
         }
       }
     },
+    "Headphones and charging also need their switch in Alerts. Songs and radio need “Show music live activity” in Media." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "السماعات والشحن يحتاجان أيضًا إلى تشغيلهما في صفحة التنبيهات، والأغاني والراديو إلى تشغيل «Show music live activity» في صفحة Media."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Headphones and charging also need their switch in Alerts. Songs and radio need “Show music live activity” in Media."
+          }
+        }
+      }
+    },
     "Not available on this version of macOS." : {
       "localizations" : {
         "ar" : {
