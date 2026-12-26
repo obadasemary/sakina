@@ -1,6 +1,6 @@
 # Sakina phase 8: Release 1.0
 
-Status: approved by the user on 2026-12-24. App code waits for phase 8's turn, after phase 7. The performance script and the Arabic check touch no app code, so they are already done.
+Status: approved by the user on 2026-12-24. Phases 3 to 7 are merged, and the app code started on 2026-12-26 from main at 5870b1f, in the order A, C, B. The Homebrew tap of part D is live.
 
 The signed release workflow and in-app updates are done (`docs/release.md`). Four pieces are left. A, B and C change app code, and D does not. Suggested order: A, C, B, then D. The language pass comes after the other code so it covers every new string.
 
@@ -31,12 +31,22 @@ The signed release workflow and in-app updates are done (`docs/release.md`). Fou
 
 **Step 2, now that the trial has shown it works**
 1. Done on 2026-12-26, with the user's approval: `io.github.obadasemary.sakina` is registered on team `KM569NM77P` with Communication Notifications. Its profile, "Mac Team Direct Provisioning Profile: io.github.obadasemary.sakina", expires on 2044-12-20 and accepts the certificate the release workflow uses.
-2. Add the entitlement for release builds only, so ad-hoc local builds still open.
+2. Add the entitlement only when the build has the profile, so ad-hoc local builds still open. Release tags build without both until step 7 has passed, and the app shows the setting only when its own signature has the entitlement.
 3. The profile is stored as the sixth secret, `PROVISIONING_PROFILE_BASE64`. Nothing uses it yet, so releases work as before. Add the workflow step that installs it. `build.sh` signs with it, and `verify.sh` checks that the profile matches the app, the team and the certificate.
 4. Put the decision in SakinaKit, with tests: setting off, not allowed, unknown, Focus on, Focus off. Unknown means the adhan plays, so a prayer is never silenced by mistake.
-5. Read the status when the adhan starts, in `AdhanController.beginAdhan`. A Focus that starts during the adhan does not stop it.
+5. Read the status when the adhan is due, in `AdhanController.present`. During a Focus it becomes the silent alert that already exists: 30 seconds in the notch, no sound, and your music goes on. A Focus that starts during the adhan does not stop it.
 6. Show the setting in the adhan section, off by default. Ask for permission only when it is turned on, and say so if it was refused.
 7. Before the setting ships, test on a signed build: permission refused, permission turned off later in System Settings, another Focus such as Work, and a Focus that allows Sakina. In all of these except Work, the adhan must play.
+
+**Step 7 for the user, about 10 minutes.** Use the DMG of a Release trial run with `adhan_focus` on. The line under the switch in Settings, Prayer says what the adhan would do and follows changes within a few seconds, so there is no need to wait for a prayer.
+
+1. The coordinator quits the running Sakina. Open the DMG and drag Sakina to a folder other than Applications, then open it there. It must open.
+2. Settings, Prayer: turn on "Quiet the adhan during macOS Focus" and answer Don't Allow. The line says Sakina isn't allowed to see your Focus, so the adhan plays.
+3. Click Open System Settings and allow Sakina under Focus. The line goes back to the normal text.
+4. Turn on Do Not Disturb, then Work. For each, the line says a Focus is on now. Turn them off, and the line goes back.
+5. In System Settings, Focus, add Sakina to the allowed apps of Work, then turn on Work. The line must not say a Focus is on now.
+6. Turn off Sakina under Privacy & Security, Focus. The line says Sakina isn't allowed again.
+7. Once, with Do Not Disturb on, let a real prayer come: it shows in the notch without sound.
 
 **If the trial fails:** leave the setting out of 1.0 and say so in the README. No private APIs and no reading of system Focus files.
 
