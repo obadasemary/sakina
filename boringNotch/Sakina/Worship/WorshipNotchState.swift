@@ -11,6 +11,7 @@ final class WorshipNotchState {
         @State private var worshipState = WorshipNotchState()
         @State private var dayState = DayNotchState()
         @State private var toolsState = ToolsNotchState()
+        @State private var id = UUID()
 
         func body(content: Content) -> some View {
             content
@@ -18,6 +19,10 @@ final class WorshipNotchState {
                 .environment(dayState)
                 .environment(toolsState)
                 .onAppear { toolsState.watchLock() }
+                .onChange(of: notchState, initial: true) {
+                    LookState.shared.setOpen(notchState == .open, notch: id)
+                }
+                .onDisappear { LookState.shared.setOpen(false, notch: id) }
                 .onChange(of: notchState) {
                     toolsState.coverClipboard()
                     switch notchState {
