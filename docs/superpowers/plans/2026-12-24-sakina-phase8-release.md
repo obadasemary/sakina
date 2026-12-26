@@ -85,9 +85,9 @@ The DMG stays under 40 MB.
 
 **Tasks**
 1. Done: `scripts/performance/measure.py` watches a running Sakina and its helpers without changing them. Put Sakina in the state first, then run it with `idle`, `music`, `radio` or `open`. It takes a minute and prints CPU, memory, wake-ups and a pass or fail. For the idle limit add `--seconds 300`. For the 8-hour row, note the memory at the start, then run it later with `--start-memory`.
-2. Measure each state on the release build, before changing anything.
-3. Fix only what is over the limit. First places to look: the music bars timer (every 0.3 s), the player's `TimelineView` (every 0.1 s while playing), the blinking face timer in `AnimatedFace`, which is never stopped, and the media helper process.
-4. Measure again and keep the results in `docs/performance.md`.
+2. Done off the screen on 2026-12-27, before and after the changes. The results and what is left for the running app are in `docs/performance.md`.
+3. Done: the open player was over the limit with a long title, and it redrew while paused. `AnimatedFace` was unused and is removed. The places looked at first were the music bars timer (every 0.3 s), the player's `TimelineView` (every 0.1 s while playing), the blinking face timer in `AnimatedFace` and the media helper process.
+4. Measure again on the signed build before the release, and add the results to `docs/performance.md`.
 
 This is measured by hand before each release. CI machines are too uneven for these limits.
 
