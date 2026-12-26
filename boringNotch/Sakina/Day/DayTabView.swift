@@ -27,6 +27,8 @@ struct DayTabView: View {
             TasksView(services: services, dayState: dayState, onScrollAreaHover: onScrollAreaHover)
         case .focus:
             FocusView(services: services)
+        case .habits:
+            HabitsView(services: services, dayState: dayState, onScrollAreaHover: onScrollAreaHover)
         }
     }
 }
