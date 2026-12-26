@@ -8,8 +8,8 @@ struct OpenHorizon: View {
     var body: some View {
         if showsHorizon, let day = LookState.shared.skyDay {
             HorizonLine(day: day, now: LookState.shared.now)
-                .padding(.horizontal, 26)
-                .padding(.bottom, 4)
+                .padding(.horizontal, 28)
+                .padding(.bottom, 1)
         }
     }
 }

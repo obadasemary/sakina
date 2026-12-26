@@ -206,14 +206,10 @@ struct CalendarView: View {
 
                 WheelPicker(selectedDate: $selectedDate, config: Config())
                     .mask {
-                        HStack(spacing: 0) {
-                            LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
-                                .frame(width: 20)
-                            Color.black
-                            LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
-                                .frame(width: 20)
-                        }
-                        .environment(\.layoutDirection, .leftToRight)
+                        Rectangle()
+                            .fadedEdge(.leading, length: 20)
+                            .fadedEdge(.trailing, length: 20)
+                            .compositingGroup()
                     }
             }
 
