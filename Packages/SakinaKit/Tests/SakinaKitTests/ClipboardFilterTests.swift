@@ -37,6 +37,12 @@ struct ClipboardFilterTests {
         #expect(clipboard.reads.isEmpty)
     }
 
+    @Test func everyDefaultAppHasItsOwnName() {
+        let names = ClipboardFilter.defaultNeverRecord.compactMap { ClipboardFilter.defaultAppNames[$0] }
+        #expect(Set(names).count == ClipboardFilter.defaultNeverRecord.count)
+        #expect(names.allSatisfy { !$0.isEmpty })
+    }
+
     @Test(arguments: ["dyn.ah62d4rv4gu8yc6durvwwaznwmuuha2pxsvw0e55bsmwca7d3sbwu", "com.example.unknown"])
     func aCopyWithAnUnknownTypeIsNeverRead(type: String) {
         let clipboard = FakeClipboard([Self.text: "hello"], otherTypes: [type])

@@ -25,7 +25,7 @@ struct ClipboardPageView: View {
         } else if controller.access == .blocked {
             PageMessage(
                 icon: "hand.raised.fill", title: "macOS is blocking Sakina from reading what you copy.",
-                button: "Open System Settings", action: openPrivacySettings
+                button: "Open System Settings", action: PrivacySettings.openClipboard
             )
         } else if !toolsState.showsClipboard {
             ClipboardCover(show: toolsState.showClipboard)
@@ -40,8 +40,11 @@ struct ClipboardPageView: View {
         controller.turnOn()
         toolsState.showClipboard()
     }
+}
 
-    private func openPrivacySettings() {
+@MainActor
+enum PrivacySettings {
+    static func openClipboard() {
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Pasteboard") {
             NSWorkspace.shared.open(url)
         }

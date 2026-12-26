@@ -30,9 +30,11 @@ public struct ClipboardFilter: Equatable, Sendable {
         urlType, titleType, "Apple URL pasteboard type", "WebURLsWithTitlesPboardType", "org.chromium.source-url",
         htmlType, sourceType,
     ])
-    public static let defaultNeverRecord: Set<String> = [
-        "com.apple.Passwords", "com.apple.keychainaccess", "com.1password.1password", "com.agilebits.onepassword7",
-        "com.bitwarden.desktop",
+    public static let defaultNeverRecord = Set(defaultAppNames.keys)
+    public static let defaultAppNames = [
+        "com.apple.Passwords": "Passwords", "com.apple.keychainaccess": "Keychain Access",
+        "com.1password.1password": "1Password", "com.agilebits.onepassword7": "1Password 7",
+        "com.bitwarden.desktop": "Bitwarden",
     ]
 
     private static let plainTextTypes = [

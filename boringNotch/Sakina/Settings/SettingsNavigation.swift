@@ -18,6 +18,10 @@ final class SettingsNavigation: ObservableObject {
         show("Today")
     }
 
+    func showToolsSettings() {
+        show("Tools")
+    }
+
     private func show(_ tab: String) {
         selectedTab = tab
         SettingsWindowController.shared.showWindow()

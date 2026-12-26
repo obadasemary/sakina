@@ -51,6 +51,12 @@ struct SettingsView: View {
                 NavigationLink(value: "Today") {
                     Label("Today", systemImage: "sun.max")
                 }
+                NavigationLink(value: "Tools") {
+                    Label("Tools", systemImage: "wrench.and.screwdriver")
+                }
+                NavigationLink(value: "Alerts") {
+                    Label("Alerts", systemImage: "bell")
+                }
                 NavigationLink(value: "HUD") {
                     Label("HUDs", systemImage: "dial.medium.fill")
                 }
@@ -99,6 +105,10 @@ struct SettingsView: View {
                     QuranSettingsView()
                 case "Today":
                     DaySettingsView()
+                case "Tools":
+                    ToolsSettingsView()
+                case "Alerts":
+                    AlertsSettingsView()
                 case "HUD":
                     HUD()
                 case "Battery":
