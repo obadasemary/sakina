@@ -15,6 +15,9 @@ struct AdhanSettingsSection: View {
             ForEach(prayers, id: \.self) { prayer in
                 PrayerAlertModePicker(prayer: prayer)
             }
+            if MacFocusStatus.isAvailable {
+                QuietInMacFocusToggle()
+            }
             LabeledContent("Volume") {
                 HStack(spacing: 8) {
                     Slider(value: $volume, in: 0...1) {
@@ -60,6 +63,45 @@ struct AdhanSettingsSection: View {
     private var percentage: String {
         let locale = PrayerTimeText(language: CityCatalog.language, region: .current, timeZone: .current).locale
         return volume.formatted(.percent.precision(.fractionLength(0)).locale(locale))
+    }
+}
+
+struct QuietInMacFocusToggle: View {
+    @Default(.quietsAdhanInMacFocus) private var isOn
+    @State private var focus: MacFocus?
+
+    private let readFocus: () -> MacFocus
+
+    init(readFocus: @escaping () -> MacFocus = { MacFocusStatus.current }) {
+        self.readFocus = readFocus
+    }
+
+    var body: some View {
+        Toggle(isOn: $isOn) {
+            Text("Quiet the adhan during macOS Focus")
+            Text(note)
+        }
+        .task(id: isOn) {
+            focus = nil
+            guard isOn else { return }
+            await MacFocusStatus.askForPermission()
+            while !Task.isCancelled {
+                focus = readFocus()
+                try? await Task.sleep(for: .seconds(2))
+            }
+        }
+        if isOn, focus == .notAllowed {
+            Button("Open System Settings", action: PrivacySettings.openFocus)
+        }
+    }
+
+    private var note: LocalizedStringKey {
+        switch focus {
+        case .on: "A Focus is on now, so the adhan shows in the notch without sound."
+        case .notAllowed: "Sakina isn't allowed to see your Focus, so the adhan plays."
+        case .unknown: "Sakina can't tell whether a Focus is on, so the adhan plays."
+        case .off, nil: "The adhan shows in the notch without sound, unless that Focus allows Sakina."
+        }
     }
 }
 

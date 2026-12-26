@@ -50,7 +50,15 @@ struct ClipboardPageView: View {
 @MainActor
 enum PrivacySettings {
     static func openClipboard() {
-        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Pasteboard") {
+        open("Privacy_Pasteboard")
+    }
+
+    static func openFocus() {
+        open("Privacy_Focus")
+    }
+
+    private static func open(_ page: String) {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(page)") {
             NSWorkspace.shared.open(url)
         }
     }
