@@ -39,6 +39,9 @@ struct SettingsView: View {
                 NavigationLink(value: "Calendar") {
                     Label("Calendar", systemImage: "calendar")
                 }
+                NavigationLink(value: "Look") {
+                    Label("Look", systemImage: "paintpalette")
+                }
                 NavigationLink(value: "Prayer") {
                     Label("Prayer", systemImage: "moon.stars")
                 }
@@ -97,6 +100,8 @@ struct SettingsView: View {
                     Media()
                 case "Calendar":
                     CalendarSettings()
+                case "Look":
+                    LookSettingsView()
                 case "Prayer":
                     PrayerSettingsView()
                 case "Worship":
