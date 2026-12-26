@@ -37,9 +37,17 @@ final class AirDropSent {
         held[delegate.id] = Held(delegate: delegate, service: service, limit: Task { [weak self, limit] in
             try? await Task.sleep(for: limit)
             guard !Task.isCancelled else { return }
-            self?.finished(delegate, succeeded: false)
-            delegate.finishIfNeeded()
+            self?.end(delegate)
         })
+    }
+
+    func endAll() {
+        held.values.map(\.delegate).forEach(end)
+    }
+
+    private func end(_ delegate: SharingLifecycleDelegate) {
+        finished(delegate, succeeded: false)
+        delegate.finishIfNeeded()
     }
 
     func isHolding(_ delegate: SharingLifecycleDelegate) -> Bool {

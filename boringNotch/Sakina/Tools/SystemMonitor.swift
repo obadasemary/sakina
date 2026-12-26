@@ -56,7 +56,13 @@ final class SystemMonitor {
 
     func stop(for page: UUID) {
         pages.remove(page)
-        guard pages.isEmpty else { return }
+        if pages.isEmpty {
+            stopAll()
+        }
+    }
+
+    func stopAll() {
+        pages.removeAll()
         timer?.cancel()
         timer = nil
     }

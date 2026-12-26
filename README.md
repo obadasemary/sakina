@@ -175,7 +175,7 @@ The Tools tab has three pages: the clipboard, the system monitor, and shortcuts 
 
 ### Alerts
 
-- The Alerts page in Settings has a switch for each alert: tasks, the charger with Low Power Mode, low battery at 20% and 10%, fully charged, AirDrop, cleaned links and the end of keep awake. It also leads to the adhan and dhikr reminder settings.
+- The Alerts page in Settings has switches for these alerts: the start of a task, the charger with Low Power Mode, low battery at 20% and 10%, fully charged, AirDrop, cleaned links and the end of keep awake. It also leads to the adhan and dhikr reminder settings.
 - "Fully charged" and "AirDrop" are off until you turn them on. The AirDrop alert says when a file from the shelf finishes sending. It has not been tried with a real device yet.
 - If you had turned the power notifications off before, the three battery alerts stay off.
 
