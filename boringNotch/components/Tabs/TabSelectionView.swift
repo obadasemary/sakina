@@ -10,7 +10,7 @@ import SwiftUI
 
 struct TabModel: Identifiable {
     let id = UUID()
-    let label: String
+    let label: LocalizedStringKey
     let icon: String
     let view: NotchViews
 }
@@ -39,7 +39,6 @@ struct TabSelectionView: View {
                             coordinator.currentView = tab.view
                         }
                     }
-                    .conditionalModifier(tab.view == .tools) { $0.accessibilityLabel("Tools") }
                     .frame(height: 26)
                     .foregroundStyle(tab.view == coordinator.currentView ? .white : .gray)
                     .background {

@@ -318,9 +318,14 @@ private struct CleanedLinkPage: View {
         VStack(spacing: 6) {
             HStack(spacing: 10) {
                 PageTitle(text: "Clean links")
-                Spacer(minLength: 0)
                 if controller.isPaused {
+                    Text("Paused. Links aren't cleaned.")
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(Color.prayerSecondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     ResumeButton(controller: controller)
+                } else {
+                    Spacer(minLength: 0)
                 }
                 PageButton(icon: "clock.arrow.circlepath", title: "Turn on history", action: turnOnHistory)
             }
