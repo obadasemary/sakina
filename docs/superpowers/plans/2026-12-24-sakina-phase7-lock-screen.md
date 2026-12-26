@@ -21,7 +21,7 @@ Task 1 shipped in PR #5 and the `CGSSpace` lookups in PR #6. Phases 3 to 6 are o
 - **Songs and Sakina's own audio share the id `music`.** The Quran player decides between the song and the radio symbol.
 - **A cover shows only when its artwork came from the music app that is playing.** Artwork arrives later than the app's name, so `MusicManager.artworkBundleIdentifier` records where it came from.
 - **The lock windows also close while the displays or the Mac sleep and while another user is active,** so a prayer alert is not spent on a dark screen. Sleep also clears the mark.
-- **Headphones count as connected once per connection.** `HeadphoneDetector` gets the connected devices too, so choosing them again as the output is not an alert.
+- **Headphones count as connected once per connection.** `HeadphoneDetector` gets the connected devices too, so choosing them again as the output is not an alert. On a Mac whose jack is a data source of the built-in output, `HeadphoneMonitor` also listens for that source, and the output counts as headphones only while something is plugged in.
 - **The switches are separate `Defaults` keys** (`lockScreenMedia`, `lockScreenTimer`, `lockScreenHeadphones`, `lockScreenCharging`, `lockScreenAdhan`, `lockScreenCover`), like the other pages. `LockScreenPreferences` is only a value passed to the rule, and lives in `LockScreenItem.swift`.
 - **The headphones alert also shows on the unlocked notch,** with its own switch in Alerts.
 - **The view takes a `LockScreenDisplay`** (frame, notch size, camera or not), and `MusicAppCover.swift` finds music apps.

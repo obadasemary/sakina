@@ -7,11 +7,21 @@ import SakinaKit
 final class HeadphoneMonitor {
     static let shared = HeadphoneMonitor()
 
+    private nonisolated static let jackChanged: AudioObjectPropertyListenerProc = { _, _, _, _ in
+        DispatchQueue.main.async {
+            HeadphoneMonitor.shared.outputChanged()
+        }
+        return noErr
+    }
+
     private var detector: HeadphoneDetector?
+    private var followedJacks: Set<AudioObjectID> = []
 
     func start() {
         guard detector == nil else { return }
-        detector = HeadphoneDetector(connected: AudioOutput.connected ?? [])
+        let devices = AudioObjectID.devices ?? []
+        followJacks(of: devices)
+        detector = HeadphoneDetector(connected: devices.compactMap(AudioOutput.init))
         for selector in [kAudioHardwarePropertyDevices, kAudioHardwarePropertyDefaultOutputDevice] {
             var address = AudioObjectPropertyAddress(selector)
             AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &address, .main) { _, _ in
@@ -23,16 +33,47 @@ final class HeadphoneMonitor {
     }
 
     private func outputChanged() {
-        guard let connected = AudioOutput.connected,
-              detector?.changed(to: AudioOutput.current, connected: connected) == true,
+        guard let devices = AudioObjectID.devices else { return }
+        followJacks(of: devices)
+        guard detector?.changed(to: .current, connected: devices.compactMap(AudioOutput.init)) == true,
               Defaults[.alertHeadphones]
         else { return }
         NotchSlotController.shared.post(.headphones())
     }
+
+    private func followJacks(of devices: [AudioObjectID]) {
+        let jacks = Set(devices.filter { $0.transport == .builtIn && $0.hasOutput })
+        var address = AudioObjectPropertyAddress(
+            kAudioDevicePropertyDataSource, scope: kAudioObjectPropertyScopeOutput
+        )
+        for device in followedJacks.subtracting(jacks) {
+            AudioObjectRemovePropertyListener(device, &address, Self.jackChanged, nil)
+            followedJacks.remove(device)
+        }
+        for device in jacks.subtracting(followedJacks)
+        where AudioObjectAddPropertyListener(device, &address, Self.jackChanged, nil) == noErr {
+            followedJacks.insert(device)
+        }
+    }
 }
 
 private extension AudioOutput {
-    static var connected: Set<String>? {
+    static var current: AudioOutput? {
+        let system = AudioObjectID(kAudioObjectSystemObject)
+        guard let device: AudioObjectID = system.value(of: .init(kAudioHardwarePropertyDefaultOutputDevice), or: 0),
+              device != kAudioObjectUnknown
+        else { return nil }
+        return AudioOutput(device)
+    }
+
+    init?(_ device: AudioObjectID) {
+        guard let uid = device.uid else { return nil }
+        self.init(uid: uid, transport: device.transport, terminal: device.terminal)
+    }
+}
+
+private extension AudioObjectID {
+    static var devices: [AudioObjectID]? {
         let system = AudioObjectID(kAudioObjectSystemObject)
         var address = AudioObjectPropertyAddress(kAudioHardwarePropertyDevices)
         var size = UInt32(0)
@@ -41,20 +82,9 @@ private extension AudioOutput {
             repeating: kAudioObjectUnknown, count: Int(size) / MemoryLayout<AudioObjectID>.stride
         )
         guard AudioObjectGetPropertyData(system, &address, 0, nil, &size, &devices) == noErr else { return nil }
-        return Set(devices.compactMap(\.uid))
+        return devices
     }
 
-    static var current: AudioOutput? {
-        let system = AudioObjectID(kAudioObjectSystemObject)
-        guard let device: AudioObjectID = system.value(of: .init(kAudioHardwarePropertyDefaultOutputDevice), or: 0),
-              device != kAudioObjectUnknown,
-              let uid = device.uid
-        else { return nil }
-        return AudioOutput(uid: uid, transport: device.transport, terminal: device.terminal)
-    }
-}
-
-private extension AudioObjectID {
     func value<Value: BitwiseCopyable>(of address: AudioObjectPropertyAddress, or initial: Value) -> Value? {
         var address = address
         var value = initial
@@ -86,6 +116,10 @@ private extension AudioObjectID {
             firstStream?.value(of: .init(kAudioStreamPropertyTerminalType), or: UInt32(0)),
         ]
         return codes.compactMap { $0.map(AudioOutput.Terminal.init) }.first { $0 != .unknown } ?? .unknown
+    }
+
+    var hasOutput: Bool {
+        firstStream != nil
     }
 
     private var firstStream: AudioObjectID? {

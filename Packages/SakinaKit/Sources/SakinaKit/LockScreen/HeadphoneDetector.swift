@@ -38,13 +38,17 @@ public struct AudioOutput: Equatable, Sendable {
 public struct HeadphoneDetector: Sendable {
     private var known: Set<String>
 
-    public init(connected: Set<String>) {
-        known = connected
+    public init(connected: [AudioOutput]) {
+        known = Self.headphones(in: connected)
     }
 
-    public mutating func changed(to output: AudioOutput?, connected: Set<String>) -> Bool {
-        known.formIntersection(connected)
+    public mutating func changed(to output: AudioOutput?, connected: [AudioOutput]) -> Bool {
+        known.formIntersection(Self.headphones(in: connected))
         guard let output, output.isHeadphones else { return false }
         return known.insert(output.uid).inserted
+    }
+
+    private static func headphones(in outputs: [AudioOutput]) -> Set<String> {
+        Set(outputs.filter(\.isHeadphones).map(\.uid))
     }
 }
