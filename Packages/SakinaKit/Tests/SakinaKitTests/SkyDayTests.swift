@@ -92,6 +92,12 @@ struct SkyDayTests {
         for day in [noAsr, lateAsr, sameTime] {
             #expect(SkyDay(times: day, next: usual(day: 25), previous: usual(day: 23)) == nil)
         }
+        let isha = times(day: 24, [(5, 16), (6, 48), (11, 55), (14, 46), (17, 1), (29, 30)])
+        #expect(SkyDay(times: isha, next: usual(day: 25), previous: usual(day: 23)) == nil)
+        let lateFajr = times(day: 25, [(6, 50), (6, 48), (11, 55), (14, 46), (17, 1), (18, 24)])
+        #expect(SkyDay(times: usual(day: 24), next: lateFajr, previous: usual(day: 23)) == nil)
+        let lateMaghrib = times(day: 23, [(5, 16), (6, 48), (11, 55), (14, 46), (29, 30), (18, 24)])
+        #expect(SkyDay(times: usual(day: 24), next: usual(day: 25), previous: lateMaghrib) == nil)
         #expect(SkyDay(times: usual(day: 24), next: empty, previous: usual(day: 23)) == nil)
         #expect(SkyDay(times: usual(day: 24), next: usual(day: 25), previous: empty) == nil)
     }
@@ -100,29 +106,30 @@ struct SkyDayTests {
         #expect(WorshipClock(scheduler: nil, timeZone: CairoSky.zone).skyDay(at: CairoSky.date(12)) == nil)
     }
 
-    @Test(arguments: [(59.9139, 10.7522, "Europe/Oslo", "NO"), (69.6492, 18.9553, "Europe/Oslo", "NO")])
+    @Test(arguments: [(59.9139, 10.7522, 1), (69.6492, 18.9553, 0.5)])
     func theFarNorthNeverRunsBackwards(
-        latitude: Double, longitude: Double, zone: String, country: String
+        latitude: Double, longitude: Double, share: Double
     ) throws {
         let clock = WorshipClock(
             scheduler: PrayerScheduler(
                 location: PrayerLocation(
-                    latitude: latitude, longitude: longitude, timeZoneID: zone, countryCode: country,
+                    latitude: latitude, longitude: longitude, timeZoneID: "Europe/Oslo", countryCode: "NO",
                     displayName: "North"
                 ),
                 settings: PrayerSettings(preset: .muslimWorldLeague)
             ),
-            timeZone: try #require(TimeZone(identifier: zone))
+            timeZone: try #require(TimeZone(identifier: "Europe/Oslo"))
         )
         let start = CairoSky.date(day: 1, 0)
         var found = 0
-        for hour in stride(from: 0, to: 24 * 365, by: 7) {
+        let hours = stride(from: 0, to: 24 * 365, by: 7)
+        for hour in hours {
             let now = start.addingTimeInterval(Double(hour) * 3600)
             guard let day = clock.skyDay(at: now) else { continue }
             found += 1
             #expect(day.contains(now))
             #expect((0...1).contains(day.horizon(at: now)))
         }
-        #expect(found > 200)
+        #expect(Double(found) >= Double(Array(hours).count) * share)
     }
 }

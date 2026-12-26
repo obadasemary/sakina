@@ -127,7 +127,7 @@ Colours: gold E8C36A, sea 7FD0C4, rose F0A0A8, sand D9C4A0. In Morning any accen
 
 `selected` (a chosen pill) is the accent at 25% in Night and Morning, and the control fill in Glass and Sky. `current` (the prayer or task of now) is 16301E in Night, 34C759 at 18% in Morning, and 16301E at 60% in Glass and Sky. `readable` and `visible` move a colour toward white, or toward 3A1F2E in Morning, by the smallest amount that passes on the worst point under it: all of Sky's height, Glass over white and over black, and a pill both on the background and on a card. `ink`, `secondary` and `accent` go through `readable` too. With `sky == nil`, the accent is gold and the Sky style uses the halfway-to-Fajr background.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
 
 ```swift
 @Test func keyMomentsHaveTheirExactColors()          // Cairo, 24 December 2026, each of the 8 rows
@@ -144,10 +144,10 @@ func textIsReadableAllDay(style: IslandStyle, color: LookColor)
 @Test func readableColoursNeverJumpBetweenTwoMinutes()   // < 0.05 a minute, in Sky
 @Test func morningIsTheOnlyLightStyle()
 ```
-- [ ] **Step 2: Run, expect FAIL** ("cannot find 'SkyDay' in scope").
-- [ ] **Step 3: Implement.** Find the smallest passing amount by bisection, so colours glide instead of stepping. If a surface cannot pass even at the end of the mix, change that surface's fill and list it in the commit body.
-- [ ] **Step 4: Run, expect PASS.**
-- [ ] **Step 5: Commit** "Add the sky colours and island palettes".
+- [x] **Step 2: Run, expect FAIL** ("cannot find 'SkyDay' in scope").
+- [x] **Step 3: Implement.** Find the smallest passing amount by bisection, so colours glide instead of stepping. If a surface cannot pass even at the end of the mix, change that surface's fill and list it in the commit body.
+- [x] **Step 4: Run, expect PASS.**
+- [x] **Step 5: Commit** "Add the sky colours and island palettes".
 
 ### Task 2: Spike: glass in the notch (done 2026-12-25)
 
@@ -227,7 +227,7 @@ public enum ClockGeometry {
 public enum SquareKufic { public static func rows(for character: Character) -> [[Bool]]? }   // 7 × 5
 ```
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
 
 ```swift
 @Test func handsAtQuarterToThree()                // 14:45 → 82.5 and 270
@@ -238,10 +238,10 @@ public enum SquareKufic { public static func rows(for character: Character) -> [
 @Test func moonPhases()                           // day 1 → 0, day 15 → 0.474, day 30 < 1
 @Test func everyDigitHasAKuficShape()             // 0–9 and ٠–٩ are 7 × 5; all ten differ in each set
 ```
-- [ ] **Step 2: Run, expect FAIL.**
-- [ ] **Step 3: Implement.** Until prayer uses `PrayerTimeText.length(minutes:)`, with minutes rounded up as Overview does, so it never reads zero. Kufic shapes are the `K` tables in the mockup's script. After midnight and before sunrise, `sun` uses the ending day's Maghrib and the coming sunrise (`SkyDay.nextSunrise`). After the next Fajr, `skyDay` belongs to the new day, so `sun` takes night progress from `previousMaghrib`.
-- [ ] **Step 4: Run, expect PASS.**
-- [ ] **Step 5: Commit** "Add the clock rules and square Kufic digits".
+- [x] **Step 2: Run, expect FAIL.**
+- [x] **Step 3: Implement.** Until prayer uses `PrayerTimeText.length(minutes:)`, with minutes rounded up as Overview does, so it never reads zero. Kufic shapes are the `K` tables in the mockup's script. After midnight and before sunrise, `sun` uses the ending day's Maghrib and the coming sunrise (`SkyDay.nextSunrise`). After the next Fajr, `skyDay` belongs to the new day, so `sun` takes night progress from `previousMaghrib`.
+- [x] **Step 4: Run, expect PASS.**
+- [x] **Step 5: Commit** "Add the clock rules and square Kufic digits".
 
 ### Task 5: The clock card and the first six clocks
 
@@ -266,7 +266,7 @@ struct ClockContext {                             // built once a minute, passed
 }
 ```
 
-- [ ] **Step 1: Build `ClockCard`,** redrawn by the minute `LookState` already waits for, with `WorshipServices.currentDate` as now. `time` is the Mac's time zone; prayer times and the Hijri date use the prayer city's. A 24-hour region has `period == nil` and the clocks leave no gap. For a clock that needs prayer times with `day == nil`, show `PageMessage` with "Choose your city". Horizon and Until prayer show the Hijri date for 4 s when clicked. VoiceOver reads one element: time, weekday, Hijri date.
+- [ ] **Step 1: Build `ClockCard`,** redrawn by the minute `LookState` already waits for, with `WorshipServices.currentDate` as now. `time` is the Mac's time zone; prayer times and the Hijri date use the prayer city's. A 24-hour region has `period == nil` and the clocks leave no gap. For a clock that needs prayer times with `day == nil`, show `PageMessage` with "Choose your city", or with Overview's "Prayer times aren't available for this location." when a city is set (the far north, some weeks a year). Horizon and Until prayer show the Hijri date for 4 s when clicked. VoiceOver reads one element: time, weekday, Hijri date.
 - [ ] **Step 2: Build the six clocks.** Positions and sizes are the numbers in the mockup's `C.digits`, `C.horizon`, `C.crescent`, `C.makkah`, `C.until` and `C.kufic`, drawn in a 215 × 118 box. Makkah uses `Asia/Riyadh`; its second row is the Mac's time, labelled with the city, or "Here" / "هنا" when the city is in another time zone. Square Kufic draws the digits `PrayerTimeText` returns. Plex uses `Font.dhikr`'s font. Text shrinks to 70% before it truncates. The time left may take two lines ("٣ ساعات و٢٠ دقيقة").
 - [ ] **Step 3: Build and render** each clock, ar and en, at 05:20, 12:00, 15:11, 17:05 and 00:30; also 24-hour format, Arabic in Algeria, a Mac on London time with Cairo as the city, no location, all three fonts, and Hijri days 1, 8, 15, 22 and 29 for Crescent. Expected: section 2 of the mockup, nothing clipped at 22:58 or "٢٩ جمادى الآخرة ١٤٤٨".
 - [ ] **Step 4: Commit** "Add the clock card and six clocks".
@@ -279,7 +279,7 @@ struct ClockContext {                             // built once a minute, passed
 **Interfaces:**
 - Consumes: `ClockContext`. Produces: `KhatamShape: Shape`, two squares 45° apart, used again in Task 8.
 
-- [ ] **Step 1: Build them** from `C.astrolabe`, `C.star`, `C.beads`, `C.lattice` and `C.water` in the mockup. Hands and the astrolabe turn clockwise in both languages; beads and lattice cells fill from the reading side. The astrolabe's five arcs come from `SkyDay.times`. Water is `minute / 60` high and does not animate.
+- [ ] **Step 1: Build them** from `C.astrolabe`, `C.star`, `C.beads`, `C.lattice` and `C.water` in the mockup. Hands and the astrolabe turn clockwise in both languages; beads and lattice cells fill from the reading side. The astrolabe's five arcs come from `SkyDay.times`; `dayAngle` wraps at 360, so an arc whose end is smaller than its start (Dhuhr before noon) needs 360 added to its end. Water is `minute / 60` high and does not animate.
 - [ ] **Step 2: Build and render** as in Task 5, plus minutes 0, 1, 59 and hours 12 and 1. Expected: the mockup; 0 cells at :00 and 59 at :59.
 - [ ] **Step 3: Commit** "Add the astrolabe, star, beads, lattice and water clocks".
 

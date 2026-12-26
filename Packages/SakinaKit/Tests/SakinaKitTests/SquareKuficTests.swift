@@ -13,6 +13,15 @@ struct SquareKuficTests {
         #expect(Set(shapes).count == 10)
     }
 
+    @Test(arguments: [
+        ("2", "#####/....#/....#/#####/#..../#..../#####"), ("7", "#####/....#/....#/....#/....#/....#/....#"),
+        ("٢", "#...#/#...#/#####/#..../#..../#..../#...."), ("٧", "#...#/#...#/#...#/#...#/##.##/.###./..#.."),
+    ] as [(Character, String)])
+    func digitsAreDrawnAsApproved(digit: Character, drawing: String) throws {
+        let rows = try #require(SquareKufic.rows(for: digit))
+        #expect(rows.map { String($0.map { $0 ? "#" : "." }) }.joined(separator: "/") == drawing)
+    }
+
     @Test func theTwoSetsAreDrawnApart() {
         #expect(SquareKufic.rows(for: "4") != SquareKufic.rows(for: "٤"))
     }
