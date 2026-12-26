@@ -129,11 +129,14 @@ A habit is daily, and either done or not done.
 
 ## Look
 
-The Look page in Settings changes how the open notch looks. The closed notch is always black, like the camera area.
+The Look page in Settings changes how the open notch looks, the clock on Home and the companion in the closed notch. The closed notch is always black, like the camera area.
 
 - **Island style** is Night (black), Morning (light), Glass (see-through) or Sky. Sky takes its colors from the time of day at your city, from Fajr to Isha. Glass is solid when "Reduce transparency" is on in your Mac's Accessibility settings.
 - **Color** is the color of the chosen icons and the countdown. It follows the sky, or stays gold, sea, rose or sand.
 - **Horizon line** runs along the bottom of the open notch from Fajr to Isha, with a dot for each prayer and a marker for now. It needs your city, and you can turn it off.
+- **Clock on Home** has 11 styles: Horizon, Digits, Crescent, Astrolabe, Star, Beads, Mashrabiya, Square Kufic, Water clock, Makkah and Until prayer. The time is your Mac's, and the Hijri date is your city's. Click Horizon or Until prayer to see that date. Horizon, Astrolabe and Until prayer need your city.
+- If the calendar is on too, a small button on Home switches between the clock and the calendar. If you already used the calendar, Home opens on it.
+- **Companion** is a small lantern, crescent, star or palm beside the closed notch. It brightens in the last ten minutes before each prayer, moves while a dhikr shows, and dims from two hours after Isha until shortly before Fajr. You choose its light, its movement and when it appears, or turn it off. Music, a focus timer and keep awake take its place while they run. With "Reduce motion" on, only its brightness changes.
 
 ## Tools
 
@@ -202,10 +205,10 @@ Done:
 3. Quran radio, with verses and lyrics beside what is playing
 4. Productivity: one priority order for what the closed notch shows, timed tasks with a start alert, focus timers with a daily goal, habits with streaks, an overview of the day and a history of earlier days
 5. Utilities: clipboard history with link cleaning, a system monitor, keep awake, one-tap shortcuts, and one page to choose alerts
+6. Look: four island styles, 11 clocks and a companion
 
 Next, in this order:
 
-6. Look: island and clock styles, a companion and a YouTube panel
 7. Lock screen: radio, timer, headphones and charging
 8. Release 1.0: an adhan that respects Focus, a full pass over Arabic and English, a performance budget and a review of the religious content
 

@@ -266,10 +266,10 @@ struct ClockContext {                             // built once a minute, passed
 }
 ```
 
-- [ ] **Step 1: Build `ClockCard`,** redrawn by the minute `LookState` already waits for, with `WorshipServices.currentDate` as now. `time` is the Mac's time zone; prayer times and the Hijri date use the prayer city's. A 24-hour region has `period == nil` and the clocks leave no gap. For a clock that needs prayer times with `day == nil`, show `PageMessage` with "Choose your city", or with Overview's "Prayer times aren't available for this location." when a city is set (the far north, some weeks a year). Horizon and Until prayer show the Hijri date for 4 s when clicked. VoiceOver reads one element: time, weekday, Hijri date.
-- [ ] **Step 2: Build the six clocks.** Positions and sizes are the numbers in the mockup's `C.digits`, `C.horizon`, `C.crescent`, `C.makkah`, `C.until` and `C.kufic`, drawn in a 215 × 118 box. Makkah uses `Asia/Riyadh`; its second row is the Mac's time, labelled with the city, or "Here" / "هنا" when the city is in another time zone. Square Kufic draws the digits `PrayerTimeText` returns. Plex uses `Font.dhikr`'s font. Text shrinks to 70% before it truncates. The time left may take two lines ("٣ ساعات و٢٠ دقيقة").
-- [ ] **Step 3: Build and render** each clock, ar and en, at 05:20, 12:00, 15:11, 17:05 and 00:30; also 24-hour format, Arabic in Algeria, a Mac on London time with Cairo as the city, no location, all three fonts, and Hijri days 1, 8, 15, 22 and 29 for Crescent. Expected: section 2 of the mockup, nothing clipped at 22:58 or "٢٩ جمادى الآخرة ١٤٤٨".
-- [ ] **Step 4: Commit** "Add the clock card and six clocks".
+- [x] **Step 1: Build `ClockCard`,** redrawn by the minute `LookState` already waits for, with `WorshipServices.currentDate` as now. `time` is the Mac's time zone; prayer times and the Hijri date use the prayer city's. A 24-hour region has `period == nil` and the clocks leave no gap. For a clock that needs prayer times with `day == nil`, show `PageMessage` with "Choose your city", or with Overview's "Prayer times aren't available for this location." when a city is set (the far north, some weeks a year). Horizon and Until prayer show the Hijri date for 4 s when clicked. VoiceOver reads one element: time, weekday, Hijri date.
+- [x] **Step 2: Build the six clocks.** Positions and sizes are the numbers in the mockup's `C.digits`, `C.horizon`, `C.crescent`, `C.makkah`, `C.until` and `C.kufic`, drawn in a 215 × 118 box. Makkah uses `Asia/Riyadh`; its second row is the Mac's time, labelled with the city, or "Here" / "هنا" when the city is in another time zone. Square Kufic draws the digits `PrayerTimeText` returns. Plex uses `Font.dhikr`'s font. Text shrinks to 70% before it truncates. The time left may take two lines ("٣ ساعات و٢٠ دقيقة").
+- [x] **Step 3: Build and render** each clock, ar and en, at 05:20, 12:00, 15:11, 17:05 and 00:30; also 24-hour format, Arabic in Algeria, a Mac on London time with Cairo as the city, no location, all three fonts, and Hijri days 1, 8, 15, 22 and 29 for Crescent. Expected: section 2 of the mockup, nothing clipped at 22:58 or "٢٩ جمادى الآخرة ١٤٤٨".
+- [x] **Step 4: Commit** "Add the clock card and six clocks".
 
 ### Task 6: The five drawn clocks
 
@@ -279,9 +279,9 @@ struct ClockContext {                             // built once a minute, passed
 **Interfaces:**
 - Consumes: `ClockContext`. Produces: `KhatamShape: Shape`, two squares 45° apart, used again in Task 8.
 
-- [ ] **Step 1: Build them** from `C.astrolabe`, `C.star`, `C.beads`, `C.lattice` and `C.water` in the mockup. Hands and the astrolabe turn clockwise in both languages; beads and lattice cells fill from the reading side. The astrolabe's five arcs come from `SkyDay.times`; `dayAngle` wraps at 360, so an arc whose end is smaller than its start (Dhuhr before noon) needs 360 added to its end. Water is `minute / 60` high and does not animate.
-- [ ] **Step 2: Build and render** as in Task 5, plus minutes 0, 1, 59 and hours 12 and 1. Expected: the mockup; 0 cells at :00 and 59 at :59.
-- [ ] **Step 3: Commit** "Add the astrolabe, star, beads, lattice and water clocks".
+- [x] **Step 1: Build them** from `C.astrolabe`, `C.star`, `C.beads`, `C.lattice` and `C.water` in the mockup. Hands and the astrolabe turn clockwise in both languages; beads and lattice cells fill from the reading side. The astrolabe's five arcs come from `SkyDay.times`; `dayAngle` wraps at 360, so an arc whose end is smaller than its start (Dhuhr before noon) needs 360 added to its end. Water is `minute / 60` high and does not animate.
+- [x] **Step 2: Build and render** as in Task 5, plus minutes 0, 1, 59 and hours 12 and 1. Expected: the mockup; 0 cells at :00 and 59 at :59.
+- [x] **Step 3: Commit** "Add the astrolabe, star, beads, lattice and water clocks".
 
 ### Task 7: The clock on Home
 
@@ -289,10 +289,10 @@ struct ClockContext {                             // built once a minute, passed
 - Modify: `boringNotch/components/Notch/NotchHomeView.swift`, `SakinaDefaults.swift` (`homeColumn: HomeColumn`, `.clock` or `.calendar`), `Localizable.xcstrings`
 - Create: `boringNotch/Sakina/Look/HomeColumnView.swift`
 
-- [ ] **Step 1: Build `HomeColumnView`,** 215 wide, in the calendar's place. Clock only, calendar only, or both with a small switch button that saves the choice. Neither: no column. With the camera open the clock hides and the calendar keeps its 170 pt.
-- [ ] **Step 2: Keep the calendar for people who use it.** On the first launch of this version, `homeColumn` is `.calendar` if `showCalendar` is on, else `.clock`; saved once and never recomputed.
-- [ ] **Step 3: Build and render** Home ar and en: each of the four cases, camera open, a long song title, verses, synced lyrics and live radio, with five player buttons. Expected: section 1 of the mockup; the player's controls stay usable at the narrower width.
-- [ ] **Step 4: Commit** "Show the clock on Home".
+- [x] **Step 1: Build `HomeColumnView`,** 215 wide, in the calendar's place. Clock only, calendar only, or both with a small switch button that saves the choice. Neither: no column. With the camera open the clock hides and the calendar keeps its 170 pt.
+- [x] **Step 2: Keep the calendar for people who use it.** On the first launch of this version, `homeColumn` is `.calendar` if `showCalendar` is on, else `.clock`; saved once and never recomputed.
+- [x] **Step 3: Build and render** Home ar and en: each of the four cases, camera open, a long song title, verses, synced lyrics and live radio, with five player buttons. Expected: section 1 of the mockup; the player's controls stay usable at the narrower width.
+- [x] **Step 4: Commit** "Show the clock on Home".
 
 ### Task 8: The companion
 
@@ -317,7 +317,7 @@ enum CompanionShape: String, CaseIterable { case lantern, crescent, star, palm }
 enum CompanionMotion: String, CaseIterable { case sway, breathe, still }
 ```
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
 
 ```swift
 @Test func brightensTenMinutesBeforeEachPrayer()   // 16:51 → beforePrayer, 17:01 → resting; not before sunrise
@@ -328,12 +328,12 @@ enum CompanionMotion: String, CaseIterable { case sway, breathe, still }
 @Test func withoutALocationItRests()
 @Test func nextChangeFindsEveryBoundary()          // 10 min before, at the prayer, 2 h after Isha, Fajr
 ```
-- [ ] **Step 2: Run (FAIL), implement, run (PASS).**
-- [ ] **Step 3: Draw the four shapes** from `comp()` in the mockup, in a 74 × 80 box, readable at 20 pt. Glow opacity: resting 0.45, before prayer 1, with dhikr 0.8, asleep 0.1 with the whole drawing at 42%.
-- [ ] **Step 4: Build `CompanionActivity`,** a `NotchActivityContent` that posts one request: priority `companion`, wings only, `untilWithdrawn`, `wait(until: nil)`, `unlessNotchHidden`. It returns `.sides` with the drawing leading and nothing trailing. Music, a focus timer and keep-awake outrank it, so it waits behind them. It is not in any screen's `allowedWhileLocked`. One timer, set to `nextChange`; no timer for "never". It recalculates on wake, on a clock change and when the city or prayer settings change. The chosen motion runs for 3 s when the mood changes and for as long as a dhikr shows, then stops completely. Reduce Motion: brightness only.
-- [ ] **Step 5: Render** four shapes × four moods at 20 pt and 74 pt. Expected: section 3 of the mockup.
+- [x] **Step 2: Run (FAIL), implement, run (PASS).**
+- [x] **Step 3: Draw the four shapes** from `comp()` in the mockup, in a 74 × 80 box, readable at 20 pt. Glow opacity: resting 0.45, before prayer 1, with dhikr 0.8, asleep 0.1 with the whole drawing at 42%.
+- [x] **Step 4: Build `CompanionActivity`,** a `NotchActivityContent` that posts one request: priority `companion`, wings only, `untilWithdrawn`, `wait(until: nil)`, `unlessNotchHidden`. It returns `.sides` with the drawing leading and nothing trailing. Music, a focus timer and keep-awake outrank it, so it waits behind them. It is not in any screen's `allowedWhileLocked`. One timer, set to `nextChange`; no timer for "never". It recalculates on wake, on a clock change and when the city or prayer settings change. The chosen motion runs for 3 s when the mood changes and for as long as a dhikr shows, then stops completely. Reduce Motion: brightness only.
+- [x] **Step 5: Render** four shapes × four moods at 20 pt and 74 pt. Expected: section 3 of the mockup.
 - [ ] **Step 6: Measure idle CPU** of the closed notch for 60 s with `scripts/performance/measure.py idle --pid <pid>`, for this build and the one before the phase, companion resting, same conditions. Expected: the script's limits hold and the averages are within 0.2 points. If it cannot be run without a visible notch, add it to the user's trial list.
-- [ ] **Step 7: Commit** "Add the companion".
+- [x] **Step 7: Commit** "Add the companion".
 
 ### Task 9: Settings → Look, and the whole check
 
@@ -342,8 +342,8 @@ enum CompanionMotion: String, CaseIterable { case sway, breathe, still }
 - Modify: `SettingsView.swift` (a "Look" entry before "Prayer"), `SettingsNavigation.swift` (`showLookSettings()`), `Localizable.xcstrings`, `README.md`
 
 - [x] **Step 1a (PR 6a): Build the page** with island style, colour and horizon line, then the render of Step 2 for them, the final review and the PR.
-- [ ] **Step 1b (PR 6b): Add the rest** in the mockup's order. Island styles and the 11 clocks are picked from small live previews, not a text menu, and "Clock on Home" has an Off choice. Changes apply at once.
-- [ ] **Step 2: Build and render** ar and en, light and dark system appearance. Expected: every row of section 5 of the mockup.
-- [ ] **Step 3: Whole-feature check.** Package tests and a Release build pass, and `python3 scripts/localization/check_arabic.py` passes. Compare every section 1–3 surface with the mockup side by side.
-- [ ] **Step 4: Commit** "Add the Look settings", then the final review and the PR.
+- [x] **Step 1b (PR 6b): Add the rest** in the mockup's order. Island styles and the 11 clocks are picked from small live previews, not a text menu, and "Clock on Home" has an Off choice. Changes apply at once.
+- [x] **Step 2: Build and render** ar and en, light and dark system appearance. Expected: every row of section 5 of the mockup.
+- [x] **Step 3: Whole-feature check.** Package tests and a Release build pass, and `python3 scripts/localization/check_arabic.py` passes. Compare every section 1–3 surface with the mockup side by side.
+- [x] **Step 4: Commit** "Add the Look settings", then the final review and the PR.
 - [ ] **Step 5: The user's trial.** The four styles on the real notch, Glass over a white window and while opening and closing on the built-in display, a style change while open, each tab in Morning by eye, the companion over an evening, the adhan and a song with the companion on, and idle CPU if Step 6 of Task 8 was not measured.
