@@ -12,7 +12,7 @@ struct ClockGeometryTests {
         #expect(ClockGeometry.hands(hour: 12, minute: 0).hour == 0)
     }
 
-    @Test(arguments: [(12, 0, 0.0), (18, 0, 90), (0, 0, 180), (6, 0, 270), (11, 59, 359.75)])
+    @Test(arguments: [(12, 0, 0.0), (18, 0, 90), (0, 0, 180), (6, 0, 270), (11, 59, 359.75)] as [(Int, Int, Double)])
     func noonIsOnTopOfTheAstrolabe(hour: Int, minute: Int, angle: Double) {
         #expect(ClockGeometry.dayAngle(hour: hour, minute: minute) == angle)
     }
@@ -48,7 +48,7 @@ struct ClockGeometryTests {
         #expect(ClockGeometry.sun(at: day.nextSunrise, in: next) == (true, 0))
     }
 
-    @Test(arguments: [(0, 0, 11, 0.0), (12, 0, 11, 0), (15, 11, 2, 11.0 / 60), (1, 0, 0, 0), (13, 30, 0, 0.5)])
+    @Test(arguments: [(0, 0, 11, 0.0), (12, 0, 11, 0), (15, 11, 2, 11.0 / 60), (1, 0, 0, 0), (13, 30, 0, 0.5)] as [(Int, Int, Int, Double)])
     func beadsCountTheHoursThatPassed(hour: Int, minute: Int, done: Int, current: Double) {
         #expect(ClockGeometry.beads(hour: hour, minute: minute) == (done, current))
     }

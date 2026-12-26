@@ -106,7 +106,7 @@ struct SkyDayTests {
         #expect(WorshipClock(scheduler: nil, timeZone: CairoSky.zone).skyDay(at: CairoSky.date(12)) == nil)
     }
 
-    @Test(arguments: [(59.9139, 10.7522, 1), (69.6492, 18.9553, 0.5)])
+    @Test(arguments: [(59.9139, 10.7522, 1), (69.6492, 18.9553, 0.5)] as [(Double, Double, Double)])
     func theFarNorthNeverRunsBackwards(
         latitude: Double, longitude: Double, share: Double
     ) throws {
