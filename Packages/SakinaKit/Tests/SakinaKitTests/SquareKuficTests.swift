@@ -1,0 +1,24 @@
+import SakinaKit
+import Testing
+
+struct SquareKuficTests {
+    @Test(arguments: ["0123456789", "٠١٢٣٤٥٦٧٨٩"])
+    func everyDigitHasItsOwnShape(digits: String) throws {
+        let shapes = try digits.map { try #require(SquareKufic.rows(for: $0)) }
+        for shape in shapes {
+            #expect(shape.count == 7)
+            #expect(shape.allSatisfy { $0.count == 5 })
+            #expect(shape.joined().contains(true))
+        }
+        #expect(Set(shapes).count == 10)
+    }
+
+    @Test func theTwoSetsAreDrawnApart() {
+        #expect(SquareKufic.rows(for: "4") != SquareKufic.rows(for: "٤"))
+    }
+
+    @Test(arguments: [":", "a", "۴", "½", "五", " "] as [Character])
+    func otherCharactersHaveNoShape(character: Character) {
+        #expect(SquareKufic.rows(for: character) == nil)
+    }
+}
