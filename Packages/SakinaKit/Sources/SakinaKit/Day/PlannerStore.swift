@@ -75,7 +75,7 @@ public final class PlannerStore {
         _ = file.revision
         let context = ModelContext(file.container)
         return [
-            try? firstTaskDay(in: context), try? firstFocusDay(in: context), try? firstMarkedDay(in: context),
+            firstTaskDay(in: context), firstFocusDay(in: context), firstMarkedDay(in: context),
         ].compactMap(\.self).min().map(WorshipDay.init)
     }
 
@@ -228,22 +228,22 @@ public final class PlannerStore {
         return history
     }
 
-    private func firstTaskDay(in context: ModelContext) throws -> String? {
-        let saved = try context.first(by: SortDescriptor(\TaskRecord.day, comparator: .lexical)) {
+    private func firstTaskDay(in context: ModelContext) -> String? {
+        let saved = try? context.first(by: SortDescriptor(\TaskRecord.day, comparator: .lexical)) {
             unsaved[$0.id] == nil
         }
         return (unsaved.values.map { $0?.day.id } + [saved?.day]).compactMap(\.self).min()
     }
 
-    private func firstFocusDay(in context: ModelContext) throws -> String? {
-        let saved = try context.first(by: SortDescriptor(\FocusRecord.day, comparator: .lexical)) { $0.seconds > 0 }
+    private func firstFocusDay(in context: ModelContext) -> String? {
+        let saved = try? context.first(by: SortDescriptor(\FocusRecord.day, comparator: .lexical)) { $0.seconds > 0 }
         return (unsavedStretches.values.map(\.day.id) + [saved?.day]).compactMap(\.self).min()
     }
 
-    private func firstMarkedDay(in context: ModelContext) throws -> String? {
+    private func firstMarkedDay(in context: ModelContext) -> String? {
         let known = Set(habitEntries.map(\.item.id.uuidString))
         let unsaved = unsavedHabitDays.filter { !known.isDisjoint(with: habitDays[$0] ?? []) }.min()
-        let saved = try context.first(by: SortDescriptor(\HabitDayRecord.day, comparator: .lexical)) {
+        let saved = try? context.first(by: SortDescriptor(\HabitDayRecord.day, comparator: .lexical)) {
             !unsavedHabitDays.contains(WorshipDay(id: $0.day)) && !known.isDisjoint(with: $0.habits)
         }
         return [unsaved?.id, saved?.day].compactMap(\.self).min()

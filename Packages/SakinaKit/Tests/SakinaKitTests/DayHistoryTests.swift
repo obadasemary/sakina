@@ -226,6 +226,54 @@ final class DayHistoryTests {
         #expect(savedPlanner.focusSeconds(on: yesterday) == 60)
     }
 
+    @Test func anUnreadableRecordKeepsUnsavedDays() throws {
+        let (worship, planner) = stores()
+        let habit = try addHabit("Reading", on: yesterday, to: planner)
+        _ = worship.summary(of: yesterday)
+        let days = (1...3).map { today.adding(-$0) }
+        for day in days {
+            _ = planner.tasks(on: CivilDay(id: day.id))
+            _ = planner.focusSeconds(on: day)
+            _ = planner.markedHabits(on: day)
+        }
+        let tables = [(worshipURL, "ZDAYRECORD")]
+            + ["ZTASKRECORD", "ZFOCUSRECORD", "ZHABITDAYRECORD"].map { (plannerURL, $0) }
+        for (url, table) in tables {
+            try runSQL("ALTER TABLE \(table) RENAME TO \(table)HIDDEN", on: url)
+        }
+
+        worship.toggle(.fajr, on: yesterday)
+        #expect(!worship.isSaving)
+        #expect(worship.firstDay == yesterday)
+        planner.toggleHabit(habit.id, on: days[0], today: today)
+        #expect(!planner.isSaving)
+        #expect(planner.firstDay == days[0])
+        planner.save(stretch(seconds: 60), nil, on: days[1])
+        #expect(planner.firstDay == days[1])
+        planner.save(task("Report", on: days[2], at: 600))
+        #expect(planner.firstDay == days[2])
+    }
+
+    @Test func anExtraRemovedOnTheDayKeepsItsPlace() throws {
+        let (worship, planner) = stores()
+        let extras = try ["Visit", "Charity", "Alms"].map { try addExtra($0, to: worship) }
+        for extra in extras {
+            worship.toggle(extra: extra.id, on: yesterday)
+        }
+        worship.removeExtra(extras[0].id, from: yesterday)
+        worship.removeExtra(extras[1].id, from: today)
+        for worship in [worship, stores().0] {
+            #expect(DayHistory(yesterday, worship: worship, planner: planner).extras == extras)
+        }
+    }
+
+    @Test func anUnknownExtraDoesNotFillADay() {
+        let (worship, planner) = stores()
+        worship.toggle(extra: UUID(), on: yesterday)
+        #expect(DayHistory(yesterday, worship: worship, planner: planner).isEmpty)
+        #expect(firstDay(worship, planner) == today)
+    }
+
     @Test func aHabitShowsFromTheDayItWasAdded() throws {
         let (worship, planner) = stores()
         let reading = try addHabit("Reading", on: yesterday, to: planner)
@@ -294,9 +342,9 @@ final class DayHistoryTests {
         #expect(isNotified { worship.firstDay } when: { worship.toggle(.fajr, on: today.adding(-2)) })
         #expect(isNotified { planner.firstDay } when: { planner.save(task("Call", on: today.adding(-2), at: 600)) })
         let extra = try addExtra("Charity", to: worship)
-        #expect(isNotified { worship.extra(extra.id) } when: { worship.renameExtra(extra.id, to: "Alms") })
-        #expect(worship.extra(extra.id)?.name == "Alms")
-        #expect(worship.extra(UUID()) == nil)
+        worship.toggle(extra: extra.id, on: yesterday)
+        #expect(isNotified(reading: read) { worship.renameExtra(extra.id, to: "Alms") })
+        #expect(read().extras.map(\.name) == ["Alms"])
     }
 
     private func stores() -> (WorshipStore, PlannerStore) {

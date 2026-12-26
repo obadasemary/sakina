@@ -36,6 +36,10 @@ public struct DaySummary: Equatable, Sendable {
     public var extras: Set<UUID> = []
     public var quranPages = 0
     public var tasbeeh = Tasbeeh(target: .thirtyThree)
+
+    var isEmpty: Bool {
+        prayers.isEmpty && sunnah.isEmpty && extras.isEmpty && quranPages == 0 && tasbeeh.total == 0
+    }
 }
 
 @MainActor @Observable
@@ -80,7 +84,12 @@ public final class WorshipStore {
 
     public var firstDay: WorshipDay? {
         _ = file.revision
-        return try? readFirstDay()
+        let unsaved = unsavedDays.filter { days[$0].map(isAnythingShown) ?? false }.min()
+        let saved = try? ModelContext(file.container)
+            .first(by: SortDescriptor(\DayRecord.day, comparator: .lexical)) {
+                !unsavedDays.contains($0.day) && isAnythingShown(in: $0.marks)
+            }
+        return [unsaved, saved?.day].compactMap(\.self).min().map(WorshipDay.init)
     }
 
     public func toggle(_ prayer: SakinaPrayer, on day: WorshipDay) {
@@ -125,9 +134,9 @@ public final class WorshipStore {
         return extraEntries.filter { $0.isVisible(on: day) }.map(\.item)
     }
 
-    public func extra(_ id: UUID) -> ExtraWorship? {
-        _ = file.revision
-        return extraEntries.index(of: id).map { extraEntries[$0].item }
+    func markedExtras(on day: WorshipDay) -> [ExtraWorship] {
+        let marked = summary(of: day).extras
+        return extraEntries.map(\.item).filter { marked.contains($0.id) }
     }
 
     public func addExtra(name: String, on day: WorshipDay) {
@@ -185,19 +194,10 @@ public final class WorshipStore {
         return marks
     }
 
-    private func readFirstDay() throws -> WorshipDay? {
-        let unsaved = unsavedDays.filter { days[$0].map(isAnythingShown) ?? false }.min()
-        let saved = try ModelContext(file.container)
-            .first(by: SortDescriptor(\DayRecord.day, comparator: .lexical)) {
-                !unsavedDays.contains($0.day) && isAnythingShown(in: $0.marks)
-            }
-        return [unsaved, saved?.day].compactMap(\.self).min().map(WorshipDay.init)
-    }
-
     private func isAnythingShown(in marks: DayMarks) -> Bool {
-        let summary = Self.summary(of: marks)
-        return !summary.prayers.isEmpty || !summary.sunnah.isEmpty || summary.quranPages > 0
-            || summary.tasbeeh.total > 0 || summary.extras.contains { extraEntries.index(of: $0) != nil }
+        var summary = Self.summary(of: marks)
+        summary.extras.formIntersection(extraEntries.map(\.item.id))
+        return !summary.isEmpty
     }
 
     private func change(_ day: WorshipDay, _ edit: (inout DayMarks) throws -> Void) {
