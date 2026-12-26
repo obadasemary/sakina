@@ -29,12 +29,16 @@ final class ShortcutRunner {
 
     private let tool: URL
     private let opener: TileOpener
+    private let listingLimit: TimeInterval
     private var results: [ShortcutTile.ID: State] = [:]
     private var missingApps: Set<String> = []
 
-    init(tool: URL = URL(filePath: "/usr/bin/shortcuts"), opener: TileOpener = .system) {
+    init(
+        tool: URL = URL(filePath: "/usr/bin/shortcuts"), opener: TileOpener = .system, listingLimit: TimeInterval = 20
+    ) {
         self.tool = tool
         self.opener = opener
+        self.listingLimit = listingLimit
     }
 
     func state(of tile: ShortcutTile) -> State {
@@ -74,7 +78,7 @@ final class ShortcutRunner {
         guard !isListing else { return }
         isListing = true
         Task {
-            let output = await CommandLineTool.output(of: tool, ["list", "--show-identifiers"])
+            let output = await CommandLineTool.output(of: tool, ["list", "--show-identifiers"], within: listingLimit)
             shortcuts = output.map(SystemShortcut.list)
             isListing = false
         }
@@ -102,7 +106,7 @@ final class ShortcutRunner {
 }
 
 private enum CommandLineTool {
-    private static let readingLimit: TimeInterval = 20
+    private static let stoppingTime: TimeInterval = 1
 
     static func run(_ tool: URL, _ arguments: [String]) async -> Bool {
         let process = process(tool, arguments, output: FileHandle.nullDevice)
@@ -117,24 +121,51 @@ private enum CommandLineTool {
         }
     }
 
-    static func output(of tool: URL, _ arguments: [String]) async -> String? {
+    static func output(of tool: URL, _ arguments: [String], within limit: TimeInterval) async -> String? {
         await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .userInitiated).async {
-                continuation.resume(returning: read(tool, arguments))
+                continuation.resume(returning: read(tool, arguments, within: limit))
             }
         }
     }
 
-    private static func read(_ tool: URL, _ arguments: [String]) -> String? {
+    private static func read(_ tool: URL, _ arguments: [String], within limit: TimeInterval) -> String? {
+        let deadline = DispatchTime.now() + limit
         let pipe = Pipe()
         let process = process(tool, arguments, output: pipe)
+        let exit = DispatchSemaphore(value: 0)
+        process.terminationHandler = { _ in exit.signal() }
         guard (try? process.run()) != nil else { return nil }
-        let limit = DispatchWorkItem { process.terminate() }
-        DispatchQueue.global().asyncAfter(deadline: .now() + readingLimit, execute: limit)
-        let data = try? pipe.fileHandleForReading.readToEnd()
-        process.waitUntilExit()
-        limit.cancel()
-        return process.hasSucceeded ? String(decoding: data ?? Data(), as: UTF8.self) : nil
+        guard let data = bytes(from: pipe.fileHandleForReading.fileDescriptor, until: deadline),
+              exit.wait(timeout: deadline) == .success
+        else {
+            process.terminate()
+            if exit.wait(timeout: .now() + stoppingTime) == .timedOut {
+                kill(process.processIdentifier, SIGKILL)
+            }
+            return nil
+        }
+        return process.hasSucceeded ? String(decoding: data, as: UTF8.self) : nil
+    }
+
+    static func bytes(from file: Int32, until deadline: DispatchTime) -> Data? {
+        var data = Data()
+        var buffer = [UInt8](repeating: 0, count: 65_536)
+        while true {
+            let now = DispatchTime.now()
+            guard now < deadline else { return nil }
+            var event = pollfd(fd: file, events: Int16(POLLIN), revents: 0)
+            let milliseconds = (deadline.uptimeNanoseconds - now.uptimeNanoseconds) / 1_000_000 + 1
+            let isReady = poll(&event, 1, Int32(clamping: milliseconds))
+            let count = isReady > 0 ? Darwin.read(file, &buffer, buffer.count) : Int(isReady)
+            if count > 0 {
+                data.append(contentsOf: buffer[..<count])
+            } else if isReady > 0, count == 0 {
+                return data
+            } else if count < 0, errno != EINTR {
+                return nil
+            }
+        }
     }
 
     private static func process(_ tool: URL, _ arguments: [String], output: Any) -> Process {

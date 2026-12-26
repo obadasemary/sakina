@@ -4,25 +4,36 @@ import SakinaKit
 import SwiftUI
 
 struct ToolsSettingsView: View {
+    @ObservedObject private var navigation = SettingsNavigation.shared
     @State private var editor: TileEditor?
 
     private var controller: ClipboardController { .shared }
 
     var body: some View {
-        Form {
-            ClipboardAccessSection(controller: controller)
-            ClipboardSettingsSection(controller: controller)
-            NeverRecordSection()
-            SecretsSection(controller: controller)
-            ShortcutTilesSection(editor: $editor)
+        ScrollViewReader { proxy in
+            Form {
+                ClipboardAccessSection(controller: controller)
+                ClipboardSettingsSection(controller: controller)
+                NeverRecordSection()
+                SecretsSection(controller: controller)
+                ShortcutTilesSection(editor: $editor)
+                    .id(SettingsNavigation.ScrollTarget.shortcuts)
+            }
+            .onAppear(perform: refresh)
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                refresh()
+            }
+            .accentColor(.effectiveAccent)
+            .navigationTitle("Tools")
+            .onChange(of: navigation.scrollTarget, initial: true) {
+                guard let target = navigation.scrollTarget else { return }
+                Task {
+                    proxy.scrollTo(target, anchor: .top)
+                    navigation.clearScrollTarget()
+                }
+            }
+            .sheet(item: $editor, content: TileEditorSheet.init)
         }
-        .onAppear(perform: refresh)
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            refresh()
-        }
-        .accentColor(.effectiveAccent)
-        .navigationTitle("Tools")
-        .sheet(item: $editor, content: TileEditorSheet.init)
     }
 
     private func refresh() {

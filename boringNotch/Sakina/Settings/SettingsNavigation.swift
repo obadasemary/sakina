@@ -5,6 +5,11 @@ final class SettingsNavigation: ObservableObject {
     static let shared = SettingsNavigation()
 
     @Published var selectedTab = "General"
+    @Published private(set) var scrollTarget: ScrollTarget?
+
+    enum ScrollTarget {
+        case shortcuts
+    }
 
     func showPrayerSettings() {
         show("Prayer")
@@ -18,8 +23,13 @@ final class SettingsNavigation: ObservableObject {
         show("Today")
     }
 
-    func showToolsSettings() {
+    func showToolsSettings(at target: ScrollTarget? = nil) {
+        scrollTarget = target
         show("Tools")
+    }
+
+    func clearScrollTarget() {
+        scrollTarget = nil
     }
 
     private func show(_ tab: String) {

@@ -97,7 +97,7 @@ private struct AddShortcutButton: View {
 
     var body: some View {
         Button {
-            SettingsNavigation.shared.showToolsSettings()
+            SettingsNavigation.shared.showToolsSettings(at: .shortcuts)
         } label: {
             HStack(spacing: 7) {
                 Image(systemName: "plus")

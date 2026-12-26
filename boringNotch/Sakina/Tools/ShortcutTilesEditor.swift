@@ -153,6 +153,9 @@ private struct ShortcutPicker: View {
             }
         }
         .onAppear { runner.listShortcuts() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            runner.listShortcuts()
+        }
     }
 
     @ViewBuilder
