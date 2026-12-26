@@ -6,7 +6,7 @@ struct VerseView: View {
     private let timeline: VerseTimeline
     private let surah: Int
     private let size: CGFloat
-    private let color: Color
+    private let color: LookStyle.Role
     private let alignment: TextAlignment
     private let showsSurahName: Bool
     private let scrollsByLine: Bool
@@ -18,7 +18,7 @@ struct VerseView: View {
     private let onScrollAreaHover: (Bool) -> Void
 
     init(
-        timeline: VerseTimeline, surah: Int, size: CGFloat, color: Color = .white, alignment: TextAlignment = .center,
+        timeline: VerseTimeline, surah: Int, size: CGFloat, color: LookStyle.Role = .ink, alignment: TextAlignment = .center,
         showsSurahName: Bool = true, scrollsByLine: Bool = false, place: @escaping (Date) -> TimeInterval,
         isPlaying: Bool, rate: Double = 1, jump: Int, onLineChange: @escaping (VerseTimeline.Line) -> Void = { _ in },
         onScrollAreaHover: @escaping (Bool) -> Void = { _ in }
@@ -69,7 +69,7 @@ struct SurahTitle: View {
     var body: some View {
         Text(QuranPages.surahNames[surah - 1].text(in: CityCatalog.language))
             .font(.system(size: size, weight: .semibold))
-            .foregroundStyle(Color.prayerGold)
+            .foregroundStyle(.look(.accent))
             .lineLimit(1)
     }
 }
@@ -88,7 +88,7 @@ private struct VerseText: View {
 
     let text: String
     let size: CGFloat
-    let color: Color
+    let color: LookStyle.Role
     let alignment: TextAlignment
     let scrollsByLine: Bool
     let timeline: VerseTimeline
@@ -140,7 +140,7 @@ private struct VerseText: View {
         Text(text)
             .font(.dhikr(size: size))
             .lineSpacing(lineSpacing)
-            .foregroundStyle(color)
+            .foregroundStyle(.look(color))
             .multilineTextAlignment(alignment)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: alignment == .leading ? .leading : .center)

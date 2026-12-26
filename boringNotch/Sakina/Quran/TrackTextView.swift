@@ -44,6 +44,7 @@ private struct TrackTextView: View {
 
     let width: CGFloat
 
+    @Environment(\.look) private var look
     @EnvironmentObject private var vm: BoringViewModel
     @ObservedObject private var music = MusicManager.shared
     @State private var clock: PlaybackClock?
@@ -62,7 +63,7 @@ private struct TrackTextView: View {
         switch trackText.content {
         case .verses(let timeline, let surah):
             VerseView(
-                timeline: timeline, surah: surah, size: 15, color: .prayerGold, alignment: .leading,
+                timeline: timeline, surah: surah, size: 15, color: .accent, alignment: .leading,
                 showsSurahName: false, scrollsByLine: true, place: playback.place, isPlaying: playback.isRunning,
                 rate: playback.rate, jump: playback.jump,
                 onScrollAreaHover: { vm.isHoveringCalendar = $0 }
@@ -77,7 +78,7 @@ private struct TrackTextView: View {
         case .lyrics(.plain(let text)):
             MarqueeText(
                 .constant(text.split(whereSeparator: \.isNewline).joined(separator: " ")),
-                font: .subheadline, nsFont: .subheadline, textColor: .gray, frameWidth: width
+                font: .subheadline, nsFont: .subheadline, textColor: look.color(.secondary), frameWidth: width
             )
             .opacity(music.isPlaying ? 1 : 0)
         case .none, .loading:
@@ -123,7 +124,7 @@ private struct LyricsLines: View {
                 current
                     .fixedSize(horizontal: false, vertical: true)
                 line(lines.next)
-                    .foregroundStyle(Color.prayerSecondary.opacity(0.7))
+                    .foregroundStyle(.look(.secondary))
                     .lineLimit(1)
             }
             current
@@ -137,7 +138,7 @@ private struct LyricsLines: View {
 
     private var current: some View {
         line(lines.current)
-            .foregroundStyle(.white)
+            .foregroundStyle(.look(.ink))
     }
 
     private func line(_ line: SyncedLyrics.Line?) -> some View {

@@ -1,5 +1,6 @@
 import SwiftUI
 import Defaults
+import SakinaKit
 
 /// A view that displays the battery status with an icon and charging indicator.
 struct BatteryView: View {
@@ -27,15 +28,15 @@ struct BatteryView: View {
     }
 
     /// Determines the color of the battery based on its status.
-    var batteryColor: Color {
+    var batteryColor: LookStyle.Role {
         if isInLowPowerMode {
-            return .yellow
+            return .visible(.batteryYellow)
         } else if levelBattery <= 20 && !isCharging && !isPluggedIn {
-            return .red
+            return .visible(.alertRed)
         } else if isCharging || isPluggedIn || levelBattery == 100 {
-            return .green
+            return .visible(.sakinaGreen)
         } else {
-            return .white
+            return .ink
         }
     }
 
@@ -46,13 +47,13 @@ struct BatteryView: View {
                 .resizable()
                 .fontWeight(.thin)
                 .aspectRatio(contentMode: .fit)
-                .foregroundColor(.white.opacity(0.5))
+                .foregroundStyle(.look(.ink).opacity(0.5))
                 .frame(
                     width: batteryWidth + 1
                 )
 
             RoundedRectangle(cornerRadius: 2.5)
-                .fill(batteryColor)
+                .fill(.look(batteryColor))
                 .frame(
                     width: CGFloat(((CGFloat(CFloat(levelBattery)) / 100) * (batteryWidth - 6))),
                     height: (batteryWidth - 2.75) - 18
@@ -64,7 +65,7 @@ struct BatteryView: View {
                     Image(iconStatus)
                         .resizable()
                         .aspectRatio(contentMode: .fit)
-                        .foregroundColor(.white)
+                        .foregroundStyle(.look(.ink))
                         .frame(
                             width: 17,
                             height: 17
@@ -156,6 +157,8 @@ struct BatteryMenuView: View {
         .padding()
         .frame(width: 280)
         .foregroundColor(.white)
+        .environment(\.colorScheme, .dark)
+        .preferredColorScheme(.dark)
     }
 
     private func openBatteryPreferences() {
@@ -196,7 +199,7 @@ struct BoringBatteryView: View {
                 if Defaults[.showBatteryPercentage] {
                     Text("\(Int32(levelBattery))%")
                         .font(.callout)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(.look(.ink))
                 }
                 BatteryView(
                     levelBattery: levelBattery,

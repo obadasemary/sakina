@@ -6,7 +6,7 @@ struct NotSavingText: View {
     var body: some View {
         Text(text)
             .font(.system(size: 11))
-            .foregroundStyle(Color.prayerSecondary)
+            .foregroundStyle(.look(.secondary))
             .lineLimit(1)
     }
 }

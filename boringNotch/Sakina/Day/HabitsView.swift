@@ -64,22 +64,21 @@ private struct HabitList: View {
 
     var body: some View {
         let cells = days.map { DayCell(day: $0, date: text.day($0)) }
-        ScrollArea(onOverflowChange: { isScrollable = $0 }) {
-            LazyVStack(spacing: 0, pinnedViews: .sectionHeaders) {
-                Section {
-                    VStack(spacing: 0) {
-                        ForEach(habits) { shown in
-                            HabitRow(
-                                shown: shown, cells: cells, text: text, open: { open(shown.id) },
-                                toggle: { toggle(shown.id, $0) }
-                            )
-                        }
+        let margin: CGFloat = isScrollable ? 12 : 0
+        VStack(spacing: 0) {
+            header
+                .padding(.horizontal, margin)
+            ScrollArea(fadesTop: true, onOverflowChange: { isScrollable = $0 }) {
+                VStack(spacing: 0) {
+                    ForEach(habits) { shown in
+                        HabitRow(
+                            shown: shown, cells: cells, text: text, open: { open(shown.id) },
+                            toggle: { toggle(shown.id, $0) }
+                        )
                     }
-                } header: {
-                    header
                 }
+                .padding(.horizontal, margin)
             }
-            .padding(.horizontal, isScrollable ? 12 : 0)
         }
         .onScrollAreaHover(whileScrollable: isScrollable, onScrollAreaHover)
     }
@@ -89,7 +88,7 @@ private struct HabitList: View {
             HStack(spacing: 8) {
                 Text("Habits")
                     .font(.system(size: 12.5, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.look(.ink))
                 if !isSaving {
                     NotSavingText(text: .habitsNotSaving)
                 }
@@ -98,7 +97,7 @@ private struct HabitList: View {
             ForEach(days, id: \.self) { day in
                 Text(text.weekdayLetter(day))
                     .font(.system(size: 10))
-                    .foregroundStyle(Color.prayerSecondary)
+                    .foregroundStyle(.look(.secondary))
                     .frame(maxWidth: .infinity)
                     .accessibilityHidden(true)
             }
@@ -108,7 +107,6 @@ private struct HabitList: View {
         .lineLimit(1)
         .frame(height: 14)
         .padding(.bottom, 6)
-        .background(.black)
     }
 }
 
@@ -142,12 +140,12 @@ private struct HabitRow: View {
                 Button {
                     toggle(cell.day)
                 } label: {
-                    HabitSquare(cell: state, color: habit.color.color)
+                    HabitSquare(cell: state, color: habit.color.rgb)
                         .frame(width: 17, height: 17)
                         .overlay {
                             if cell.day == cells.last?.day {
                                 RoundedRectangle(cornerRadius: 8)
-                                    .strokeBorder(Color.prayerSecondary.opacity(0.85), lineWidth: 1.5)
+                                    .strokeBorder(.look(.secondary).opacity(0.85), lineWidth: 1.5)
                                     .padding(-3)
                             }
                         }
@@ -164,7 +162,7 @@ private struct HabitRow: View {
                 Text(text.dayCount(streak))
                     .font(.system(size: 11))
                     .monospacedDigit()
-                    .foregroundStyle(Color.prayerSecondary)
+                    .foregroundStyle(.look(.secondary))
                     .accessibilityLabel("Current streak")
                     .accessibilityValue(text.dayCount(streak))
             }
@@ -201,11 +199,11 @@ struct HabitName: View {
     var body: some View {
         HStack(spacing: 8) {
             Circle()
-                .fill(habit.color.color)
+                .fill(.look(.visible(habit.color.rgb)))
                 .frame(width: 9, height: 9)
             Text(habit.name)
                 .font(.system(size: 12.5))
-                .foregroundStyle(.white)
+                .foregroundStyle(.look(.ink))
         }
         .lineLimit(1)
     }
@@ -213,14 +211,14 @@ struct HabitName: View {
 
 struct HabitSquare: View {
     let cell: HabitHistory.Cell?
-    let color: Color
+    let color: RGB
 
     var body: some View {
         let square = RoundedRectangle(cornerRadius: 5)
         switch cell {
-        case .done: square.fill(color)
-        case .notDone: square.fill(Color.prayerControl)
-        case .beforeAdded, nil: square.strokeBorder(Color.prayerControl, lineWidth: 1.5)
+        case .done: square.fill(.look(.visible(color)))
+        case .notDone: square.fill(.look(.fill(.control)))
+        case .beforeAdded, nil: square.strokeBorder(.look(.fill(.control)), lineWidth: 1.5)
         }
     }
 }
@@ -232,7 +230,7 @@ struct HabitCircle: View {
 
     var body: some View {
         Button(action: action) {
-            HabitMark(color: habit.color.color, isDone: isDone)
+            HabitMark(color: habit.color.rgb, isDone: isDone)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -243,20 +241,20 @@ struct HabitCircle: View {
 }
 
 struct HabitMark: View {
-    let color: Color
+    let color: RGB
     let isDone: Bool
 
     var body: some View {
         ZStack {
             if isDone {
                 Circle()
-                    .fill(color)
+                    .fill(.look(.visible(color)))
                 Image(systemName: "checkmark")
                     .font(.system(size: 8, weight: .bold))
-                    .foregroundStyle(.black)
+                    .foregroundStyle(.look(.inkOver(color)))
             } else {
                 Circle()
-                    .strokeBorder(color, lineWidth: 1.6)
+                    .strokeBorder(.look(.visible(color)), lineWidth: 1.6)
             }
         }
         .frame(width: 17, height: 17)
@@ -273,18 +271,20 @@ extension HabitHistory.Cell {
 }
 
 extension HabitColor {
-    var color: Color {
+    var rgb: RGB {
         switch self {
-        case .blue: Color(red: 100 / 255, green: 168 / 255, blue: 255 / 255)
-        case .orange: .dayFocus
-        case .green: .prayerGreen
-        case .purple: Color(red: 192 / 255, green: 140 / 255, blue: 255 / 255)
-        case .teal: Color(red: 70 / 255, green: 205 / 255, blue: 205 / 255)
-        case .yellow: Color(red: 245 / 255, green: 215 / 255, blue: 80 / 255)
-        case .pink: Color(red: 250 / 255, green: 150 / 255, blue: 205 / 255)
-        case .indigo: Color(red: 118 / 255, green: 116 / 255, blue: 240 / 255)
+        case .blue: RGB(hex: 0x64A8FF)
+        case .orange: .focusOrange
+        case .green: .sakinaGreen
+        case .purple: RGB(hex: 0xC08CFF)
+        case .teal: RGB(hex: 0x46CDCD)
+        case .yellow: RGB(hex: 0xF5D750)
+        case .pink: RGB(hex: 0xFA96CD)
+        case .indigo: RGB(hex: 0x7674F0)
         }
     }
+
+    var color: Color { Color(rgb) }
 }
 
 extension View {

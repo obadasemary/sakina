@@ -43,7 +43,7 @@ struct OpenNotchHUD: View {
                 }
             }
             .font(.system(size: 14, weight: .medium))
-            .foregroundStyle(.white)
+            .foregroundStyle(.look(.ink))
             .frame(width: 20, alignment: .center)
             
             // Slider or Status Text
@@ -55,7 +55,7 @@ struct OpenNotchHUD: View {
             } else {
                 Text(value > 0 ? "Unmuted" : "Muted")
                     .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.look(.ink))
                     .fixedSize()
             }
             
@@ -63,18 +63,18 @@ struct OpenNotchHUD: View {
             if type != .mic && showPercentage {
                 Text("\(Int(value * 100))%")
                     .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(.gray)
+                    .foregroundStyle(.look(.secondary))
                     .monospacedDigit()
                     .frame(width: 35, alignment: .trailing)
             }
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
-        .background(
+        .background {
             Capsule()
-                .fill(Color.black)
-                .stroke(Color.white.opacity(0.1), lineWidth: 1)
-        )
+                .stroke(.look(.ink).opacity(0.1), lineWidth: 1)
+        }
+        .lookSurface(.card, in: Capsule())
     }
     
     func SpeakerSymbol(_ value: CGFloat) -> String {

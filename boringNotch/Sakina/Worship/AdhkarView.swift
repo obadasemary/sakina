@@ -85,7 +85,7 @@ struct AdhkarView: View {
                 Image(systemName: "chevron.down")
                     .font(.system(size: 9, weight: .semibold))
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(.look(.ink))
             .lineLimit(1)
             .frame(maxHeight: .infinity)
             .contentShape(Rectangle())
@@ -100,7 +100,7 @@ struct AdhkarView: View {
         Text(services.timeText.progress(session.index + 1, of: session.stepCount))
             .font(.system(size: 11))
             .monospacedDigit()
-            .foregroundStyle(Color.prayerSecondary)
+            .foregroundStyle(.look(.secondary))
         navigationButton("chevron.backward", label: "Previous dhikr", action: model.back)
             .disabled(session.isFirst)
         navigationButton("chevron.forward", label: "Next dhikr", action: model.forward)
@@ -113,9 +113,9 @@ struct AdhkarView: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 9, weight: .bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(.look(.ink))
                 .frame(width: 20, height: 20)
-                .background(Color.prayerControl, in: Circle())
+                .lookSurface(.control, in: Circle())
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -205,7 +205,7 @@ private struct DhikrText: View, Equatable {
             if let source {
                 Text(source)
                     .font(.system(size: 10.5))
-                    .foregroundStyle(Color.prayerSecondary)
+                    .foregroundStyle(.look(.secondary))
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 1)
@@ -218,7 +218,7 @@ private struct DhikrText: View, Equatable {
             Text(step.text)
                 .font(.dhikr(size: size))
                 .lineSpacing(lineSpacing)
-                .foregroundStyle(.white)
+                .foregroundStyle(.look(.ink))
                 .multilineTextAlignment(.center)
                 .environment(\.layoutDirection, .rightToLeft)
                 .fixedSize(horizontal: false, vertical: true)

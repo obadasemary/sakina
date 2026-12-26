@@ -106,7 +106,7 @@ struct ShelfItemView: View {
     private var textView: some View {
         Text(item.displayName)
             .font(.system(size: 12, weight: .medium))
-            .foregroundStyle(.primary)
+            .foregroundStyle(.look(.ink))
             .lineLimit(2)
             .truncationMode(.middle)
             .multilineTextAlignment(.center)

@@ -62,8 +62,8 @@ struct ShelfView: View {
         RoundedRectangle(cornerRadius: 16)
             .stroke(
                 vm.dragDetectorTargeting
-                    ? Color.accentColor.opacity(0.9)
-                    : Color.white.opacity(0.1),
+                    ? AnyShapeStyle(Color.accentColor.opacity(0.9))
+                    : AnyShapeStyle(.look(.ink).opacity(0.1)),
                 style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [10])
             )
             .overlay {
@@ -84,11 +84,11 @@ struct ShelfView: View {
                     Image(systemName: "tray.and.arrow.down")
                         .symbolVariant(.fill)
                         .symbolRenderingMode(.hierarchical)
-                        .foregroundStyle(.white, .gray)
+                        .foregroundStyle(.look(.ink), .look(.secondary))
                         .imageScale(.large)
                     
                     Text("Drop files here")
-                        .foregroundStyle(.gray)
+                        .foregroundStyle(.look(.secondary))
                         .font(.system(.title3, design: .rounded))
                         .fontWeight(.medium)
                 }

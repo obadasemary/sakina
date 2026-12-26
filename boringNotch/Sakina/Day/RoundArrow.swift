@@ -12,9 +12,9 @@ struct RoundArrow: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 9, weight: .semibold))
-                .foregroundStyle(Color.prayerSecondary)
+                .foregroundStyle(.look(.secondary))
                 .frame(width: 18, height: 18)
-                .background(Color.prayerControl, in: Circle())
+                .lookSurface(.control, in: Circle())
                 .padding(Self.hitMargin)
                 .contentShape(Rectangle())
         }

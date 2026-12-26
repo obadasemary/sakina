@@ -45,12 +45,12 @@ struct PrayerTabView: View {
         HStack(alignment: .firstTextBaseline) {
             Text(day.hijriDate)
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(.look(.ink))
             Spacer()
             if services.store.isSaving(on: day.worshipDay) {
                 Text("\(day.city) · \(day.method)")
                     .font(.system(size: 11))
-                    .foregroundStyle(Color.prayerSecondary)
+                    .foregroundStyle(.look(.secondary))
             } else {
                 NotSavingText()
             }
@@ -63,22 +63,22 @@ struct PrayerTabView: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text("Next prayer")
                     .font(.system(size: 10))
-                    .foregroundStyle(Color.prayerSecondary)
+                    .foregroundStyle(.look(.secondary))
                 Text("\(day.next.prayer.title) · \(day.nextTime)")
                     .font(.system(size: 14, weight: .bold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.look(.ink))
             }
             Spacer()
             Text(model.countdown)
                 .font(.system(size: 20, weight: .semibold))
                 .monospacedDigit()
-                .foregroundStyle(Color.prayerGold)
+                .foregroundStyle(.look(.accent))
                 .environment(\.layoutDirection, .leftToRight)
         }
         .lineLimit(1)
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
-        .background(Color.prayerCard, in: RoundedRectangle(cornerRadius: 12))
+        .lookSurface(.card, in: RoundedRectangle(cornerRadius: 12))
         .accessibilityElement(children: .combine)
     }
 
@@ -118,22 +118,19 @@ struct PrayerTabView: View {
                 }
                 Text(row.prayer.title)
                     .font(.system(size: 10.5))
-                    .foregroundStyle(row.isCurrent ? Color.prayerGreen : Color.prayerSecondary)
+                    .foregroundStyle(.look(row.isCurrent ? .readable(.sakinaGreen) : .secondary))
             }
             .frame(height: MarkCircle.size)
             Text(row.time)
                 .font(.system(size: 13))
                 .monospacedDigit()
-                .foregroundStyle(.white)
+                .foregroundStyle(.look(.ink))
         }
         .lineLimit(1)
         .opacity(row.prayer == .sunrise ? 0.5 : 1)
         .padding(.vertical, 5)
         .frame(maxWidth: .infinity)
-        .background(
-            row.isCurrent ? Color.prayerCurrent : .clear,
-            in: RoundedRectangle(cornerRadius: 9)
-        )
+        .lookSurface(row.isCurrent ? .current : nil, in: RoundedRectangle(cornerRadius: 9))
         .contentShape(Rectangle())
     }
 }
@@ -147,13 +144,13 @@ struct MarkCircle: View {
         ZStack {
             if isMarked {
                 Circle()
-                    .fill(Color.prayerGreen)
+                    .fill(.look(.visible(.sakinaGreen)))
                 Image(systemName: "checkmark")
                     .font(.system(size: 7.5, weight: .bold))
-                    .foregroundStyle(.black)
+                    .foregroundStyle(.look(.inkOver(.sakinaGreen)))
             } else {
                 Circle()
-                    .strokeBorder(Color.prayerSecondary.opacity(0.75), lineWidth: 1.4)
+                    .strokeBorder(.look(.secondary).opacity(0.75), lineWidth: 1.4)
             }
         }
         .frame(width: Self.size, height: Self.size)
@@ -163,9 +160,5 @@ struct MarkCircle: View {
 
 extension Color {
     static let prayerGold = Color(red: 232 / 255, green: 195 / 255, blue: 106 / 255)
-    static let prayerGreen = Color(red: 52 / 255, green: 199 / 255, blue: 89 / 255)
-    static let prayerCurrent = Color(red: 22 / 255, green: 48 / 255, blue: 30 / 255)
-    static let prayerCard = Color(red: 28 / 255, green: 28 / 255, blue: 30 / 255)
-    static let prayerControl = Color(red: 44 / 255, green: 44 / 255, blue: 46 / 255)
     static let prayerSecondary = Color(red: 142 / 255, green: 142 / 255, blue: 147 / 255)
 }

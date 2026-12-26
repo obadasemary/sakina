@@ -23,15 +23,15 @@ struct FocusProgressView: View {
                 if isSaving {
                     Text("Daily goal")
                         .font(.system(size: 10.5))
-                        .foregroundStyle(Color.prayerSecondary)
+                        .foregroundStyle(.look(.secondary))
                 } else {
                     NotSavingText(text: "Focus time isn't being saved right now.")
                 }
                 Text("\(text.timeSpent(today)) of \(text.timeSpent(goal))")
                     .font(.system(size: 12))
                     .monospacedDigit()
-                    .foregroundStyle(.white)
-                ProgressTrack(fraction: Double(today) / Double(max(goal, 1)), tint: .dayFocus, height: 4)
+                    .foregroundStyle(.look(.ink))
+                ProgressTrack(fraction: Double(today) / Double(max(goal, 1)), tint: .visible(.focusOrange), height: 4)
                     .padding(.top, 5)
             }
             .lineLimit(1)

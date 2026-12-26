@@ -23,7 +23,7 @@ struct OverviewClock: View {
                 .disabled(!hasEarlierDay)
             Text(text.day(day))
                 .font(.system(size: 12.5, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(.look(.ink))
                 .frame(minWidth: RoundArrow.dateWidth)
             RoundArrow(symbol: "chevron.forward", label: "Next day") { show(day.adding(1)) }
                 .disabled(isToday)
@@ -32,7 +32,7 @@ struct OverviewClock: View {
                     for: day, timeZone: worship.timeZone, locale: text.locale, dayOffset: hijriDayOffset
                 ))
                 .font(.system(size: 11))
-                .foregroundStyle(Color.prayerSecondary)
+                .foregroundStyle(.look(.secondary))
             } else {
                 NotSavingText()
             }
@@ -41,7 +41,7 @@ struct OverviewClock: View {
                 Text(timeText.shortTime(now))
                     .font(.system(size: 12.5, weight: .semibold))
                     .monospacedDigit()
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.look(.ink))
             } else {
                 todayButton
             }
@@ -54,10 +54,10 @@ struct OverviewClock: View {
         Button(action: returnToToday) {
             Text("Today")
                 .font(.system(size: 11))
-                .foregroundStyle(.white)
+                .foregroundStyle(.look(.ink))
                 .padding(.horizontal, 10)
                 .frame(height: 18)
-                .background(Color.prayerControl, in: Capsule())
+                .lookSurface(.control, in: Capsule())
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)

@@ -49,14 +49,14 @@ struct MyDayView: View {
         HStack(alignment: .firstTextBaseline) {
             Text(showsSunnah ? "Sunnah and extra worship" : "My day")
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(.look(.ink))
             Spacer()
             if isSaving {
                 let marked = Self.fardPrayers.filter(summary.prayers.contains).count
                 let text = services.timeText
                 Text("Fard prayers \(text.number(marked)) of \(text.number(Self.fardPrayers.count))")
                     .font(.system(size: 11))
-                    .foregroundStyle(Color.prayerSecondary)
+                    .foregroundStyle(.look(.secondary))
             } else {
                 NotSavingText()
             }
@@ -108,13 +108,13 @@ private struct WorshipChip: View {
                 MarkCircle(isMarked: isMarked)
                 Text(title)
                     .font(.system(size: 11.5))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.look(.ink))
                     .lineLimit(1)
             }
             .padding(.leading, 6)
             .padding(.trailing, 10)
             .frame(height: Self.height)
-            .background(isMarked ? Color.prayerCurrent : Color.prayerCard, in: Capsule())
+            .lookSurface(isMarked ? .current : .card, in: Capsule())
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
@@ -136,16 +136,16 @@ private struct QuranRow: View {
                 Text("Quran")
                     .fontWeight(.bold)
                 ProgressTrack(
-                    fraction: Double(progress.pagesToday) / Double(target), tint: .prayerGold, height: 5
+                    fraction: Double(progress.pagesToday) / Double(target), tint: .accent, height: 5
                 )
                 Text(count)
                     .monospacedDigit()
                 Text(place)
                     .monospacedDigit()
-                    .foregroundStyle(Color.prayerSecondary)
+                    .foregroundStyle(.look(.secondary))
             }
             .font(.system(size: 12))
-            .foregroundStyle(.white)
+            .foregroundStyle(.look(.ink))
             .lineLimit(1)
             .accessibilityElement(children: .combine)
             button("minus", label: "Remove a page", action: undo)
@@ -154,7 +154,7 @@ private struct QuranRow: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 5)
-        .background(Color.prayerCard, in: RoundedRectangle(cornerRadius: 12))
+        .lookSurface(.card, in: RoundedRectangle(cornerRadius: 12))
     }
 
     private var count: String {
@@ -170,9 +170,9 @@ private struct QuranRow: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(.look(.ink))
                 .frame(width: 20, height: 20)
-                .background(Color.prayerControl, in: Circle())
+                .lookSurface(.control, in: Circle())
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)

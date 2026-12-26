@@ -17,6 +17,7 @@ struct SurahPicker: View {
     let onScrollAreaHover: (Bool) -> Void
     let play: (QuranItem) -> Void
 
+    @Environment(\.look) private var look
     @State private var openMenu: Menu?
 
     var body: some View {
@@ -29,10 +30,10 @@ struct SurahPicker: View {
                 } label: {
                     Image(systemName: "play.fill")
                         .font(.system(size: 17))
-                        .foregroundStyle(.black)
+                        .foregroundStyle(.look(.inkOverAccent))
                         .frame(width: Self.playWidth)
                         .frame(maxHeight: .infinity)
-                        .background(Color.prayerGold, in: RoundedRectangle(cornerRadius: 12))
+                        .background(.look(.accent), in: RoundedRectangle(cornerRadius: 12))
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -41,8 +42,8 @@ struct SurahPicker: View {
             .fixedSize(horizontal: false, vertical: true)
             Text("Recitations from [mp3quran.net](https://www.mp3quran.net) · verse timing is automatic and can be wrong")
                 .font(.system(size: 10.5))
-                .foregroundStyle(Color.prayerSecondary)
-                .tint(Color.prayerGold)
+                .foregroundStyle(.look(.secondary))
+                .tint(look.color(.accent))
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }
@@ -105,21 +106,21 @@ struct SurahPicker: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(label)
                         .font(.system(size: 10.5))
-                        .foregroundStyle(Color.prayerSecondary)
+                        .foregroundStyle(.look(.secondary))
                     Text(value)
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(.look(.ink))
                         .minimumScaleFactor(0.8)
                 }
                 .lineLimit(1)
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.down")
                     .font(.system(size: 9, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.look(.ink))
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .background(Color.prayerCard, in: RoundedRectangle(cornerRadius: 12))
+            .lookSurface(.card, in: RoundedRectangle(cornerRadius: 12))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

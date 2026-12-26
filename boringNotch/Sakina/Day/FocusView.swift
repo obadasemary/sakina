@@ -30,7 +30,7 @@ struct FocusView: View {
                     if let name = shown?.taskName {
                         Text("For: \("\u{2068}\(name)\u{2069}")")
                             .font(.system(size: 11))
-                            .foregroundStyle(Color.prayerSecondary)
+                            .foregroundStyle(.look(.secondary))
                             .lineLimit(1)
                             .help(name)
                     } else if mode == .timer, locked == nil {
@@ -103,24 +103,24 @@ private struct FocusRing: View {
         let time = text.playbackTime(session?.shownSeconds(at: now) ?? idleSeconds)
         return ZStack {
             Circle()
-                .strokeBorder(Color.prayerControl, lineWidth: Self.lineWidth)
+                .strokeBorder(.look(.fill(.control)), lineWidth: Self.lineWidth)
             Circle()
                 .inset(by: Self.lineWidth / 2)
                 .trim(from: 0, to: session?.shareLeft(at: now) ?? 0)
-                .stroke(Color.dayFocus, lineWidth: Self.lineWidth)
+                .stroke(.look(.visible(.focusOrange)), lineWidth: Self.lineWidth)
                 .rotationEffect(.degrees(-90))
                 .environment(\.layoutDirection, .leftToRight)
             VStack(spacing: 0) {
                 Text(time)
                     .font(.system(size: 23, weight: .semibold))
                     .monospacedDigit()
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.look(.ink))
                     .minimumScaleFactor(0.6)
                     .environment(\.layoutDirection, .leftToRight)
                 if let caption {
                     Text(caption)
                         .font(.system(size: 10))
-                        .foregroundStyle(Color.prayerSecondary)
+                        .foregroundStyle(.look(.secondary))
                 }
             }
             .lineLimit(1)
@@ -163,10 +163,10 @@ private struct FocusModePicker: View {
                 } label: {
                     Text(choice.title)
                         .font(.system(size: 11.5))
-                        .foregroundStyle(isChosen ? .white : Color.prayerSecondary)
+                        .foregroundStyle(.look(isChosen ? .ink : .secondary))
                         .padding(.horizontal, 11)
                         .frame(height: 20)
-                        .background(isChosen ? Color.prayerControl : .clear, in: Capsule())
+                        .lookSurface(isChosen ? .control : nil, in: Capsule())
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
@@ -177,7 +177,7 @@ private struct FocusModePicker: View {
         .lineLimit(1)
         .fixedSize()
         .padding(2)
-        .background(Color.prayerCard, in: Capsule())
+        .lookSurface(.card, in: Capsule())
     }
 }
 
@@ -204,7 +204,7 @@ private struct FocusLengthPicker: View {
             stepButton("minus", label: "One minute less", by: -1)
             Text("\(text.number(minutes)) min")
                 .monospacedDigit()
-                .foregroundStyle(.white)
+                .foregroundStyle(.look(.ink))
                 .frame(width: 50)
                 .accessibilityHidden(true)
             stepButton("plus", label: "One minute more", by: 1)
@@ -220,9 +220,9 @@ private struct FocusLengthPicker: View {
         } label: {
             Image(systemName: symbol)
                 .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(.look(.ink))
                 .frame(width: 20, height: 20)
-                .background(Color.prayerControl, in: Circle())
+                .lookSurface(.control, in: Circle())
                 .contentShape(Circle())
         }
         .buttonRepeatBehavior(.enabled)

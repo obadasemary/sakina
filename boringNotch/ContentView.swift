@@ -56,6 +56,10 @@ struct ContentView: View {
                 : cornerRadiusInsets.closed.top
     }
 
+    private var isIslandOpen: Bool {
+        vm.notchState == .open && !coordinator.helloAnimationRunning
+    }
+
     private var currentNotchShape: NotchShape {
         NotchShape(
             topCornerRadius: topCornerRadius,
@@ -85,11 +89,19 @@ struct ContentView: View {
                         : cornerRadiusInsets.closed.bottom
                     )
                     .padding([.horizontal, .bottom], vm.notchState == .open ? 12 : 0)
-                    .background(.black)
+                    .background {
+                        IslandBackground(isOpen: isIslandOpen)
+                    }
+                    .overlay(alignment: .bottom) {
+                        if isIslandOpen {
+                            OpenHorizon()
+                                .openIslandLook()
+                                .transition(NotchMotion.transition(.opacity, isReduced: reduceMotion))
+                        }
+                    }
                     .clipShape(currentNotchShape)
                     .overlay(alignment: .top) {
-                        Rectangle()
-                            .fill(.black)
+                        IslandTopEdge(isOpen: isIslandOpen)
                             .frame(height: 1)
                             .padding(.horizontal, topCornerRadius)
                     }
@@ -256,6 +268,7 @@ struct ContentView: View {
                         BoringHeader()
                             .frame(height: max(24, vm.effectiveClosedNotchHeight))
                             .opacity(gestureProgress != 0 ? 1.0 - min(abs(gestureProgress) * 0.1, 0.3) : 1.0)
+                            .openIslandLook()
                             .transition(NotchMotion.transition(.opacity, isReduced: reduceMotion))
                     } else {
                         VStack(spacing: 0) {
@@ -284,6 +297,7 @@ struct ContentView: View {
                             ToolsTabView(onScrollAreaHover: { vm.isHoveringCalendar = $0 })
                         }
                     }
+                    .openIslandLook()
                     .transition(NotchMotion.transition(.opacity, isReduced: reduceMotion))
                 }
                 .transition(NotchMotion.transition(

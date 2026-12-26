@@ -44,9 +44,11 @@ final class TaskEntryPanel: NSPanel {
         isOpaque = false
         backgroundColor = .clear
         hasShadow = true
-        appearance = NSAppearance(named: .darkAqua)
+        LookState.shared.refresh()
+        let palette = LookState.shared.palette
+        appearance = NSAppearance(named: palette.isLight ? .aqua : .darkAqua)
         title = entry.task?.name ?? String(localized: "New task")
-        let content = NSHostingController(rootView: TaskEntryView(entry: entry))
+        let content = NSHostingController(rootView: TaskEntryView(entry: entry, palette: palette))
         contentViewController = content
         setContentSize(content.view.fittingSize)
         entry.onFinish = { [weak self] in self?.close() }

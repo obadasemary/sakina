@@ -16,14 +16,14 @@ struct FocusWeekView: View {
                 let isToday = day.id == days.last?.id
                 VStack(spacing: 1) {
                     UnevenRoundedRectangle(topLeadingRadius: 3, topTrailingRadius: 3)
-                        .fill(color(of: day, isToday: isToday))
+                        .fill(.look(day.seconds == 0 ? .fill(.control) : .visible(.focusOrange)).opacity(day.seconds == 0 || isToday ? 1 : 0.42))
                         .frame(height: max(
                             Self.barHeight * Double(day.seconds) / Double(longest), Self.emptyHeight
                         ))
                         .frame(height: Self.barHeight, alignment: .bottom)
                     Text(text.weekdayLetter(day.id))
                         .font(.system(size: 9.5))
-                        .foregroundStyle(isToday ? .white : Color.prayerSecondary)
+                        .foregroundStyle(.look(isToday ? .ink : .secondary))
                         .lineLimit(1)
                 }
                 .frame(maxWidth: .infinity)
@@ -34,14 +34,6 @@ struct FocusWeekView: View {
                 .accessibilityValue(text.timeSpent(day.seconds))
                 .accessibilityAddTraits(.isStaticText)
             }
-        }
-    }
-
-    private func color(of day: FocusDay, isToday: Bool) -> Color {
-        if day.seconds == 0 {
-            .prayerControl
-        } else {
-            isToday ? .dayFocus : .dayFocus.opacity(0.42)
         }
     }
 }

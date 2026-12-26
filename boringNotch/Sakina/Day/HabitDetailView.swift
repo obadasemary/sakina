@@ -38,7 +38,7 @@ struct HabitDetailView: View {
                 ForEach(days, id: \.self) { day in
                     let cell = shown.history?.cell(on: day)
                     let date = text.day(day)
-                    HabitSquare(cell: cell, color: shown.habit.color.color)
+                    HabitSquare(cell: cell, color: shown.habit.color.rgb)
                         .frame(height: 22)
                         .contentShape(Rectangle())
                         .tooltip(date)
@@ -56,10 +56,10 @@ struct HabitDetailView: View {
             Text(text.number(value))
                 .font(.system(size: 15, weight: .bold))
                 .monospacedDigit()
-                .foregroundStyle(.white)
+                .foregroundStyle(.look(.ink))
             caption
                 .font(.system(size: 11))
-                .foregroundStyle(Color.prayerSecondary)
+                .foregroundStyle(.look(.secondary))
         }
         .lineLimit(1)
         .accessibilityElement(children: .combine)

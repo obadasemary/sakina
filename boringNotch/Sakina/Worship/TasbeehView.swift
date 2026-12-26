@@ -31,7 +31,7 @@ struct TasbeehView: View {
                     Text("\(services.timeText.number(tasbeeh.total)) today")
                         .font(.system(size: 10.5))
                         .monospacedDigit()
-                        .foregroundStyle(Color.prayerSecondary)
+                        .foregroundStyle(.look(.secondary))
                         .lineLimit(1)
                 }
                 ring(tasbeeh)
@@ -68,7 +68,7 @@ struct TasbeehView: View {
                 Image(systemName: "chevron.down")
                     .font(.system(size: 9, weight: .semibold))
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(.look(.ink))
             .lineLimit(1)
             .frame(maxHeight: .infinity)
             .contentShape(Rectangle())
@@ -82,9 +82,9 @@ struct TasbeehView: View {
         Button(action: services.resetTasbeeh) {
             Image(systemName: "arrow.counterclockwise")
                 .font(.system(size: 9, weight: .bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(.look(.ink))
                 .frame(width: 20, height: 20)
-                .background(Color.prayerControl, in: Circle())
+                .lookSurface(.control, in: Circle())
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -96,7 +96,7 @@ struct TasbeehView: View {
         Button(action: services.countTasbeeh) {
             Text(phrase)
                 .font(.dhikr(size: 26))
-                .foregroundStyle(.white)
+                .foregroundStyle(.look(.ink))
                 .lineLimit(1)
                 .environment(\.layoutDirection, .rightToLeft)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -116,11 +116,11 @@ struct TasbeehView: View {
                 } label: {
                     Text(phrase)
                         .font(.dhikr(size: 11.5))
-                        .foregroundStyle(isSelected ? Color.prayerGold : .white)
+                        .foregroundStyle(.look(isSelected ? .accent : .ink))
                         .lineLimit(1)
                         .padding(.horizontal, 10)
                         .frame(height: 22)
-                        .background(isSelected ? Color.prayerGold.opacity(0.25) : Color.prayerCard, in: Capsule())
+                        .lookSurface(isSelected ? .selected : .card, in: Capsule())
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)

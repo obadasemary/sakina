@@ -57,11 +57,11 @@ private struct StationTile: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(name)
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(.look(.ink))
                         .minimumScaleFactor(0.65)
                     Text(detail)
                         .font(.system(size: 10.5))
-                        .foregroundStyle(isOn ? Color.prayerGold : Color.prayerSecondary)
+                        .foregroundStyle(.look(isOn ? .accent : .secondary))
                         .minimumScaleFactor(0.8)
                 }
                 .lineLimit(1)
@@ -69,9 +69,7 @@ private struct StationTile: View {
             }
             .padding(.horizontal, 10)
             .frame(height: 42)
-            .background(
-                isOn ? Color.prayerGold.opacity(0.25) : Color.prayerCard, in: RoundedRectangle(cornerRadius: 11)
-            )
+            .lookSurface(isOn ? .selected : .card, in: RoundedRectangle(cornerRadius: 11))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -116,6 +114,6 @@ private struct StationTile: View {
     private func symbol(_ name: String) -> some View {
         Image(systemName: name)
             .font(.system(size: 12, weight: .semibold))
-            .foregroundStyle(isOn ? Color.prayerGold : Color.prayerSecondary)
+            .foregroundStyle(.look(isOn ? .accent : .secondary))
     }
 }

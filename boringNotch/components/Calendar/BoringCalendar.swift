@@ -6,6 +6,7 @@
 //
 
 import Defaults
+import SakinaKit
 import SwiftUI
 
 struct Config: Equatable {
@@ -19,6 +20,7 @@ struct Config: Equatable {
 }
 
 struct WheelPicker: View {
+    @Environment(\.look) private var look
     @EnvironmentObject var vm: BoringViewModel
     @Binding var selectedDate: Date
     @State private var scrollPosition: Int?
@@ -105,7 +107,7 @@ struct WheelPicker: View {
     private func dayText(date: String, isToday: Bool, isSelected: Bool) -> some View {
         Text(date)
             .font(.caption)
-            .foregroundColor(isSelected ? .white : Color(white: 0.65))
+            .foregroundStyle(.look(isSelected ? .ink : .secondary))
     }
 
     private func dateCircle(date: Date, isToday: Bool, isSelected: Bool) -> some View {
@@ -115,13 +117,18 @@ struct WheelPicker: View {
                 .frame(width: 20, height: 20)
                 .overlay(
                     Circle()
-                        .stroke(Color.gray.opacity(0.3), lineWidth: 0)
+                        .stroke(.look(.secondary).opacity(0.3), lineWidth: 0)
                 )
             Text("\(date.date)")
                 .font(.body)
                 .fontWeight(.medium)
-                .foregroundColor(isSelected ? .white : Color(white: isToday ? 0.9 : 0.65))
+                .foregroundStyle(dateColor(isToday: isToday, isSelected: isSelected))
         }
+    }
+
+    private func dateColor(isToday: Bool, isSelected: Bool) -> Color {
+        guard isToday else { return look.color(isSelected ? .ink : .secondary) }
+        return .white.opacity(isSelected ? 1 : 0.9)
     }
 
     func handleScrollChange(newValue: Int?, config: Config) {
@@ -190,27 +197,24 @@ struct CalendarView: View {
                     Text(selectedDate.formatted(.dateTime.month(.abbreviated)))
                         .font(.title3)
                         .fontWeight(.semibold)
-                        .foregroundColor(.white)
+                        .foregroundStyle(.look(.ink))
                     Text(selectedDate.formatted(.dateTime.year()))
                         .font(.title3)
                         .fontWeight(.light)
-                        .foregroundColor(Color(white: 0.65))
+                        .foregroundStyle(.look(.secondary))
                 }
 
-                ZStack(alignment: .top) {
-                    WheelPicker(selectedDate: $selectedDate, config: Config())
-                    HStack(alignment: .top) {
-                        LinearGradient(
-                            colors: [Color.black, .clear], startPoint: .leading, endPoint: .trailing
-                        )
-                        .frame(width: 20)
-                        Spacer()
-                        LinearGradient(
-                            colors: [.clear, Color.black], startPoint: .leading, endPoint: .trailing
-                        )
-                        .frame(width: 20)
+                WheelPicker(selectedDate: $selectedDate, config: Config())
+                    .mask {
+                        HStack(spacing: 0) {
+                            LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
+                                .frame(width: 20)
+                            Color.black
+                            LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
+                                .frame(width: 20)
+                        }
+                        .environment(\.layoutDirection, .leftToRight)
                     }
-                }
             }
 
             let filteredEvents = EventListView.filteredEvents(
@@ -252,18 +256,19 @@ struct EmptyEventsView: View {
         VStack {
             Image(systemName: "calendar.badge.checkmark")
                 .font(.title)
-                .foregroundColor(Color(white: 0.65))
+                .foregroundStyle(.look(.secondary))
             Text(Calendar.current.isDateInToday(selectedDate) ? "No events today" : "No events")
                 .font(.subheadline)
-                .foregroundColor(.white)
+                .foregroundStyle(.look(.ink))
             Text("Enjoy your free time!")
                 .font(.caption)
-                .foregroundColor(Color(white: 0.65))
+                .foregroundStyle(.look(.secondary))
         }
     }
 }
 
 struct EventListView: View {
+    @Environment(\.look) private var look
     @Environment(\.openURL) private var openURL
     @ObservedObject private var calendarManager = CalendarManager.shared
     let events: [EventModel]
@@ -323,7 +328,7 @@ struct EventListView: View {
                     .padding(.leading, -5)
                     .buttonStyle(PlainButtonStyle())
                     .listRowSeparator(.automatic)
-                    .listRowSeparatorTint(.gray.opacity(0.2))
+                    .listRowSeparatorTint(look.color(.secondary).opacity(0.2))
                     .listRowBackground(Color.clear)
                 }
             }
@@ -362,13 +367,13 @@ struct EventListView: View {
                                 }
                             }
                         ),
-                        color: Color(event.calendar.color)
+                        color: look.color(.visible(RGB(event.calendar.color)))
                     )
                     .opacity(1.0)  // Ensure the toggle is always fully opaque
                     HStack {
                         Text(event.title)
                             .font(.callout)
-                            .foregroundColor(.white)
+                            .foregroundStyle(.look(.ink))
                             .lineLimit(showFullEventTitles ? nil : 1)
                         Spacer(minLength: 0)
                         VStack(alignment: .trailing, spacing: 4) {
@@ -376,11 +381,11 @@ struct EventListView: View {
                                 Text("All-day")
                                     .font(.caption)
                                     .fontWeight(.medium)
-                                    .foregroundColor(.white)
+                                    .foregroundStyle(.look(.ink))
                                     .lineLimit(1)
                             } else {
                                 Text(event.start, style: .time)
-                                    .foregroundColor(.white)
+                                    .foregroundStyle(.look(.ink))
                                     .font(.caption)
                             }
                         }
@@ -398,7 +403,7 @@ struct EventListView: View {
             return AnyView(
                 HStack(alignment: .top, spacing: 4) {
                     Rectangle()
-                        .fill(Color(event.calendar.color))
+                        .fill(.look(.visible(RGB(event.calendar.color))))
                         .frame(width: 3)
                         .cornerRadius(1.5)
 
@@ -406,13 +411,13 @@ struct EventListView: View {
                         Text(event.title)
                             .font(.callout)
                             .fontWeight(.medium)
-                            .foregroundColor(.white)
+                            .foregroundStyle(.look(.ink))
                             .lineLimit(showFullEventTitles ? nil : 2)
 
                         if let location = event.location, !location.isEmpty {
                             Text(location)
                                 .font(.caption)
-                                .foregroundColor(Color(white: 0.65))
+                                .foregroundStyle(.look(.secondary))
                                 .lineLimit(1)
                         }
                     }
@@ -422,13 +427,13 @@ struct EventListView: View {
                             Text("All-day")
                                 .font(.caption)
                                 .fontWeight(.medium)
-                                .foregroundColor(.white)
+                                .foregroundStyle(.look(.ink))
                                 .lineLimit(1)
                         } else {
                             Text(event.start, style: .time)
-                                .foregroundColor(.white)
+                                .foregroundStyle(.look(.ink))
                             Text(event.end, style: .time)
-                                .foregroundColor(Color(white: 0.65))
+                                .foregroundStyle(.look(.secondary))
                         }
                     }
                     .font(.caption)

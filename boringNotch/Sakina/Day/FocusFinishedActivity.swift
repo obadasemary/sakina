@@ -14,7 +14,7 @@ final class FocusFinishedActivity: NotchActivityContent {
     func wings(in context: NotchContext) -> NotchWings? {
         controller.finished.map { event in
             TimelyAlertWings(
-                icon: event.icon, tint: .dayFocus, text: PlannerServices.shared.timeText.shortTime(event.at)
+                icon: event.icon, tint: .visible(.focusOrange), text: PlannerServices.shared.timeText.shortTime(event.at)
             ) {
                 okButton(for: event)
             }
@@ -35,7 +35,7 @@ final class FocusFinishedActivity: NotchActivityContent {
             let start = startButton(for: event)
             let hasRoom = start == nil && event.timedTask == nil
             return AnyView(TimelyAlertHeader(
-                icon: hasRoom ? event.icon : nil, tint: .dayFocus, title: event.title, detail: event.timedTask
+                icon: hasRoom ? event.icon : nil, tint: .visible(.focusOrange), title: event.title, detail: event.timedTask
             ) {
                 start
                 okButton(for: event, isCompact: start != nil)
