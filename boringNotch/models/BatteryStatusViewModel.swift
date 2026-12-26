@@ -86,6 +86,8 @@ class BatteryStatusViewModel: ObservableObject {
                 self.isCharging = isCharging
                 if isNews {
                     self.statusText = String(localized: isCharging ? "Charging battery" : "Not charging")
+                } else if self.isPluggedIn {
+                    self.statusText = String(localized: "Plugged in")
                 }
             }
 

@@ -98,7 +98,9 @@ only if every check passes:
 5. After reading: with "Skip what looks secret" on, text that is a card number
    (Luhn check), a private key block, or starts with a known secret-key prefix
    is dropped. So is a line with such a key after `=` or `:`, except inside a
-   link. Settings say that no app can recognise every password.
+   link. A `;` ends the link, because another setting can follow it, so a rare
+   link with `;` and a key-like value is skipped too. Settings say that no app
+   can recognise every password.
 
 **When in doubt, no.** A copy that Sakina cannot identify is not read: one with a
 type name that is not on its list of known types, one with several items, or one

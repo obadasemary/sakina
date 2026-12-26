@@ -48,7 +48,7 @@ final class SystemMonitor {
         last = nil
         sample()
         timer = Task { [weak self] in
-            while (try? await Task.sleep(for: Self.interval, tolerance: Self.tolerance)) != nil {
+            while (try? await Task.sleep(for: Self.interval, tolerance: Self.tolerance)) != nil, !Task.isCancelled {
                 self?.sample()
             }
         }
