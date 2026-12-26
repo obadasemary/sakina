@@ -97,13 +97,14 @@ final class PrayerViewModel {
 
         let text = configuration.timeText
         let active = scheduler.active(at: now)
+        let worshipDay = clock.day(at: now)
         let openPrayers = clock.openPrayers(at: now)
         let sunrise = day.times[.sunrise].flatMap { $0 > now ? $0 : nil }
         validity = now..<min(change, sunrise ?? change)
         state = .ready(Day(
-            worshipDay: clock.day(at: now),
+            worshipDay: worshipDay,
             hijriDate: HijriDate.string(
-                for: noon(of: day.day, in: configuration.timeZone) ?? now,
+                for: worshipDay,
                 timeZone: configuration.timeZone,
                 locale: text.locale,
                 dayOffset: inputs.hijriDayOffset
@@ -121,11 +122,5 @@ final class PrayerViewModel {
                 )
             }
         ))
-    }
-
-    private func noon(of day: DateComponents, in timeZone: TimeZone) -> Date? {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = timeZone
-        return calendar.date(from: DateComponents(year: day.year, month: day.month, day: day.day, hour: 12))
     }
 }

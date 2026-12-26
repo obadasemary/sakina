@@ -55,6 +55,11 @@ final class PlannerServices {
         CivilDay(of: now, in: calendar)
     }
 
+    var nextMinute: Date {
+        let seconds = now.timeIntervalSinceReferenceDate
+        return Date(timeIntervalSinceReferenceDate: (seconds / 60).rounded(.down) * 60 + 60)
+    }
+
     func start() {
         guard !isStarted else { return }
         isStarted = true

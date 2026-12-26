@@ -49,6 +49,7 @@ public final class WorshipStore {
     private typealias CustomDhikrRecord = WorshipSchema.CustomDhikrRecord
 
     public var isSaving: Bool { file.isSaving }
+    public var revision: Int { file.revision }
 
     private let file: StoreFile
     @ObservationIgnored private var days: [String: DayMarks] = [:]

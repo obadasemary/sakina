@@ -56,6 +56,8 @@ public final class PlannerStore {
         habitEntries = habits
     }
 
+    public var revision: Int { file.revision }
+
     public var isSaving: Bool {
         _ = file.revision
         let days = unreadDays

@@ -44,7 +44,7 @@ final class WorshipServices {
     }
 
     var clock: WorshipClock {
-        WorshipClock(scheduler: configuration?.scheduler, timeZone: configuration?.timeZone ?? .current)
+        WorshipClock(scheduler: configuration?.scheduler, timeZone: timeZone)
     }
 
     var today: WorshipDay {
@@ -54,6 +54,10 @@ final class WorshipServices {
     var timeText: PrayerTimeText {
         configuration?.timeText
             ?? PrayerTimeText(language: CityCatalog.language, region: .current, timeZone: .current)
+    }
+
+    var timeZone: TimeZone {
+        configuration?.timeZone ?? .current
     }
 
     func start() {

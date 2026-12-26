@@ -36,8 +36,7 @@ struct TasksView: View {
     private func nextRedraw(for tasks: [PlannedTask]) -> Date? {
         let now = services.now
         if tasks.contains(where: { $0.isRunning(at: now, in: services.calendar) }) {
-            let seconds = now.timeIntervalSinceReferenceDate
-            return Date(timeIntervalSinceReferenceDate: (seconds / 60).rounded(.down) * 60 + 60)
+            return services.nextMinute
         }
         return tasks.filter { !$0.isDone }.map { $0.interval(in: services.calendar).start }.filter { $0 > now }.min()
     }

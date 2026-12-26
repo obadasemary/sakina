@@ -27,6 +27,18 @@ public enum HijriDate {
         return formatter.string(from: shifted(date, by: dayOffset, in: timeZone))
     }
 
+    public static func string(
+        for day: WorshipDay,
+        timeZone: TimeZone,
+        locale: Locale,
+        dayOffset: Int = 0
+    ) -> String {
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = timeZone
+        let noon = CivilDay(id: day.id).date(atMinute: 720, in: gregorian)
+        return string(for: noon, timeZone: timeZone, locale: locale, dayOffset: dayOffset)
+    }
+
     private static func calendar(in timeZone: TimeZone) -> Calendar {
         var calendar = Calendar(identifier: .islamicUmmAlQura)
         calendar.timeZone = timeZone

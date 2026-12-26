@@ -1,0 +1,278 @@
+import Defaults
+import SakinaKit
+import SwiftUI
+
+struct OverviewView: View {
+    private struct Records: Equatable {
+        let day: WorshipDay
+        let worship: Int
+        let planner: Int
+    }
+
+    let services: PlannerServices
+    let dayState: DayNotchState
+    let open: (DayPage) -> Void
+
+    @Default(.focusGoalMinutes) private var goalMinutes
+    @State private var firstDay: WorshipDay?
+
+    private var worship: WorshipServices { .shared }
+
+    var body: some View {
+        let day = worship.today
+        let next = worship.configuration?.scheduler.next(after: worship.now)
+        let task = TaskCard(
+            services.store.shownTasks(on: services.today, at: services.now, in: services.calendar),
+            at: services.now, in: services.calendar
+        )
+        let habits = services.store.habits(on: day)
+        let marked = services.store.markedHabits(on: day)
+        let focusSeconds = FocusController.shared.tracker.focusSeconds(on: day)
+        let isSaving = worship.store.isSaving(on: day) && services.store.isSaving
+        let nextRedraw = min(services.nextMinute, next?.time ?? .distantFuture)
+        VStack(spacing: 6) {
+            OverviewClock(
+                day: day, now: services.now, hasEarlierDay: firstDay.map { $0 < day } ?? false, isSaving: isSaving
+            )
+            CardRow(shares: [1.35, 1]) {
+                TaskSection(card: task, text: services.timeText, open: openTasks)
+                PrayerSection(next: next, worship: worship)
+            }
+            .frame(height: 57)
+            CardRow(shares: [1.15, 1, 1]) {
+                HabitSection(
+                    habits: habits, marked: marked, text: services.timeText, open: openHabits,
+                    toggle: { toggle($0, on: day) }
+                )
+                FocusSection(seconds: focusSeconds, goal: goalMinutes * 60, text: services.timeText) { open(.focus) }
+                PlayingSection()
+            }
+            .frame(height: 49)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onAppear(perform: refresh)
+        .onChange(of: Records(
+            day: day, worship: worship.store.revision, planner: services.store.revision
+        ), initial: true) {
+            firstDay = DayHistory.firstDay(worship: worship.store, planner: services.store, today: day)
+        }
+        .task(id: nextRedraw) {
+            guard (try? await services.wait(until: nextRedraw)) != nil else { return }
+            refresh()
+        }
+    }
+
+    private func refresh() {
+        worship.refresh()
+        services.refresh()
+    }
+
+    private func openTasks() {
+        dayState.returnToToday()
+        open(.tasks)
+    }
+
+    private func openHabits() {
+        dayState.chosenHabit = nil
+        open(.habits)
+    }
+
+    private func toggle(_ id: Habit.ID, on day: WorshipDay) {
+        worship.refresh()
+        services.store.toggleHabit(id, on: day, today: worship.today)
+    }
+}
+
+private struct TaskSection: View {
+    let card: TaskCard
+    let text: PrayerTimeText
+    let open: () -> Void
+
+    var body: some View {
+        switch card {
+        case .running(let task, let remaining, let progress):
+            content(task, status: String(localized: "Now · \(text.timeLeft(remaining)) left"), progress: progress)
+        case .next(let task, let start):
+            content(task, status: String(localized: "Next at \(text.shortTime(start))"), progress: nil)
+        case .nothingLeft:
+            QuietLine(text: "No tasks left today.", action: open)
+        }
+    }
+
+    private func content(_ task: PlannedTask, status: String, progress: Double?) -> some View {
+        OverviewCard(
+            label: DayPage.tasks.title, value: String(localized: "\(task.name), \(status)"),
+            isCurrent: progress != nil, action: open
+        ) {
+            CardCaption(text: status, tint: progress == nil ? .prayerSecondary : .prayerGreen)
+            Text(task.name)
+                .fontWeight(.bold)
+            if let progress {
+                ProgressTrack(fraction: progress, tint: .prayerGreen, height: 4)
+                    .padding(.top, 5)
+            }
+        }
+        .tooltip(task.name)
+    }
+}
+
+private struct PrayerSection: View {
+    let next: PrayerEvent?
+    let worship: WorshipServices
+
+    var body: some View {
+        if let next {
+            let text = worship.timeText
+            let caption = String(localized: "overview.nextPrayer", defaultValue: "Next prayer")
+            let prayer = "\(next.prayer.title) \(text.shortTime(next.time))"
+            let minutes = Int((next.time.timeIntervalSince(worship.now) / 60).rounded(.up))
+            OverviewCard(
+                label: caption,
+                value: String(
+                    localized: "overview.prayer.spoken",
+                    defaultValue: "\(prayer), \(text.length(minutes: minutes)) left"
+                ),
+                action: openTimes
+            ) {
+                CardCaption(text: caption)
+                Text(prayer)
+                    .fontWeight(.bold)
+                PrayerCountdown(time: next.time, worship: worship)
+            }
+        } else if worship.configuration == nil {
+            QuietLine(text: "Choose your city", action: SettingsNavigation.shared.showPrayerSettings)
+        } else {
+            QuietLine(
+                text: "Prayer times aren't available for this location.",
+                action: SettingsNavigation.shared.showPrayerSettings
+            )
+        }
+    }
+
+    private func openTimes() {
+        Defaults[.worshipPage] = .times
+        BoringViewCoordinator.shared.currentView = .prayer
+    }
+}
+
+private struct PrayerCountdown: View {
+    private static let redrawDelay: TimeInterval = 0.02
+
+    let time: Date
+    let worship: WorshipServices
+
+    var body: some View {
+        TimelineView(.periodic(from: nextSecond, by: 1)) { _ in
+            Text(worship.timeText.countdown(time.timeIntervalSince(worship.currentDate())))
+                .fontWeight(.semibold)
+                .monospacedDigit()
+                .foregroundStyle(Color.prayerGold)
+                .environment(\.layoutDirection, .leftToRight)
+        }
+    }
+
+    private var nextSecond: Date {
+        let wait = time.timeIntervalSince(worship.currentDate())
+        return .now.addingTimeInterval(wait - wait.rounded(.down) + Self.redrawDelay)
+    }
+}
+
+private struct HabitSection: View {
+    private static let mostCircles = 6
+
+    let habits: [Habit]
+    let marked: Set<Habit.ID>
+    let text: PrayerTimeText
+    let open: () -> Void
+    let toggle: (Habit.ID) -> Void
+
+    var body: some View {
+        if habits.isEmpty {
+            QuietLine(text: "No habits yet.", action: SettingsNavigation.shared.showDaySettings)
+        } else {
+            OverviewCard(
+                label: DayPage.habits.title,
+                value: text.progress(habits.count { marked.contains($0.id) }, of: habits.count),
+                action: open
+            ) {}
+            .accessibilitySortPriority(1)
+            .overlay(alignment: .leading) {
+                VStack(alignment: .leading, spacing: 7) {
+                    CardCaption(text: DayPage.habits.title)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                    circles
+                }
+                .padding(.horizontal, CardMetrics.padding)
+            }
+            .accessibilityElement(children: .contain)
+        }
+    }
+
+    private var circles: some View {
+        HStack(spacing: 6) {
+            ForEach(habits.prefix(Self.mostCircles)) { habit in
+                HabitCircle(habit: habit, isDone: marked.contains(habit.id)) { toggle(habit.id) }
+            }
+            if habits.count > Self.mostCircles {
+                Text((habits.count - Self.mostCircles).formatted(
+                    .number.sign(strategy: .always()).locale(text.locale)
+                ))
+                    .font(.system(size: 11))
+                    .foregroundStyle(Color.prayerSecondary)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+        .lineLimit(1)
+    }
+}
+
+private struct FocusSection: View {
+    let seconds: Int
+    let goal: Int
+    let text: PrayerTimeText
+    let open: () -> Void
+
+    var body: some View {
+        let progress = String(localized: "\(text.timeSpent(seconds)) of \(text.timeSpent(goal))")
+        OverviewCard(label: DayPage.focus.title, value: progress, action: open) {
+            CardCaption(text: DayPage.focus.title)
+            Text(progress)
+                .monospacedDigit()
+            ProgressTrack(fraction: Double(seconds) / Double(max(goal, 1)), tint: .dayFocus, height: 4)
+                .padding(.top, 5)
+        }
+    }
+}
+
+private struct PlayingSection: View {
+    @ObservedObject private var music = MusicManager.shared
+
+    var body: some View {
+        if music.isPlaying || music.isConnecting {
+            let caption = String(localized: "Now playing")
+            let name = music.songTitle.isEmpty ? music.artistName : music.songTitle
+            OverviewCard(label: caption, value: name, action: openHome) {
+                HStack(spacing: 8) {
+                    Image(nsImage: music.albumArt)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: 20, height: 20)
+                        .clipShape(RoundedRectangle(cornerRadius: 4))
+                    VStack(alignment: .leading, spacing: 0) {
+                        CardCaption(text: caption)
+                        Text(name)
+                    }
+                }
+            }
+            .tooltip(name)
+        } else {
+            QuietLine(text: "Nothing is playing.", action: openHome)
+        }
+    }
+
+    private func openHome() {
+        BoringViewCoordinator.shared.currentView = .home
+    }
+}

@@ -18,7 +18,7 @@ extension Defaults.Keys {
     static let adhanVolume = Key<Double>("adhanVolume", default: 1)
     static let adhanVoice = Key<AdhanVoice>("adhanVoice", default: .ahmedBukhari)
     static let worshipPage = Key<WorshipPage>("worshipPage", default: .times)
-    static let dayPage = Key<DayPage>("dayPage", default: .tasks)
+    static let dayPage = Key<DayPage>("todayPage", default: .overview)
     static let showsSunnah = Key<Bool>("showsSunnah", default: true)
     static let quranDailyPages = Key<Int>("quranDailyPages", default: 4)
     static let quranCurrentPage = Key<Int>("quranCurrentPage", default: 1)
