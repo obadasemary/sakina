@@ -161,6 +161,8 @@ place in System Settings, and Sakina stops checking until that changes.
   parameters such as YouTube's `t`.
 - Right before replacing, Sakina checks that the clipboard has not changed
   again. If it has, it does nothing. It ignores its own writes.
+- A write that fails is not reported as cleaned or copied. After a failed cleaning,
+  Sakina tries once to put the original link back.
 - The history keeps the original beside the clean link. With history off, only
   the last original is kept, in memory, for Undo.
 - "Copy original link" is never cleaned again.

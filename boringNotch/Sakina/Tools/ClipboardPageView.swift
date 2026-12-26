@@ -204,9 +204,8 @@ private struct ClipboardList: View {
         }
     }
 
-    private func copy(_ item: ClipboardItem, with action: (ClipboardItem.ID) -> Void) {
-        action(item.id)
-        lastCopy = Copy(item: item.id)
+    private func copy(_ item: ClipboardItem, with action: (ClipboardItem.ID) -> Bool) {
+        lastCopy = action(item.id) ? Copy(item: item.id) : nil
     }
 }
 

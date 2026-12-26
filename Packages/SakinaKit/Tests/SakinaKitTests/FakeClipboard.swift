@@ -8,6 +8,7 @@ final class FakeClipboard: ClipboardAccess {
     private(set) var writes: [ClipboardContent] = []
     private(set) var clearCount = 0
     private(set) var itemCountReads = 0
+    var failingWrites = 0
     var typeNames: Set<String>
     var onRead: (() -> Void)?
     var onWrite: (() -> Void)?
@@ -56,8 +57,13 @@ final class FakeClipboard: ClipboardAccess {
         return value
     }
 
-    func write(_ content: ClipboardContent) -> Int {
+    func write(_ content: ClipboardContent) -> ClipboardWrite {
         writes.append(content)
+        guard failingWrites == 0 else {
+            failingWrites -= 1
+            replace(itemCount: 0)
+            return ClipboardWrite(changeCount: finishedWrite(), isDone: false)
+        }
         switch content {
         case .text(let text):
             replace(["public.utf8-plain-text": text])
@@ -68,7 +74,7 @@ final class FakeClipboard: ClipboardAccess {
         case .image(let data, let typeName):
             replace(images: [typeName: data])
         }
-        return finishedWrite()
+        return ClipboardWrite(changeCount: finishedWrite(), isDone: true)
     }
 
     func clear() -> Int {

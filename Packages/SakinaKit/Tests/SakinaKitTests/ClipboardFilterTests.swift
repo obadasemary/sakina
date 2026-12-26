@@ -114,9 +114,9 @@ struct ClipboardFilterTests {
     ])
     func aCopyWhileAPasswordAppWasInFrontIsNeverRead(app: String) {
         let clipboard = FakeClipboard([Self.text: "hello"])
-        #expect(content(of: clipboard, appsInFront: ["com.apple.Safari", app]) == nil)
         #expect(ClipboardFilter.defaultNeverRecord.contains(app))
         #expect(ClipboardFilter.defaultNeverRecord.count == 7)
+        #expect(content(of: clipboard, appsInFront: ["com.apple.Safari", app]) == nil)
         #expect(clipboard.reads.isEmpty)
     }
 
@@ -295,12 +295,12 @@ struct ClipboardFilterTests {
         #expect(content(of: text) == nil)
         #expect(allowing.content(of: text, appsInFront: ["com.apple.Safari"]) == .text(card))
 
-        let link = FakeClipboard([Self.text: Self.link, Self.title: card])
-        #expect(content(of: link) == nil)
-        #expect(allowing.content(of: link, appsInFront: ["com.apple.Safari"]) == .link(Self.link, title: card))
         let named = "SERVICE_KEY=" + "s" + "k-aB3dE5fG7hJ9kL1mN3pQ5rS7"
         #expect(content(of: FakeClipboard([Self.text: named])) == nil)
 
+        let link = FakeClipboard([Self.text: Self.link, Self.title: card])
+        #expect(content(of: link) == nil)
+        #expect(allowing.content(of: link, appsInFront: ["com.apple.Safari"]) == .link(Self.link, title: card))
     }
 
     @Test(arguments: [

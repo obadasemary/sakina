@@ -41,7 +41,7 @@ final class SystemClipboard: ClipboardAccess {
         pasteboard.data(forType: NSPasteboard.PasteboardType(name))
     }
 
-    func write(_ content: ClipboardContent) -> Int {
+    func write(_ content: ClipboardContent) -> ClipboardWrite {
         let item = NSPasteboardItem()
         switch content {
         case .text(let text):
@@ -56,8 +56,7 @@ final class SystemClipboard: ClipboardAccess {
             item.setData(data, forType: NSPasteboard.PasteboardType(typeName))
         }
         let count = clear()
-        pasteboard.writeObjects([item])
-        return count
+        return ClipboardWrite(changeCount: count, isDone: pasteboard.writeObjects([item]))
     }
 
     func clear() -> Int {

@@ -7,8 +7,18 @@ public protocol ClipboardAccess: AnyObject {
     var typeNames: Set<String> { get }
     func string(forType name: String) -> String?
     func data(forType name: String) -> Data?
-    func write(_ content: ClipboardContent) -> Int
+    func write(_ content: ClipboardContent) -> ClipboardWrite
     func clear() -> Int
+}
+
+public struct ClipboardWrite: Equatable, Sendable {
+    public let changeCount: Int
+    public let isDone: Bool
+
+    public init(changeCount: Int, isDone: Bool) {
+        self.changeCount = changeCount
+        self.isDone = isDone
+    }
 }
 
 public enum ClipboardContent: Equatable, Sendable {
@@ -30,6 +40,7 @@ public struct ClipboardFilter: Equatable, Sendable {
         urlType, titleType, "Apple URL pasteboard type", "WebURLsWithTitlesPboardType", "org.chromium.source-url",
         htmlType, sourceType,
     ])
+    public static let passwordsMenuBar = "com.apple.Passwords.MenuBarExtra"
     public static let defaultNeverRecord = Set(defaultAppNames.keys)
     public static let defaultAppNames = [
         "com.apple.Passwords": "Passwords", passwordsMenuBar: "Passwords menu bar",
@@ -41,7 +52,6 @@ public struct ClipboardFilter: Equatable, Sendable {
     private static let plainTextTypes = [
         "public.utf8-plain-text", "public.utf16-plain-text", "public.utf16-external-plain-text",
         "NSStringPboardType",
-    public static let passwordsMenuBar = "com.apple.Passwords.MenuBarExtra"
     ]
     private static let imageTypes = ["public.png", "public.tiff"]
     private static let urlType = "public.url"

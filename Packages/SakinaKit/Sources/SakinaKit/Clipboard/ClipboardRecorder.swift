@@ -55,16 +55,21 @@ public final class ClipboardRecorder {
         else { return nil }
 
         var cleaned: CleanedLink?
+        var isOnClipboard = true
         if options.cleansLinks, case .link(let link, let title) = content, let shorter = LinkCleaner.clean(link) {
             let canReplace = options.filter.canReplaceLink(on: clipboard)
             guard clipboard.changeCount == count else { return nil }
             if canReplace {
-                content = .link(shorter.link, title: title)
-                write(content)
-                cleaned = shorter
-                lastCleaned = shorter
-                lastCleanedTitle = title
-                lastCleanedAt = now
+                let replacement = ClipboardContent.link(shorter.link, title: title)
+                if write(replacement) {
+                    content = replacement
+                    cleaned = shorter
+                    lastCleaned = shorter
+                    lastCleanedTitle = title
+                    lastCleanedAt = now
+                } else {
+                    isOnClipboard = !hasNewCopy && write(content)
+                }
             }
         }
 
@@ -72,26 +77,30 @@ public final class ClipboardRecorder {
             history.add(
                 ClipboardItem(content: content, originalLink: cleaned?.original, appName: appName, copiedAt: now))
         }
-        rememberCopy(of: content)
+        if isOnClipboard {
+            rememberCopy(of: content)
+        }
         return cleaned
     }
 
-    public func copy(_ id: UUID) {
-        guard let item = item(id) else { return }
-        write(item.content)
+    @discardableResult
+    public func copy(_ id: UUID) -> Bool {
+        guard let item = item(id), write(item.content) else { return false }
         rememberCopy(of: item.content)
+        return true
     }
 
-    public func copyOriginalLink(of id: UUID) {
-        guard let original = item(id)?.originalContent else { return }
-        write(original)
+    @discardableResult
+    public func copyOriginalLink(of id: UUID) -> Bool {
+        guard let original = item(id)?.originalContent, write(original) else { return false }
         rememberCopy(of: original)
+        return true
     }
 
     public func undoLastCleaning() {
         guard let lastCleaned else { return }
         let original = ClipboardContent.link(lastCleaned.original, title: lastCleanedTitle)
-        write(original)
+        guard write(original) else { return }
         rememberCopy(of: original)
         forgetLastCleaning()
     }
@@ -141,8 +150,10 @@ public final class ClipboardRecorder {
         history.items.first { $0.id == id }
     }
 
-    private func write(_ content: ClipboardContent) {
-        lastCount = clipboard.write(content)
+    private func write(_ content: ClipboardContent) -> Bool {
+        let write = clipboard.write(content)
+        lastCount = write.changeCount
+        return write.isDone
     }
 
     private func rememberCopy(of content: ClipboardContent) {

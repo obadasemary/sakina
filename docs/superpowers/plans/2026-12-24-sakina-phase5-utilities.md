@@ -244,8 +244,12 @@ func removesEveryListedName(name: String)
     var typeNames: Set<String> { get }                     // the never-read names alone if any, else the items' own; reads no content
     func string(forType name: String) -> String?
     func data(forType name: String) -> Data?
-    func write(_ content: ClipboardContent) -> Int         // clears, then writes; the count of this very change
+    func write(_ content: ClipboardContent) -> ClipboardWrite   // clears, then writes
     func clear() -> Int
+}
+public struct ClipboardWrite: Equatable, Sendable {
+    public let changeCount: Int                            // the count of this very change
+    public let isDone: Bool                                // false: the clipboard was cleared and nothing was written
 }
 public enum ClipboardContent: Equatable, Sendable {
     case text(String)
@@ -363,8 +367,8 @@ public struct ClipboardOptions: Equatable, Sendable {
     public func skipCurrentCopy()                          // on start, resume, wake and unlock
     @discardableResult
     public func check(_ options: ClipboardOptions, appsInFront: Set<String>, appName: String?, now: Date) -> CleanedLink?
-    public func copy(_ id: UUID)
-    public func copyOriginalLink(of id: UUID)
+    @discardableResult public func copy(_ id: UUID) -> Bool             // false: nothing was written
+    @discardableResult public func copyOriginalLink(of id: UUID) -> Bool
     public func undoLastCleaning()
     public func remove(_ id: UUID)
     public func removeExpired(at now: Date, lifetime: ClipboardLifetime)
@@ -401,7 +405,7 @@ public struct ClipboardOptions: Equatable, Sendable {
 @Test func clearAllEmptiesTheClipboardOnlyIfItHoldsAHistoryItem()
 @Test func clearAllForgetsTheLastOriginalLink()
 ```
-- [ ] **Step 2: Run (FAIL). Step 3: Implement.** The recorder remembers the last `changeCount` it saw, from `init` on, and stores a new one before any other check, so that a copy skipped for any reason is never looked at again. It compares the count again after reading, because the content may belong to a newer copy: if it changed, the read content is dropped and nothing is written. It stores the count after its own writes. A replaced link keeps its title, also after Undo. The same text, link (title aside) or image is one item, and the newest replaces it. `copy` leaves the order alone. Limits: 20 items, 50,000,000 bytes of images. An item expires when its age reaches the lifetime. `clearAll` calls `clear()` only when the count is still the last one seen and that copy is an item in the history, in its clean or original form; it never reads the clipboard to find out. When several items match that copy, one of them left in the history is enough. Erasing covers the last cleaned link too: `remove` forgets it when the removed item holds its clean or original link, and `removeExpired` forgets it when its own age reaches the lifetime. Undo writes even after a newer copy, because it is a click. With history off, a copy with a type outside `allowedLinkTypes` is not read. A test checks that the clipboard types are neither `Encodable` nor `CustomStringConvertible`. Public structs get public initializers. **Step 4: Run (PASS).**
+- [ ] **Step 2: Run (FAIL). Step 3: Implement.** The recorder remembers the last `changeCount` it saw, from `init` on, and stores a new one before any other check, so that a copy skipped for any reason is never looked at again. It compares the count again after reading, because the content may belong to a newer copy: if it changed, the read content is dropped and nothing is written. It stores the count after its own writes, failed ones too. After a failed cleaning it writes the original once, unless there is a newer copy, and records the original. A failed Undo can be tried again. A replaced link keeps its title, also after Undo. The same text, link (title aside) or image is one item, and the newest replaces it. `copy` leaves the order alone. Limits: 20 items, 50,000,000 bytes of images. An item expires when its age reaches the lifetime. `clearAll` calls `clear()` only when the count is still the last one seen and that copy is an item in the history, in its clean or original form; it never reads the clipboard to find out. When several items match that copy, one of them left in the history is enough. Erasing covers the last cleaned link too: `remove` forgets it when the removed item holds its clean or original link, and `removeExpired` forgets it when its own age reaches the lifetime. Undo writes even after a newer copy, because it is a click. With history off, a copy with a type outside `allowedLinkTypes` is not read. A test checks that the clipboard types are neither `Encodable` nor `CustomStringConvertible`. Public structs get public initializers. **Step 4: Run (PASS).**
 - [ ] **Step 5: Commit** "Add the in-memory clipboard history".
 
 ### Task 5: The clipboard controller

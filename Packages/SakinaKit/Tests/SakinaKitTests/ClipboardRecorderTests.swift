@@ -342,6 +342,81 @@ struct ClipboardRecorderTests {
         #expect(recorded == [.text("newer")])
     }
 
+    @Test(arguments: [true, false])
+    func aFailedCleaningPutsTheOriginalBackOnce(isRestored: Bool) {
+        clipboard.failingWrites = isRestored ? 1 : 2
+        let cleaned = copyAndCheck([Self.text: Self.tracked, Self.title: "A page"], both)
+        #expect(cleaned == nil)
+        #expect(recorder.lastCleaned == nil)
+        #expect(clipboard.writes == [.link(Self.clean, title: "A page"), .link(Self.tracked, title: "A page")])
+        #expect(recorded == [.link(Self.tracked, title: "A page")])
+        #expect(recorder.history.items.first?.originalLink == nil)
+
+        let reads = clipboard.reads
+        #expect(!recorder.hasNewCopy)
+        check(both)
+        #expect(clipboard.reads == reads)
+        #expect(clipboard.writes.count == 2)
+        recorder.clearAll()
+        #expect(clipboard.clearCount == (isRestored ? 1 : 0))
+    }
+
+    @Test
+    func aFailedCleaningNeverReplacesANewerCopy() {
+        clipboard.failingWrites = 1
+        replaceAfterWrite(with: "newer")
+        #expect(copyAndCheck([Self.text: Self.tracked], both) == nil)
+        #expect(clipboard.writes == [.link(Self.clean, title: nil)])
+        check(both)
+        #expect(recorded == [.text("newer"), .link(Self.tracked, title: nil)])
+    }
+
+    @Test
+    func aFailedCleaningKeepsTheOneBefore() {
+        let first = copyAndCheck([Self.text: Self.tracked], cleaningOnly)
+        clipboard.failingWrites = 1
+        copyAndCheck([Self.text: "https://b.com/?utm_source=x"], cleaningOnly)
+        #expect(first != nil)
+        #expect(recorder.lastCleaned == first)
+    }
+
+    @Test
+    func aFailedCopyIsToldAndNotTakenForANewOne() throws {
+        copyAndCheck([Self.text: Self.tracked], both)
+        let items = recorder.history.items
+        let id = try #require(items.first).id
+        let reads = clipboard.reads
+        let actions = [recorder.copy, recorder.copyOriginalLink]
+        for action in actions {
+            clipboard.failingWrites = 1
+            #expect(!action(id))
+            #expect(!recorder.hasNewCopy)
+            check(both)
+            #expect(clipboard.reads == reads)
+            #expect(recorder.history.items == items)
+            #expect(action(id))
+        }
+        #expect(!recorder.copy(UUID()))
+        #expect(!recorder.copyOriginalLink(of: UUID()))
+
+        clipboard.failingWrites = 1
+        recorder.copy(id)
+        recorder.clearAll()
+        #expect(clipboard.clearCount == 0)
+    }
+
+    @Test
+    func aFailedUndoCanBeTriedAgain() {
+        let cleaned = copyAndCheck([Self.text: Self.tracked], cleaningOnly)
+        clipboard.failingWrites = 1
+        recorder.undoLastCleaning()
+        #expect(recorder.lastCleaned == cleaned)
+        #expect(!recorder.hasNewCopy)
+        recorder.undoLastCleaning()
+        #expect(recorder.lastCleaned == nil)
+        #expect(clipboard.writes.last == .link(Self.tracked, title: nil))
+    }
+
     @Test
     func clearAllForgetsTheLastOriginalLink() {
         copyAndCheck([Self.text: Self.tracked], cleaningOnly)
