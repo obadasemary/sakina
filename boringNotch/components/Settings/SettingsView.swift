@@ -66,6 +66,9 @@ struct SettingsView: View {
                 NavigationLink(value: "Battery") {
                     Label("Battery", systemImage: "battery.100.bolt")
                 }
+                NavigationLink(value: "Lock screen") {
+                    Label("Lock screen", systemImage: "lock")
+                }
 //                NavigationLink(value: "Downloads") {
 //                    Label("Downloads", systemImage: "square.and.arrow.down")
 //                }
@@ -118,6 +121,8 @@ struct SettingsView: View {
                     HUD()
                 case "Battery":
                     Charge()
+                case "Lock screen":
+                    LockScreenSettingsView()
                 case "Shelf":
                     Shelf()
                 case "Shortcuts":

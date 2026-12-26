@@ -1,0 +1,247 @@
+import AppKit
+import Combine
+import Defaults
+import Observation
+import SakinaKit
+
+@MainActor
+@Observable
+final class LockScreenItemModel {
+    var item: LockScreenItem?
+}
+
+@MainActor
+final class LockScreenController {
+    static let shared = LockScreenController()
+    private static let settlingTime: Duration = .seconds(5)
+    private static let macOSVersion = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
+
+    private let functions: SkyLightFunctions?
+    private let model = LockScreenItemModel()
+    private var windows: [LockScreenWindow] = []
+    private var space: Int32?
+    private var isLocked = false
+    private var isScreenSaverRunning = false
+    private var areDisplaysAsleep = false
+    private var isFollowingItem = false
+    private var music: AnyCancellable?
+    private var settlingTask: Task<Void, Never>?
+
+    init(functions: SkyLightFunctions? = .system()) {
+        self.functions = functions
+    }
+
+    var isAvailable: Bool {
+        functions != nil
+    }
+
+    var status: LockScreenGate.Status {
+        gate.status(isAvailable: isAvailable)
+    }
+
+    func start() {
+        change { $0.launched(macOSVersion: Self.macOSVersion) }
+        let session = DistributedNotificationCenter.default()
+        session.observe(Notification.Name("com.apple.screensaver.didstart"), for: self) {
+            $0.screenSaverChanged(isRunning: true)
+        }
+        session.observe(Notification.Name("com.apple.screensaver.didstop"), for: self) {
+            $0.screenSaverChanged(isRunning: false)
+        }
+        let workspace = NSWorkspace.shared.notificationCenter
+        workspace.observe(NSWorkspace.screensDidSleepNotification, for: self) { $0.displaysChanged(areAsleep: true) }
+        workspace.observe(NSWorkspace.screensDidWakeNotification, for: self) { $0.displaysChanged(areAsleep: false) }
+        NotchSlotController.shared.lockedScreen = { [weak self] in self?.screen }
+        lockChanged(to: ScreenLock.shared.isLocked)
+    }
+
+    func turn(on isOn: Bool) {
+        change { $0.turn(on: isOn, macOSVersion: Self.macOSVersion) }
+        update()
+    }
+
+    func lockChanged(to isLocked: Bool) {
+        guard isLocked != self.isLocked else { return }
+        self.isLocked = isLocked
+        if !isLocked {
+            isScreenSaverRunning = false
+        }
+        update()
+        if !isLocked {
+            settle()
+        }
+    }
+
+    func screensChanged() {
+        closeWindows()
+        update()
+    }
+
+    func screenSaverChanged(isRunning: Bool) {
+        isScreenSaverRunning = isRunning
+        update()
+    }
+
+    func displaysChanged(areAsleep: Bool) {
+        areDisplaysAsleep = areAsleep
+        update()
+    }
+
+    func quit() {
+        isLocked = false
+        closeWindows()
+        settle()
+    }
+
+    private var isPresenting: Bool {
+        isLocked && !isScreenSaverRunning && !areDisplaysAsleep && status == .on && !LockScreenDisplay.current.isEmpty
+    }
+
+    private var screen: NotchScreen? {
+        guard isPresenting else { return nil }
+        return NotchScreen(
+            id: "lock screen", isLocked: true,
+            allowedWhileLocked: LockScreenItem.activities(showing: .current, .current)
+        )
+    }
+
+    private func update() {
+        NotchSlotController.shared.lockedScreenChanged()
+        guard isPresenting else {
+            music = nil
+            closeWindows()
+            return
+        }
+        followMusic()
+        followItem()
+    }
+
+    private func followMusic() {
+        guard music == nil else { return }
+        let manager = MusicManager.shared
+        music = Publishers.Merge3(
+            manager.$isPlaying.map { _ in }, manager.$isConnecting.map { _ in }, manager.$bundleIdentifier.map { _ in }
+        )
+        .receive(on: DispatchQueue.main)
+        .dropFirst(3)
+        .sink { [weak self] in
+            MainActor.assumeIsolated {
+                self?.update()
+            }
+        }
+    }
+
+    private func followItem() {
+        guard !isFollowingItem else {
+            show(currentItem)
+            return
+        }
+        isFollowingItem = true
+        let item = withObservationTracking {
+            currentItem
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                self?.isFollowingItem = false
+                self?.update()
+            }
+        }
+        show(item)
+    }
+
+    private var currentItem: LockScreenItem? {
+        screen.flatMap { screen in
+            LockScreenItem(
+                layout: NotchSlotController.shared.layout(on: screen), facts: .current, preferences: .current
+            )
+        }
+    }
+
+    private func show(_ item: LockScreenItem?) {
+        guard let item else {
+            closeWindows()
+            return
+        }
+        if model.item != item {
+            model.item = item
+        }
+        if windows.isEmpty {
+            openWindows()
+        }
+    }
+
+    private func openWindows() {
+        guard let functions else { return }
+        settlingTask?.cancel()
+        change { $0.willTouchSkyLight() }
+        UserDefaults.standard.synchronize()
+        let space = space ?? functions.makeSpaceAboveLockScreen()
+        self.space = space
+        windows = LockScreenDisplay.current.map { LockScreenWindow(display: $0, item: model) }
+        for window in windows {
+            window.orderFrontRegardless()
+            functions.add(windowNumber: window.windowNumber, to: space)
+        }
+        settlingTask = Task { [weak self] in
+            try? await Task.sleep(for: Self.settlingTime)
+            guard !Task.isCancelled else { return }
+            self?.settle()
+        }
+    }
+
+    private func closeWindows() {
+        windows.forEach { $0.close() }
+        windows = []
+        model.item = nil
+    }
+
+    private func settle() {
+        settlingTask?.cancel()
+        settlingTask = nil
+        change { $0.settled() }
+    }
+
+    private var gate: LockScreenGate {
+        Defaults[.lockScreenGate]
+            ?? LockScreenGate(isOn: Defaults[.showOnLockScreen], macOSVersion: Self.macOSVersion)
+    }
+
+    private func change(_ change: (inout LockScreenGate) -> Void) {
+        var gate = gate
+        change(&gate)
+        guard gate != Defaults[.lockScreenGate] else { return }
+        Defaults[.lockScreenGate] = gate
+    }
+}
+
+private extension LockScreenPreferences {
+    static var current: LockScreenPreferences {
+        LockScreenPreferences(
+            showsMedia: Defaults[.lockScreenMedia], showsTimer: Defaults[.lockScreenTimer],
+            showsHeadphones: Defaults[.lockScreenHeadphones], showsCharging: Defaults[.lockScreenCharging],
+            showsAdhan: Defaults[.lockScreenAdhan], showsCover: Defaults[.lockScreenCover]
+        )
+    }
+}
+
+@MainActor
+private extension LockScreenFacts {
+    static var current: LockScreenFacts {
+        let focus = FocusController.shared
+        return LockScreenFacts(
+            media: media, timer: LockScreenTimer(focus.tracker.session, at: focus.now), chargingPercent: chargingPercent,
+            prayer: AdhanController.shared.currentAlert
+        )
+    }
+
+    private static var media: Media? {
+        let music = MusicManager.shared
+        guard music.isPlaying || music.isConnecting else { return nil }
+        return music.quranPlayer == nil ? .song(isFromMusicApp: music.isMusicApp) : .radio
+    }
+
+    private static var chargingPercent: Int? {
+        let battery = BatteryStatusViewModel.shared
+        guard battery.isPluggedIn, battery.isCharging, PowerAlerts.shared.alert == nil else { return nil }
+        return Int(battery.levelBattery)
+    }
+}
