@@ -142,10 +142,10 @@ The Look page in Settings changes how the open notch looks, the clock on Home an
 
 Sakina can show a few things beside the camera while your Mac is locked. This is off until you turn it on in the Lock screen page in Settings, unless you had turned on "Show notch on lock screen" before.
 
-- **What it shows** is what is playing, a focus timer, headphones that just connected, charging, and a prayer whose time has come. Each has its own switch.
+- **What it shows** is what is playing, a focus timer, headphones that just connected, charging, and a prayer whose time has come. Each has its own switch. Headphones and charging also need their switch in Alerts, and what is playing needs the music display in the closed notch.
 - **What it never shows** is a song's title, artist or lyrics, a station, a reciter, the name of a task, of your headphones or of your city, your clipboard, or the companion. The album cover shows only for music apps, and has its own switch.
 - It is for looking only. It has no buttons, and clicks and keys never reach it.
-- It goes away while the display sleeps and while the screen saver runs.
+- It goes away while the display sleeps, while the screen saver runs and while another user is using the Mac.
 - Apple has no public way to do this, so Sakina uses a private part of macOS. It turns itself off after an update to a new major version of macOS, or if Sakina quits unexpectedly while locking, and Settings says why. It has not been tried yet on a real lock screen with this version.
 
 ## Tools

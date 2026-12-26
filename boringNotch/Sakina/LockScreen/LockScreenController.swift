@@ -13,6 +13,11 @@ final class LockScreenItemModel {
 @MainActor
 final class LockScreenController {
     static let shared = LockScreenController()
+
+    enum Absence {
+        case screenSaver, displaySleep, sleep, otherUser
+    }
+
     private static let settlingTime: Duration = .seconds(5)
     private static let macOSVersion = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
 
@@ -21,8 +26,7 @@ final class LockScreenController {
     private var windows: [LockScreenWindow] = []
     private var space: Int32?
     private var isLocked = false
-    private var isScreenSaverRunning = false
-    private var areDisplaysAsleep = false
+    private var absences: Set<Absence> = []
     private var isFollowingItem = false
     private var music: AnyCancellable?
     private var settlingTask: Task<Void, Never>?
@@ -43,14 +47,18 @@ final class LockScreenController {
         change { $0.launched(macOSVersion: Self.macOSVersion) }
         let session = DistributedNotificationCenter.default()
         session.observe(Notification.Name("com.apple.screensaver.didstart"), for: self) {
-            $0.screenSaverChanged(isRunning: true)
+            $0.began(.screenSaver)
         }
         session.observe(Notification.Name("com.apple.screensaver.didstop"), for: self) {
-            $0.screenSaverChanged(isRunning: false)
+            $0.ended(.screenSaver)
         }
         let workspace = NSWorkspace.shared.notificationCenter
-        workspace.observe(NSWorkspace.screensDidSleepNotification, for: self) { $0.displaysChanged(areAsleep: true) }
-        workspace.observe(NSWorkspace.screensDidWakeNotification, for: self) { $0.displaysChanged(areAsleep: false) }
+        workspace.observe(NSWorkspace.screensDidSleepNotification, for: self) { $0.began(.displaySleep) }
+        workspace.observe(NSWorkspace.screensDidWakeNotification, for: self) { $0.ended(.displaySleep) }
+        workspace.observe(NSWorkspace.willSleepNotification, for: self) { $0.began(.sleep) }
+        workspace.observe(NSWorkspace.didWakeNotification, for: self) { $0.ended(.sleep) }
+        workspace.observe(NSWorkspace.sessionDidResignActiveNotification, for: self) { $0.began(.otherUser) }
+        workspace.observe(NSWorkspace.sessionDidBecomeActiveNotification, for: self) { $0.ended(.otherUser) }
         NotchSlotController.shared.lockedScreen = { [weak self] in self?.screen }
         lockChanged(to: ScreenLock.shared.isLocked)
     }
@@ -64,7 +72,7 @@ final class LockScreenController {
         guard isLocked != self.isLocked else { return }
         self.isLocked = isLocked
         if !isLocked {
-            isScreenSaverRunning = false
+            absences.remove(.screenSaver)
         }
         update()
         if !isLocked {
@@ -77,13 +85,16 @@ final class LockScreenController {
         update()
     }
 
-    func screenSaverChanged(isRunning: Bool) {
-        isScreenSaverRunning = isRunning
+    func began(_ absence: Absence) {
+        absences.insert(absence)
         update()
+        if absence == .sleep {
+            settle()
+        }
     }
 
-    func displaysChanged(areAsleep: Bool) {
-        areDisplaysAsleep = areAsleep
+    func ended(_ absence: Absence) {
+        absences.remove(absence)
         update()
     }
 
@@ -94,7 +105,7 @@ final class LockScreenController {
     }
 
     private var isPresenting: Bool {
-        isLocked && !isScreenSaverRunning && !areDisplaysAsleep && status == .on && !LockScreenDisplay.current.isEmpty
+        isLocked && absences.isEmpty && status == .on && !LockScreenDisplay.current.isEmpty
     }
 
     private var screen: NotchScreen? {
@@ -173,7 +184,6 @@ final class LockScreenController {
         guard let functions else { return }
         settlingTask?.cancel()
         change { $0.willTouchSkyLight() }
-        UserDefaults.standard.synchronize()
         let space = space ?? functions.makeSpaceAboveLockScreen()
         self.space = space
         windows = LockScreenDisplay.current.map { LockScreenWindow(display: $0, item: model) }
@@ -210,6 +220,7 @@ final class LockScreenController {
         change(&gate)
         guard gate != Defaults[.lockScreenGate] else { return }
         Defaults[.lockScreenGate] = gate
+        UserDefaults.standard.synchronize()
     }
 }
 

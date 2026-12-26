@@ -11,22 +11,39 @@ final class HeadphoneMonitor {
 
     func start() {
         guard detector == nil else { return }
-        detector = HeadphoneDetector(current: AudioOutput.current)
-        var address = AudioObjectPropertyAddress(kAudioHardwarePropertyDefaultOutputDevice)
-        AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &address, .main) { _, _ in
-            MainActor.assumeIsolated {
-                HeadphoneMonitor.shared.outputChanged()
+        detector = HeadphoneDetector(connected: AudioOutput.connected ?? [])
+        for selector in [kAudioHardwarePropertyDevices, kAudioHardwarePropertyDefaultOutputDevice] {
+            var address = AudioObjectPropertyAddress(selector)
+            AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &address, .main) { _, _ in
+                MainActor.assumeIsolated {
+                    HeadphoneMonitor.shared.outputChanged()
+                }
             }
         }
     }
 
     private func outputChanged() {
-        guard detector?.changed(to: AudioOutput.current) == true, Defaults[.alertHeadphones] else { return }
+        guard let connected = AudioOutput.connected,
+              detector?.changed(to: AudioOutput.current, connected: connected) == true,
+              Defaults[.alertHeadphones]
+        else { return }
         NotchSlotController.shared.post(.headphones())
     }
 }
 
 private extension AudioOutput {
+    static var connected: Set<String>? {
+        let system = AudioObjectID(kAudioObjectSystemObject)
+        var address = AudioObjectPropertyAddress(kAudioHardwarePropertyDevices)
+        var size = UInt32(0)
+        guard AudioObjectGetPropertyDataSize(system, &address, 0, nil, &size) == noErr else { return nil }
+        var devices = [AudioObjectID](
+            repeating: kAudioObjectUnknown, count: Int(size) / MemoryLayout<AudioObjectID>.stride
+        )
+        guard AudioObjectGetPropertyData(system, &address, 0, nil, &size, &devices) == noErr else { return nil }
+        return Set(devices.compactMap(\.uid))
+    }
+
     static var current: AudioOutput? {
         let system = AudioObjectID(kAudioObjectSystemObject)
         guard let device: AudioObjectID = system.value(of: .init(kAudioHardwarePropertyDefaultOutputDevice), or: 0),

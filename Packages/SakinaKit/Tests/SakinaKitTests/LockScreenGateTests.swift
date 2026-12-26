@@ -91,8 +91,8 @@ struct HeadphoneDetectorTests {
     private let earbuds = AudioOutput(uid: "earbuds", transport: .bluetooth, terminal: .unknown)
 
     private func alerts(after first: AudioOutput?, _ outputs: AudioOutput?...) -> [Bool] {
-        var detector = HeadphoneDetector(current: first)
-        return outputs.map { detector.changed(to: $0) }
+        var detector = HeadphoneDetector(connected: Set([first].compactMap { $0?.uid }))
+        return outputs.map { detector.changed(to: $0, connected: Set([$0].compactMap { $0?.uid })) }
     }
 
     @Test func connectingBluetoothHeadphonesShows() {
@@ -118,6 +118,26 @@ struct HeadphoneDetectorTests {
 
     @Test func theSameHeadphonesReportedTwiceShowOnce() {
         #expect(alerts(after: nil, earbuds, earbuds) == [true, false])
+    }
+
+    @Test func choosingConnectedHeadphonesAgainDoesNot() {
+        var detector = HeadphoneDetector(connected: ["built-in"])
+        let both: Set = ["built-in", "earbuds"]
+        let results = [earbuds, speakers, earbuds].map { detector.changed(to: $0, connected: both) }
+        #expect(results == [true, false, false])
+    }
+
+    @Test func theDeviceListMayChangeBeforeTheOutput() {
+        var detector = HeadphoneDetector(connected: ["built-in"])
+        let both: Set = ["built-in", "earbuds"]
+        let results = [speakers, earbuds].map { detector.changed(to: $0, connected: both) }
+        #expect(results == [false, true])
+    }
+
+    @Test func headphonesConnectedBeforeLaunchDoNotWhenChosenLater() {
+        var detector = HeadphoneDetector(connected: ["built-in", "earbuds"])
+        let result = detector.changed(to: earbuds, connected: ["built-in", "earbuds"])
+        #expect(!result)
     }
 
     @Test func connectingAgainAfterTheSpeakersShowsAgain() {

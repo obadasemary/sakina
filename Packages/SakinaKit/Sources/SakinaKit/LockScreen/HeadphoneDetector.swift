@@ -36,15 +36,15 @@ public struct AudioOutput: Equatable, Sendable {
 }
 
 public struct HeadphoneDetector: Sendable {
-    private var current: AudioOutput?
+    private var known: Set<String>
 
-    public init(current: AudioOutput?) {
-        self.current = current
+    public init(connected: Set<String>) {
+        known = connected
     }
 
-    public mutating func changed(to output: AudioOutput?) -> Bool {
-        let wasConnected = current?.isHeadphones == true && current?.uid == output?.uid
-        current = output
-        return output?.isHeadphones == true && !wasConnected
+    public mutating func changed(to output: AudioOutput?, connected: Set<String>) -> Bool {
+        known.formIntersection(connected)
+        guard let output, output.isHeadphones else { return false }
+        return known.insert(output.uid).inserted
     }
 }
