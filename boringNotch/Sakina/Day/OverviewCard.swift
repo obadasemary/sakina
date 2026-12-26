@@ -88,6 +88,17 @@ struct UnreadableText: View {
     }
 }
 
+struct UnreadableLine: View {
+    let title: String
+    let action: () -> Void
+
+    var body: some View {
+        QuietLine(text: UnreadableText.message, action: action)
+            .accessibilityLabel(title)
+            .accessibilityValue(UnreadableText.message)
+    }
+}
+
 extension View {
     func placedAsQuietPart() -> some View {
         padding(.horizontal, CardMetrics.padding)

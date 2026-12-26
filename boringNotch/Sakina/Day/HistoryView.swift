@@ -7,15 +7,13 @@ struct HistoryView: View {
     }
 
     let history: DayHistory
-    let isWorshipSaving: Bool
-    let isPlannerSaving: Bool
     let text: PrayerTimeText
     let onScrollAreaHover: (Bool) -> Void
 
     @State private var scrollableParts: Set<Part> = []
 
     var body: some View {
-        if history.isEmpty, isWorshipSaving, isPlannerSaving {
+        if history.isEmpty {
             QuietText(text: "Nothing recorded on this day.")
         } else {
             CardRow(shares: [1.15, 1, 1]) {
@@ -33,7 +31,7 @@ struct HistoryView: View {
         case .worship:
             let lines = worshipLines
             if lines.isEmpty {
-                quiet("No worship recorded.", title: worshipTitle, isReadable: isWorshipSaving)
+                quiet("No worship recorded.", title: worshipTitle, isRead: hasRead(.worship))
                     .placedAsQuietPart()
             } else {
                 card(part, title: worshipTitle) {
@@ -45,7 +43,7 @@ struct HistoryView: View {
             }
         case .tasks:
             if history.tasks.isEmpty {
-                quiet("No tasks on this day.", title: DayPage.tasks.title, isReadable: isPlannerSaving)
+                quiet("No tasks on this day.", title: DayPage.tasks.title, isRead: hasRead(.tasks))
                     .placedAsQuietPart()
             } else {
                 card(part, title: DayPage.tasks.title) {
@@ -55,11 +53,11 @@ struct HistoryView: View {
                 }
             }
         case .focus:
-            if history.focusSeconds == 0, !showsHabits {
+            if !showsFocus, !showsHabits, hasRead(.focus) == hasRead(.habits) {
                 quiet(
                     "No focus or habits on this day.",
                     title: [DayPage.focus.title, DayPage.habits.title].joined(separator: separator),
-                    isReadable: isPlannerSaving
+                    isRead: hasRead(.focus)
                 )
                 .placedAsQuietPart()
             } else {
@@ -77,18 +75,18 @@ struct HistoryView: View {
 
     @ViewBuilder
     private var focus: some View {
-        if history.focusSeconds == 0 {
-            quiet("No focus recorded.", title: DayPage.focus.title, isReadable: isPlannerSaving)
-        } else {
+        if showsFocus {
             Text(text.timeSpent(history.focusSeconds))
                 .monospacedDigit()
+        } else {
+            quiet("No focus recorded.", title: DayPage.focus.title, isRead: hasRead(.focus))
         }
     }
 
     @ViewBuilder
     private var habits: some View {
         if !showsHabits {
-            quiet("No habits on this day.", title: DayPage.habits.title, isReadable: isPlannerSaving)
+            quiet("No habits on this day.", title: DayPage.habits.title, isRead: hasRead(.habits))
         } else {
             FlowLayout(spacing: 6) {
                 ForEach(history.habits) { habit in
@@ -105,8 +103,12 @@ struct HistoryView: View {
         }
     }
 
+    private var showsFocus: Bool {
+        hasRead(.focus) && history.focusSeconds > 0
+    }
+
     private var showsHabits: Bool {
-        isPlannerSaving ? !history.habits.isEmpty : !history.doneHabits.isEmpty
+        hasRead(.habits) ? !history.habits.isEmpty : !history.doneHabits.isEmpty
     }
 
     private var worshipTitle: String { String(localized: "Worship") }
@@ -131,9 +133,13 @@ struct HistoryView: View {
         return lines.filter { !$0.isEmpty }
     }
 
+    private func hasRead(_ part: DayHistory.Part) -> Bool {
+        !history.unreadParts.contains(part)
+    }
+
     @ViewBuilder
-    private func quiet(_ text: LocalizedStringKey, title: String, isReadable: Bool) -> some View {
-        if isReadable {
+    private func quiet(_ text: LocalizedStringKey, title: String, isRead: Bool) -> some View {
+        if isRead {
             QuietText(text: text)
         } else {
             UnreadableText(title: title)
