@@ -19,7 +19,7 @@ final class LookState {
     private let services: WorshipServices
     private let reducesTransparency: () -> Bool
     @ObservationIgnored private var configuration: PrayerConfiguration?
-    @ObservationIgnored private var openNotches: Set<UUID> = []
+    @ObservationIgnored private var openNotches: Set<ObjectIdentifier> = []
     @ObservationIgnored private var minuteTask: Task<Void, Never>?
     @ObservationIgnored private var settingsTask: Task<Void, Never>?
 
@@ -31,6 +31,10 @@ final class LookState {
         NSWorkspace.shared.notificationCenter.observe(
             NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, for: self
         ) { $0.refreshSmoothly() }
+        NSWorkspace.shared.notificationCenter.observe(NSWorkspace.didWakeNotification, for: self) {
+            $0.refreshIfOpen()
+        }
+        NotificationCenter.default.observe(.NSSystemClockDidChange, for: self) { $0.refreshIfOpen() }
         settingsTask = Task { [weak self] in
             for await _ in Defaults.updates([.islandStyle, .lookColor], initial: false) {
                 self?.refreshSmoothly()
@@ -43,7 +47,7 @@ final class LookState {
         skyDay?.colors(at: now)
     }
 
-    func setOpen(_ isOpen: Bool, notch: UUID) {
+    func setOpen(_ isOpen: Bool, notch: ObjectIdentifier) {
         if isOpen {
             openNotches.insert(notch)
             refresh()
@@ -82,6 +86,11 @@ final class LookState {
 
     private var timeToNextMinute: TimeInterval {
         60 - services.currentDate().timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 60)
+    }
+
+    private func refreshIfOpen() {
+        guard !openNotches.isEmpty else { return }
+        refreshSmoothly()
     }
 
     private func refreshSmoothly() {

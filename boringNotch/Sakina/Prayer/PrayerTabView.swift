@@ -124,10 +124,9 @@ struct PrayerTabView: View {
             Text(row.time)
                 .font(.system(size: 13))
                 .monospacedDigit()
-                .foregroundStyle(.look(.ink))
+                .foregroundStyle(.look(row.prayer == .sunrise ? .secondary : .ink))
         }
         .lineLimit(1)
-        .opacity(row.prayer == .sunrise ? 0.5 : 1)
         .padding(.vertical, 5)
         .frame(maxWidth: .infinity)
         .lookSurface(row.isCurrent ? .current : nil, in: RoundedRectangle(cornerRadius: 9))

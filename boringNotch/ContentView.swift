@@ -219,7 +219,7 @@ struct ContentView: View {
         .preferredColorScheme(.dark)
         .environment(\.layoutDirection, CityCatalog.layoutDirection)
         .environmentObject(vm)
-        .modifier(WorshipNotchState.Scope(notchState: vm.notchState))
+        .modifier(WorshipNotchState.Scope(notchState: vm.notchState, notch: ObjectIdentifier(vm)))
         .onChange(of: vm.anyDropZoneTargeting) { _, isTargeted in
             anyDropDebounceTask?.cancel()
 

@@ -7,6 +7,7 @@
 
 import AppKit
 import Defaults
+import SakinaKit
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -45,7 +46,7 @@ struct FileShareView: View {
             RoundedRectangle(cornerRadius: 12)
                 .stroke(
                     vm.dropZoneTargeting
-                        ? AnyShapeStyle(Color.accentColor.opacity(0.9))
+                        ? AnyShapeStyle(.look(.visible(RGB(.controlAccentColor))).opacity(0.9))
                         : AnyShapeStyle(.look(.ink).opacity(0.1)),
                     style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [10])
                 )
@@ -68,7 +69,7 @@ struct FileShareView: View {
                     }
                     .frame(width: 34, height: 34)
                         .foregroundStyle(
-                            vm.dropZoneTargeting ? Color.accentColor : look.color(.secondary)
+                            vm.dropZoneTargeting ? look.color(.visible(RGB(.controlAccentColor))) : look.color(.secondary)
                         )
                         .scaleEffect(
                             vm.dropZoneTargeting ? 1.06 : 1.0
@@ -86,7 +87,7 @@ struct FileShareView: View {
             // Loading overlay
             if isProcessing || quickShare.isPickerOpen {
                 RoundedRectangle(cornerRadius: 12)
-                    .fill(.look(.fill(.control)))
+                    .fill(.look(.fill(.control)).opacity(0.5))
                     .overlay(
                         ProgressView()
                             .progressViewStyle(CircularProgressViewStyle(tint: look.on(.control).color(.ink)))

@@ -5,6 +5,7 @@
 //  Created by Alexander on 2025-09-24.
 //
 
+import SakinaKit
 import SwiftUI
 import AppKit
 
@@ -62,7 +63,7 @@ struct ShelfView: View {
         RoundedRectangle(cornerRadius: 16)
             .stroke(
                 vm.dragDetectorTargeting
-                    ? AnyShapeStyle(Color.accentColor.opacity(0.9))
+                    ? AnyShapeStyle(.look(.visible(RGB(.controlAccentColor))).opacity(0.9))
                     : AnyShapeStyle(.look(.ink).opacity(0.1)),
                 style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [10])
             )

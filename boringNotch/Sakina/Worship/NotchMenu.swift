@@ -10,6 +10,7 @@ struct NotchMenu<Option: Hashable>: View {
     let choose: (Option) -> Void
     let close: () -> Void
 
+    @Environment(\.look) private var look
     @State private var hoveredOption: Option?
     @State private var isScrollable = false
 
@@ -30,6 +31,7 @@ struct NotchMenu<Option: Hashable>: View {
                     .fixedSize(horizontal: true, vertical: false)
                 }
                 .lookSurface(.control, in: RoundedRectangle(cornerRadius: 10))
+                .background { IslandFill(palette: look, isSolid: true) }
                 .clipShape(RoundedRectangle(cornerRadius: 10))
                 .onScrollAreaHover(whileScrollable: isScrollable, onScrollAreaHover)
                 .accessibilityElement(children: .contain)

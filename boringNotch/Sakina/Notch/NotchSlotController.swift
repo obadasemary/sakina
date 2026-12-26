@@ -76,6 +76,7 @@ final class NotchSlotController {
     func detach(_ vm: BoringViewModel) {
         let model = ObjectIdentifier(vm)
         modelObservers[model] = nil
+        LookState.shared.setOpen(false, notch: model)
         guard screens.removeValue(forKey: model) != nil else { return }
         apply(.surroundings)
     }

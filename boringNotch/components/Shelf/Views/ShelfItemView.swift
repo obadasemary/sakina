@@ -6,6 +6,7 @@
 //
 
 import AppKit
+import SakinaKit
 import SwiftUI
 import Defaults
 
@@ -13,6 +14,7 @@ import QuickLook
 
 struct ShelfItemView: View {
     let item: ShelfItem
+    @Environment(\.look) private var look
     @EnvironmentObject var vm: BoringViewModel
     @ObservedObject var selection = ShelfSelectionModel.shared
     @StateObject private var viewModel: ShelfItemViewModel
@@ -137,9 +139,9 @@ struct ShelfItemView: View {
 
     private var strokeColor: Color {
         if debouncedDropTarget {
-            return Color.accentColor.opacity(0.9)
+            return look.color(.visible(RGB(.controlAccentColor))).opacity(0.9)
         } else if isSelected {
-            return Color.accentColor.opacity(0.8)
+            return look.color(.visible(RGB(.controlAccentColor))).opacity(0.8)
         } else {
             return Color.clear
         }

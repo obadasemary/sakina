@@ -5,6 +5,7 @@
     //  Created by Richard Kunkli on 12/08/2024.
     //
 
+import SakinaKit
 import SwiftUI
 import Defaults
 
@@ -101,6 +102,10 @@ struct DraggableProgressBar: View {
     @Binding var value: CGFloat
     var onChange: ((CGFloat) -> Void)? = nil
     
+    private var accent: Color {
+        look.color(.visible(RGB(.effectiveAccent)))
+    }
+
     @State private var isDragging = false
     @State private var dragOffset: CGFloat = 0
     
@@ -115,17 +120,17 @@ struct DraggableProgressBar: View {
                             Defaults[.enableGradient] ?
                                 AnyShapeStyle(LinearGradient(
                                     colors: Defaults[.systemEventIndicatorUseAccent] ?
-                                        [Color.effectiveAccent, Color.effectiveAccent.ensureMinimumBrightness(factor: 0.2)] :
+                                        [accent, accent.ensureMinimumBrightness(factor: 0.2)] :
                                         [look.color(.ink), look.color(.ink).opacity(0.2)],
                                     startPoint: .trailing,
                                     endPoint: .leading
                                 )) :
-                                AnyShapeStyle(Defaults[.systemEventIndicatorUseAccent] ? Color.effectiveAccent : look.color(.ink))
+                                AnyShapeStyle(Defaults[.systemEventIndicatorUseAccent] ? accent : look.color(.ink))
                         )
                         .frame(width: max(0, min(geo.size.width * value, geo.size.width)))
                         .shadow(color: Defaults[.systemEventIndicatorShadow] ?
                             (Defaults[.systemEventIndicatorUseAccent] ?
-                                Color.effectiveAccent.ensureMinimumBrightness(factor: 0.7) :
+                                accent.ensureMinimumBrightness(factor: 0.7) :
                                 look.color(.ink)) :
                             Color.clear,
                             radius: 8, x: 3)
