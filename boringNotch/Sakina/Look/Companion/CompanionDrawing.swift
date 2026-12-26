@@ -54,20 +54,20 @@ struct CompanionDrawing: View, Animatable {
         canvas.fill(cap, with: .color(Self.brass))
         canvas.fill(bar(x: 21, y: 21, width: 32, height: 4.5), with: .color(Self.brightBrass))
         let glass = Path { path in
-            path.addLines([(23, 25.5), (51, 25.5), (56, 45), (49, 65), (25, 65), (18, 45)].map { CGPoint(x: $0.0, y: $0.1) })
+            path.addLines(Self.points([(23, 25.5), (51, 25.5), (56, 45), (49, 65), (25, 65), (18, 45)]))
             path.closeSubpath()
         }
         canvas.fill(glass, with: .color(tint.opacity(0.17)))
         canvas.stroke(glass, with: .color(Self.brass), style: StrokeStyle(lineWidth: 2.4, lineJoin: .round))
         let ribs = Path { path in
-            path.addLines([(31, 25.5), (28, 45), (32, 65)].map { CGPoint(x: $0.0, y: $0.1) })
-            path.addLines([(43, 25.5), (46, 45), (42, 65)].map { CGPoint(x: $0.0, y: $0.1) })
+            path.addLines(Self.points([(31, 25.5), (28, 45), (32, 65)]))
+            path.addLines(Self.points([(43, 25.5), (46, 45), (42, 65)]))
         }
         canvas.stroke(ribs, with: .color(Self.brass.opacity(0.75)), lineWidth: 1.3)
         drawFlame(in: canvas, at: CGPoint(x: 37, y: 50), scale: 1)
         canvas.fill(bar(x: 22, y: 65, width: 30, height: 5), with: .color(Self.brightBrass))
         let foot = Path { path in
-            path.addLines([(26, 70), (48, 70), (51, 75), (23, 75)].map { CGPoint(x: $0.0, y: $0.1) })
+            path.addLines(Self.points([(26, 70), (48, 70), (51, 75), (23, 75)]))
             path.closeSubpath()
         }
         canvas.fill(foot, with: .color(Self.brass))
@@ -110,7 +110,8 @@ struct CompanionDrawing: View, Animatable {
         }
         canvas.fill(trunk, with: .color(Self.brass))
         let rings = Path { path in
-            for (x, y, width) in [(34.0, 45.0, 6.0), (34, 53, 7), (33, 61, 8), (33, 68, 9)] {
+            let marks: [(CGFloat, CGFloat, CGFloat)] = [(34, 45, 6), (34, 53, 7), (33, 61, 8), (33, 68, 9)]
+            for (x, y, width) in marks {
                 path.move(to: CGPoint(x: x, y: y))
                 path.addLine(to: CGPoint(x: x + width, y: y - 1))
             }
@@ -122,7 +123,8 @@ struct CompanionDrawing: View, Animatable {
             path.addQuadCurve(to: .zero, control: CGPoint(x: 8, y: -14))
             path.closeSubpath()
         }
-        for (turn, scale) in [(-78.0, 1.0), (-42, 1), (-8, 0.9), (28, 1), (66, 1), (100, 0.8), (-112, 0.8)] {
+        let turns: [(Double, CGFloat)] = [(-78, 1), (-42, 1), (-8, 0.9), (28, 1), (66, 1), (100, 0.8), (-112, 0.8)]
+        for (turn, scale) in turns {
             var leaves = canvas
             leaves.translateBy(x: 37, y: 33)
             leaves.rotate(by: .degrees(turn))
@@ -132,6 +134,10 @@ struct CompanionDrawing: View, Animatable {
         for x in [33.0, 41] {
             canvas.fill(.circle(CGPoint(x: x, y: 38), 3), with: .color(Self.dates))
         }
+    }
+
+    private static func points(_ pairs: [(CGFloat, CGFloat)]) -> [CGPoint] {
+        pairs.map { CGPoint(x: $0.0, y: $0.1) }
     }
 
     private func drawGlow(in canvas: GraphicsContext, at center: CGPoint, radius: CGFloat) {

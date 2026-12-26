@@ -212,6 +212,8 @@ Next, in this order:
 7. Lock screen: radio, timer, headphones and charging
 8. Release 1.0: an adhan that respects Focus, a full pass over Arabic and English, a performance budget and a review of the religious content
 
+Postponed: a YouTube panel.
+
 ## Requirements
 
 - macOS 14 Sonoma or later
