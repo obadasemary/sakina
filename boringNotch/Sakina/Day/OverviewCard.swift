@@ -55,15 +55,23 @@ struct QuietLine: View {
 
     var body: some View {
         Button(action: action) {
-            Text(text)
-                .font(.system(size: 12))
-                .foregroundStyle(Color.prayerSecondary)
-                .lineLimit(2)
+            QuietText(text: text)
                 .padding(.horizontal, CardMetrics.padding)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+}
+
+struct QuietText: View {
+    let text: LocalizedStringKey
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 12))
+            .foregroundStyle(Color.prayerSecondary)
+            .lineLimit(2)
     }
 }
 

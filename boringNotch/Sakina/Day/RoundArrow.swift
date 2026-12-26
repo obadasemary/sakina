@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct RoundArrow: View {
+    private static let hitMargin: CGFloat = 5
+
     let symbol: String
     let label: LocalizedStringKey
     let action: () -> Void
@@ -12,9 +14,11 @@ struct RoundArrow: View {
                 .foregroundStyle(Color.prayerSecondary)
                 .frame(width: 18, height: 18)
                 .background(Color.prayerControl, in: Circle())
-                .contentShape(Circle())
+                .padding(Self.hitMargin)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .padding(-Self.hitMargin)
         .accessibilityLabel(label)
     }
 }
