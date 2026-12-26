@@ -8,6 +8,8 @@ struct CountRing: View {
     let value: String
     let caption: String?
 
+    @Environment(\.look) private var look
+
     var body: some View {
         ZStack {
             Circle()
@@ -15,7 +17,7 @@ struct CountRing: View {
             Circle()
                 .inset(by: Self.lineWidth / 2)
                 .trim(from: 0, to: min(max(fraction, 0), 1))
-                .stroke(.look(.accent), lineWidth: Self.lineWidth)
+                .stroke(Color(look.on(track: look.fill(of: .control)).visible(look.accent)), lineWidth: Self.lineWidth)
                 .rotationEffect(.degrees(-90))
                 .environment(\.layoutDirection, .leftToRight)
             VStack(spacing: 0) {

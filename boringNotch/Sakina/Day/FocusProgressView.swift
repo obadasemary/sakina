@@ -31,7 +31,7 @@ struct FocusProgressView: View {
                     .font(.system(size: 12))
                     .monospacedDigit()
                     .foregroundStyle(.look(.ink))
-                ProgressTrack(fraction: Double(today) / Double(max(goal, 1)), tint: .visible(.focusOrange), height: 4)
+                ProgressTrack(fraction: Double(today) / Double(max(goal, 1)), tint: .focusOrange, height: 4)
                     .padding(.top, 5)
             }
             .lineLimit(1)

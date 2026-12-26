@@ -161,14 +161,7 @@ private struct TimeBar: View {
         let place = min(player.playedPlace, player.length)
         return HStack(spacing: 12) {
             Text(text.playbackTime(place))
-            GeometryReader { proxy in
-                Rectangle()
-                    .fill(.look(.accent))
-                    .frame(width: player.length > 0 ? proxy.size.width * place / player.length : 0)
-            }
-            .background(.look(.secondary).opacity(0.26))
-            .clipShape(Capsule())
-            .frame(height: 4)
+            ProgressTrack(fraction: player.length > 0 ? place / player.length : 0, height: 4)
             Text(text.playbackTime(player.length))
         }
         .font(.system(size: 10.5))

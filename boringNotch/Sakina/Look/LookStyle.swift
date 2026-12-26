@@ -8,7 +8,7 @@ extension EnvironmentValues {
 
 struct LookStyle: ShapeStyle {
     enum Role: Equatable {
-        case ink, secondary, accent, line, inkOverAccent
+        case ink, secondary, accent, line, track, inkOverAccent
         case fill(LookPalette.Surface)
         case readable(RGB)
         case visible(RGB)
@@ -46,6 +46,7 @@ extension LookPalette {
         case .secondary: Color(secondary)
         case .accent: Color(accent)
         case .line: Color(line)
+        case .track: Color(track)
         case .inkOverAccent: Color(ink(on: accent))
         case .fill(let surface): fill(of: surface).map { Color($0) } ?? .clear
         case .readable(let color): Color(readable(color))

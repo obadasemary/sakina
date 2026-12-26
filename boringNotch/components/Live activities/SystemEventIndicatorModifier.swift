@@ -103,7 +103,7 @@ struct DraggableProgressBar: View {
     var onChange: ((CGFloat) -> Void)? = nil
     
     private var accent: Color {
-        look.color(.visible(RGB(.effectiveAccent)))
+        look.on(track: LookPalette.Layer(color: look.ink, opacity: 0.25)).color(.visible(RGB(.effectiveAccent)))
     }
 
     @State private var isDragging = false
@@ -114,7 +114,7 @@ struct DraggableProgressBar: View {
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule()
-                        .fill(.tertiary)
+                        .fill(.look(.ink).opacity(0.25))
                     Capsule()
                         .fill(
                             Defaults[.enableGradient] ?

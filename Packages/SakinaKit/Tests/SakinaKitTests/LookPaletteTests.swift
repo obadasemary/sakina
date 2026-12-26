@@ -67,6 +67,27 @@ struct LookPaletteTests {
         }
     }
 
+    @Test(arguments: IslandStyle.allCases, LookColor.allCases)
+    func progressIsVisibleOnItsTrackAllDay(style: IslandStyle, color: LookColor) throws {
+        for palette in try Self.palettes(style, color, every: 5) {
+            let control = try #require(palette.fill(of: .control))
+            for surface in LookPalette.Surface.allCases {
+                let look = palette.on(surface)
+                let under = try Self.under(palette, surface)
+                for track in [look.track, control] {
+                    let onTrack = look.on(track: track)
+                    let base = under.map { $0.mixed(with: track.color, track.opacity) }
+                    for tint in Self.fixedColors + [look.accent] {
+                        let worst = Self.worst(onTrack.visible(tint), over: base + under)
+                        guard worst < 3 else { continue }
+                        Issue.record("\(style) \(color) \(surface) \(tint): \(worst)")
+                        return
+                    }
+                }
+            }
+        }
+    }
+
     private struct Expected {
         let style: IslandStyle
         let background: [UInt32]

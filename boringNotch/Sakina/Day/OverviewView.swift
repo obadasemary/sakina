@@ -180,7 +180,7 @@ private struct TaskSection: View {
             Text(task.name)
                 .fontWeight(.bold)
             if let progress {
-                ProgressTrack(fraction: progress, tint: .visible(.sakinaGreen), height: 4)
+                ProgressTrack(fraction: progress, tint: .sakinaGreen, height: 4)
                     .padding(.top, 5)
             }
         }
@@ -318,7 +318,7 @@ private struct FocusSection: View {
                 CardCaption(text: DayPage.focus.title)
                 Text(progress)
                     .monospacedDigit()
-                ProgressTrack(fraction: Double(seconds) / Double(max(goal, 1)), tint: .visible(.focusOrange), height: 4)
+                ProgressTrack(fraction: Double(seconds) / Double(max(goal, 1)), tint: .focusOrange, height: 4)
                     .padding(.top, 5)
             }
         } else {

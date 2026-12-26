@@ -172,10 +172,12 @@ private struct LevelBar: View {
     let level: Double
     let color: LookStyle.Role
 
+    @Environment(\.look) private var look
+
     var body: some View {
         GeometryReader { area in
             Capsule()
-                .fill(.look(color))
+                .fill(look.on(track: look.fill(of: .control)).color(color))
                 .frame(width: area.size.width * min(max(level, 0), 1))
         }
         .frame(height: 5)

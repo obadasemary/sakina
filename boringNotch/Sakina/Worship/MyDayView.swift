@@ -136,7 +136,7 @@ private struct QuranRow: View {
                 Text("Quran")
                     .fontWeight(.bold)
                 ProgressTrack(
-                    fraction: Double(progress.pagesToday) / Double(target), tint: .accent, height: 5
+                    fraction: Double(progress.pagesToday) / Double(target), height: 5
                 )
                 Text(count)
                     .monospacedDigit()

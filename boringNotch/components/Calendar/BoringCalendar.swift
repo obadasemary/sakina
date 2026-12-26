@@ -97,8 +97,7 @@ struct WheelPicker: View {
             }
             .padding(.vertical, 4)
             .padding(.horizontal, 4)
-            .background(isSelected ? Color.effectiveAccentBackground : Color.clear)
-            .cornerRadius(8)
+            .lookSurface(isSelected ? .selected : nil, in: RoundedRectangle(cornerRadius: 8))
         }
         .buttonStyle(PlainButtonStyle())
         .id(id)
@@ -113,7 +112,7 @@ struct WheelPicker: View {
     private func dateCircle(date: Date, isToday: Bool, isSelected: Bool) -> some View {
         ZStack {
             Circle()
-                .fill(isToday ? Color.effectiveAccent : .clear)
+                .fill(.look(.visible(RGB(.effectiveAccent))).opacity(isToday ? 1 : 0))
                 .frame(width: 20, height: 20)
                 .overlay(
                     Circle()
@@ -122,13 +121,13 @@ struct WheelPicker: View {
             Text("\(date.date)")
                 .font(.body)
                 .fontWeight(.medium)
-                .foregroundStyle(dateColor(isToday: isToday, isSelected: isSelected))
+                .foregroundStyle(.look(dateRole(isToday: isToday, isSelected: isSelected)))
         }
     }
 
-    private func dateColor(isToday: Bool, isSelected: Bool) -> Color {
-        guard isToday else { return look.color(isSelected ? .ink : .secondary) }
-        return .white.opacity(isSelected ? 1 : 0.9)
+    private func dateRole(isToday: Bool, isSelected: Bool) -> LookStyle.Role {
+        guard isToday else { return isSelected ? .ink : .secondary }
+        return .inkOver(RGB(.effectiveAccent))
     }
 
     func handleScrollChange(newValue: Int?, config: Config) {

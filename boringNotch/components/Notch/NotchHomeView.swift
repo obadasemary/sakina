@@ -547,7 +547,7 @@ struct MusicSliderView: View {
             CustomSlider(
                 value: $sliderValue,
                 range: 0...duration,
-                color: look.color(sliderRole),
+                color: look.on(track: look.track).color(sliderRole),
                 dragging: $dragging,
                 lastDragged: $lastDragged,
                 onValueChange: onValueChange
@@ -617,7 +617,7 @@ struct CustomSlider: View {
 
             ZStack(alignment: .leading) {
                 Rectangle()
-                    .fill(.look(.secondary).opacity(0.3))
+                    .fill(.look(.track))
                     .frame(height: height)
 
                 Rectangle()

@@ -25,6 +25,11 @@ public struct LookPalette: Equatable, Sendable {
         public let color: RGB
         public let opacity: Double
 
+        public init(color: RGB, opacity: Double) {
+            self.color = color
+            self.opacity = opacity
+        }
+
         func over(_ color: RGB) -> RGB {
             color.mixed(with: self.color, opacity)
         }
@@ -72,11 +77,12 @@ public struct LookPalette: Equatable, Sendable {
     private static let green = RGB(hex: 0x34C759)
     private static let deepGreen = RGB(hex: 0x16301E)
 
-    public let surface: Surface
+    public let surface: Surface?
     public let ink: RGB
     public let secondary: RGB
     public let accent: RGB
     private let theme: Theme
+    private let under: [RGB]
     private let lightest: Double
     private let darkest: Double
 
@@ -85,14 +91,19 @@ public struct LookPalette: Equatable, Sendable {
     }
 
     private init(_ theme: Theme, on surface: Surface) {
-        let under = theme.colors(under: surface).map(\.luminance)
-        let lightest = under.max() ?? 0
-        let darkest = under.min() ?? 0
+        self.init(theme, surface, under: theme.colors(under: surface))
+    }
+
+    private init(_ theme: Theme, _ surface: Surface?, under: [RGB]) {
+        let luminances = under.map(\.luminance)
+        let lightest = luminances.max() ?? 0
+        let darkest = luminances.min() ?? 0
         func readable(_ color: RGB) -> RGB {
             Self.adapted(color, theme.isLight, lightest, darkest, to: Self.textContrast)
         }
         self.theme = theme
         self.surface = surface
+        self.under = under
         self.lightest = lightest
         self.darkest = darkest
         ink = readable(theme.ink)
@@ -103,6 +114,7 @@ public struct LookPalette: Equatable, Sendable {
     public var background: [RGB] { theme.background }
     public var backgroundOpacity: Double { theme.backgroundOpacity }
     public var line: Layer { theme.line }
+    public var track: Layer { Layer(color: secondary, opacity: 0.26) }
     public var isLight: Bool { theme.isLight }
 
     public func fill(of surface: Surface) -> Layer? {
@@ -111,6 +123,11 @@ public struct LookPalette: Equatable, Sendable {
 
     public func on(_ surface: Surface) -> LookPalette {
         surface == self.surface ? self : LookPalette(theme, on: surface)
+    }
+
+    public func on(track: Layer?) -> LookPalette {
+        guard let track else { return self }
+        return LookPalette(theme, nil, under: under + under.map(track.over))
     }
 
     public func readable(_ color: RGB) -> RGB {

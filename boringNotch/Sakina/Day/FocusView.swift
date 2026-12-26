@@ -91,6 +91,8 @@ private struct FocusRing: View {
     let idleSeconds: TimeInterval
     let text: PrayerTimeText
 
+    @Environment(\.look) private var look
+
     var body: some View {
         FocusTicks(session: session) {
             let now = FocusController.shared.now
@@ -107,7 +109,7 @@ private struct FocusRing: View {
             Circle()
                 .inset(by: Self.lineWidth / 2)
                 .trim(from: 0, to: session?.shareLeft(at: now) ?? 0)
-                .stroke(.look(.visible(.focusOrange)), lineWidth: Self.lineWidth)
+                .stroke(Color(look.on(track: look.fill(of: .control)).visible(.focusOrange)), lineWidth: Self.lineWidth)
                 .rotationEffect(.degrees(-90))
                 .environment(\.layoutDirection, .leftToRight)
             VStack(spacing: 0) {
