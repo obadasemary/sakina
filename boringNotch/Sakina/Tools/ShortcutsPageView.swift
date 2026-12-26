@@ -1,9 +1,132 @@
+import Defaults
 import SakinaKit
 import SwiftUI
 
 struct ShortcutsPageView: View {
+    private static let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 4)
+
+    @Default(.shortcutTiles) private var shortcuts
+    @EnvironmentObject private var vm: BoringViewModel
+
+    private var runner: ShortcutRunner { .shared }
+
     var body: some View {
-        KeepAwakeRow(controller: .shared)
+        let tiles = shortcuts.tiles
+        VStack(spacing: 6) {
+            KeepAwakeRow(controller: .shared)
+            if tiles.isEmpty {
+                AddShortcutButton(title: "Add shortcut")
+            } else {
+                LazyVGrid(columns: Self.columns, spacing: 6) {
+                    ForEach(tiles) { tile in
+                        ShortcutTileButton(tile: tile, state: runner.state(of: tile)) {
+                            runner.run(tile)
+                            vm.close()
+                        }
+                    }
+                    if tiles.count < ShortcutTiles.limit {
+                        AddShortcutButton(title: "Add")
+                    }
+                }
+            }
+        }
+        .onChange(of: vm.notchState, initial: true) {
+            if vm.notchState == .open {
+                runner.check()
+            }
+        }
+    }
+}
+
+private struct ShortcutTileButton: View {
+    static let height: CGFloat = 38
+    static let shape = RoundedRectangle(cornerRadius: 10)
+
+    let tile: ShortcutTile
+    let state: ShortcutRunner.State
+    let action: () -> Void
+
+    @State private var isHovered = false
+
+    private var canRun: Bool { state == .ready || state == .failed }
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 7) {
+                ShortcutTileIcon(action: tile.action, isMissing: state == .missing, color: .white)
+                    .font(.system(size: 12))
+                    .frame(width: 16, height: 16)
+                    .opacity(state == .missing ? 0.45 : 1)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(tile.name)
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(.white)
+                        .opacity(state == .missing ? 0.45 : 1)
+                    if let note = state.note {
+                        Text(note)
+                            .font(.system(size: 9.5))
+                            .foregroundStyle(state == .failed ? Color.dayFocus : .prayerSecondary)
+                    }
+                }
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.horizontal, 10)
+            .frame(height: Self.height)
+            .background(isHovered && canRun ? Color.prayerControl : .prayerCard, in: Self.shape)
+            .contentShape(Self.shape)
+        }
+        .buttonStyle(ShortcutTileStyle())
+        .disabled(!canRun)
+        .onHover { isHovered = $0 }
+        .tooltip(tile.name)
+        .accessibilityLabel(tile.name)
+        .accessibilityValue(state.note ?? "")
+    }
+}
+
+private struct ShortcutTileStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? 0.75 : 1)
+    }
+}
+
+private struct AddShortcutButton: View {
+    let title: LocalizedStringKey
+
+    var body: some View {
+        Button {
+            SettingsNavigation.shared.showToolsSettings()
+        } label: {
+            HStack(spacing: 7) {
+                Image(systemName: "plus")
+                    .accessibilityHidden(true)
+                Text(title)
+                    .lineLimit(1)
+            }
+            .font(.system(size: 11.5))
+            .foregroundStyle(Color.prayerSecondary)
+            .frame(maxWidth: .infinity)
+            .frame(height: ShortcutTileButton.height)
+            .overlay {
+                ShortcutTileButton.shape
+                    .strokeBorder(Color.shortcutOutline, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+            }
+            .contentShape(ShortcutTileButton.shape)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+private extension ShortcutRunner.State {
+    var note: String? {
+        switch self {
+        case .ready: nil
+        case .running: String(localized: "shortcut.running", defaultValue: "Running")
+        case .failed: String(localized: "Couldn't run")
+        case .missing: String(localized: "No longer exists")
+        }
     }
 }
 
@@ -136,5 +259,6 @@ private extension PrayerTimeText {
 }
 
 private extension Color {
+    static let shortcutOutline = Color(red: 72 / 255, green: 72 / 255, blue: 74 / 255)
     static let keepAwakeCard = Color(red: 44 / 255, green: 38 / 255, blue: 20 / 255)
 }
