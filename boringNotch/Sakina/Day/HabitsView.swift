@@ -63,13 +63,14 @@ private struct HabitList: View {
     @State private var isScrollable = false
 
     var body: some View {
+        let cells = days.map { DayCell(day: $0, date: text.day($0)) }
         ScrollArea(onOverflowChange: { isScrollable = $0 }) {
             LazyVStack(spacing: 0, pinnedViews: .sectionHeaders) {
                 Section {
                     VStack(spacing: 0) {
                         ForEach(habits) { shown in
                             HabitRow(
-                                shown: shown, days: days, text: text, open: { open(shown.id) },
+                                shown: shown, cells: cells, text: text, open: { open(shown.id) },
                                 toggle: { toggle(shown.id, $0) }
                             )
                         }
@@ -78,6 +79,7 @@ private struct HabitList: View {
                     header
                 }
             }
+            .padding(.horizontal, isScrollable ? 12 : 0)
         }
         .onScrollAreaHover(whileScrollable: isScrollable, onScrollAreaHover)
     }
@@ -110,9 +112,16 @@ private struct HabitList: View {
     }
 }
 
+private struct DayCell: Identifiable {
+    let day: WorshipDay
+    let date: String
+
+    var id: WorshipDay { day }
+}
+
 private struct HabitRow: View {
     let shown: ShownHabit
-    let days: [WorshipDay]
+    let cells: [DayCell]
     let text: PrayerTimeText
     let open: () -> Void
     let toggle: (WorshipDay) -> Void
@@ -126,17 +135,17 @@ private struct HabitRow: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help(habit.name)
+            .tooltip(habit.name)
         } week: {
-            ForEach(days, id: \.self) { day in
-                let cell = shown.history?.cell(on: day)
+            ForEach(cells) { cell in
+                let state = shown.history?.cell(on: cell.day)
                 Button {
-                    toggle(day)
+                    toggle(cell.day)
                 } label: {
-                    HabitSquare(cell: cell, color: habit.color.color)
+                    HabitSquare(cell: state, color: habit.color.color)
                         .frame(width: 17, height: 17)
                         .overlay {
-                            if day == days.last {
+                            if cell.day == cells.last?.day {
                                 RoundedRectangle(cornerRadius: 8)
                                     .strokeBorder(Color.prayerSecondary.opacity(0.85), lineWidth: 1.5)
                                     .padding(-3)
@@ -146,9 +155,9 @@ private struct HabitRow: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help(text.day(day))
-                .accessibilityLabel(Text("\(habit.name), \(text.day(day))"))
-                .accessibilityValue(cell?.spoken ?? "")
+                .tooltip(cell.date)
+                .accessibilityLabel(Text("\(habit.name), \(cell.date)"))
+                .accessibilityValue(state?.spoken ?? "")
             }
         } streak: {
             if let streak = shown.history?.currentStreak {
@@ -239,7 +248,7 @@ struct HabitCircle: View {
             .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .help(habit.name)
+        .tooltip(habit.name)
         .accessibilityLabel(habit.name)
         .accessibilityValue((isDone ? HabitHistory.Cell.done : .notDone).spoken)
     }
@@ -266,6 +275,13 @@ extension HabitColor {
         case .pink: Color(red: 250 / 255, green: 150 / 255, blue: 205 / 255)
         case .indigo: Color(red: 118 / 255, green: 116 / 255, blue: 240 / 255)
         }
+    }
+}
+
+extension View {
+    func tooltip(_ text: String) -> some View {
+        help(text)
+            .accessibilityHint("")
     }
 }
 

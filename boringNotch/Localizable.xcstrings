@@ -1369,7 +1369,7 @@
                   "two" : {
                     "stringUnit" : {
                       "state" : "translated",
-                      "value" : "يومان من آخر %1$@"
+                      "value" : "من آخر %1$@ يومًا"
                     }
                   },
                   "zero" : {

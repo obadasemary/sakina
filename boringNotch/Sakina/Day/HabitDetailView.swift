@@ -17,7 +17,7 @@ struct HabitDetailView: View {
                 RoundArrow(symbol: "chevron.backward", label: "Back", action: close)
                 HabitName(habit: shown.habit)
                     .fontWeight(.semibold)
-                    .help(shown.habit.name)
+                    .tooltip(shown.habit.name)
                 Spacer(minLength: 0)
                 if !isSaving {
                     NotSavingText(text: .habitsNotSaving)
@@ -37,12 +37,13 @@ struct HabitDetailView: View {
             LazyVGrid(columns: Self.columns, spacing: 5) {
                 ForEach(days, id: \.self) { day in
                     let cell = shown.history?.cell(on: day)
+                    let date = text.day(day)
                     HabitSquare(cell: cell, color: shown.habit.color.color)
                         .frame(height: 22)
                         .contentShape(Rectangle())
-                        .help(text.day(day))
+                        .tooltip(date)
                         .accessibilityElement()
-                        .accessibilityLabel(text.day(day))
+                        .accessibilityLabel(date)
                         .accessibilityValue(cell?.spoken ?? "")
                         .accessibilityAddTraits(.isStaticText)
                 }
