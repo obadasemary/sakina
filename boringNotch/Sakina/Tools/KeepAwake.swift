@@ -24,27 +24,34 @@ final class KeepAwake {
     static let shared = KeepAwake()
 
     private(set) var session: KeepAwakeSession?
-    private(set) var canStart = false
+    private(set) var power = PowerState.unread
 
-    private let readBattery: () -> BatteryUse?
+    private static let secondReadingDelay: Duration = .seconds(3)
+
+    private let readPower: () -> PowerState
     private let hold: (TimeInterval?) -> DisplayAssertion?
     private let currentDate: () -> Date
     @ObservationIgnored private var isStarted = false
     @ObservationIgnored private var assertion: DisplayAssertion?
     @ObservationIgnored private var endTask: Task<Void, Never>?
+    @ObservationIgnored private var secondReadingTask: Task<Void, Never>?
 
     init(
-        readBattery: @escaping () -> BatteryUse? = { SystemReader().battery() },
+        readPower: @escaping () -> PowerState = { SystemReader().power() },
         hold: @escaping (TimeInterval?) -> DisplayAssertion? = DisplayAssertion.hold,
         now: @escaping () -> Date = { .now }
     ) {
-        self.readBattery = readBattery
+        self.readPower = readPower
         self.hold = hold
         currentDate = now
     }
 
     var now: Date {
         currentDate()
+    }
+
+    var canStart: Bool {
+        KeepAwakeSession.canStart(on: power)
     }
 
     func start() {
@@ -58,6 +65,7 @@ final class KeepAwake {
                 self?.check()
             }
         }
+        check()
     }
 
     func choose(_ length: KeepAwakeLength) {
@@ -68,36 +76,44 @@ final class KeepAwake {
     }
 
     func check() {
-        let battery = readBattery()
-        let isPluggedIn = battery?.isPluggedIn ?? true
-        let canStart = KeepAwakeSession.canStart(batteryPercent: battery?.percent, isPluggedIn: isPluggedIn)
-        if canStart != self.canStart {
-            self.canStart = canStart
+        check(isSecondReading: false)
+    }
+
+    private func check(isSecondReading: Bool) {
+        let newPower = readPower()
+        if newPower != power {
+            power = newPower
         }
         guard let session else { return }
-        guard session.end(at: now, batteryPercent: battery?.percent, isPluggedIn: isPluggedIn) != nil else {
-            armEnd()
-            return
-        }
+        guard session.end(at: now, on: power, isSecondReading: isSecondReading) == nil else { return end() }
+        armEnd()
+        armSecondReading()
+    }
+
+    private func end() {
         stop()
         if Defaults[.alertKeepAwakeEnded] {
             NotchSlotController.shared.post(.keepAwakeEnded(at: .now))
         }
     }
 
-    private func begin(_ new: KeepAwakeSession) {
-        guard let held = hold(new.timeLeft(at: now)) else { return }
+    @discardableResult
+    private func begin(_ new: KeepAwakeSession) -> Bool {
+        guard let held = hold(new.timeLeft(at: now)) else { return false }
         assertion?.release()
         assertion = held
         session = new
         armEnd()
         NotchSlotController.shared.withdraw(.keepAwakeEnded)
         NotchSlotController.shared.post(.keepAwake())
+        return true
     }
 
     private func stop() {
         endTask?.cancel()
         endTask = nil
+        secondReadingTask?.cancel()
+        secondReadingTask = nil
         assertion?.release()
         assertion = nil
         guard session != nil else { return }
@@ -108,7 +124,24 @@ final class KeepAwake {
     private func clockChanged() {
         check()
         guard let session, session.endsAt != nil else { return }
-        begin(session)
+        if !begin(session.renewed(at: now)) {
+            end()
+        }
+    }
+
+    private func armSecondReading() {
+        guard power == .unread else {
+            secondReadingTask?.cancel()
+            secondReadingTask = nil
+            return
+        }
+        guard secondReadingTask == nil else { return }
+        secondReadingTask = Task { [weak self] in
+            try? await Task.sleep(for: Self.secondReadingDelay)
+            guard !Task.isCancelled else { return }
+            self?.secondReadingTask = nil
+            self?.check(isSecondReading: true)
+        }
     }
 
     private func armEnd() {

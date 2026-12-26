@@ -50,7 +50,7 @@ private struct KeepAwakeRow: View {
 
     private var caption: String? {
         if isOn { return String(localized: "The screen stays on too, which uses more battery.") }
-        guard !controller.canStart else { return nil }
+        guard !controller.canStart, controller.power != .unread else { return nil }
         return text.digits(in: String(localized: "Battery is under 20%"))
     }
 
