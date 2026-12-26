@@ -56,8 +56,7 @@ struct QuietLine: View {
     var body: some View {
         Button(action: action) {
             QuietText(text: text)
-                .padding(.horizontal, CardMetrics.padding)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                .placedAsQuietPart()
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -72,6 +71,27 @@ struct QuietText: View {
             .font(.system(size: 12))
             .foregroundStyle(Color.prayerSecondary)
             .lineLimit(2)
+    }
+}
+
+struct UnreadableText: View {
+    static let message: LocalizedStringKey = "This part can't be read right now."
+
+    let title: String
+
+    var body: some View {
+        QuietText(text: Self.message)
+            .accessibilityElement()
+            .accessibilityLabel(title)
+            .accessibilityValue(Self.message)
+            .accessibilityAddTraits(.isStaticText)
+    }
+}
+
+extension View {
+    func placedAsQuietPart() -> some View {
+        padding(.horizontal, CardMetrics.padding)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
 }
 

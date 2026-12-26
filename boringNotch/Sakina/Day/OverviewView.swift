@@ -4,10 +4,14 @@ import SwiftUI
 
 struct OverviewView: View {
     private struct Records: Equatable {
-        let day: WorshipDay
         let today: WorshipDay
         let worship: Int
         let planner: Int
+    }
+
+    private struct ShownRecords: Equatable {
+        let day: WorshipDay
+        let records: Records
     }
 
     private static let cardsHeight: CGFloat = 112
@@ -27,6 +31,7 @@ struct OverviewView: View {
         let day = min(dayState.pastDay ?? today, today)
         let isWorshipSaving = worship.store.isSaving(on: day)
         let isPlannerSaving = services.store.isSaving
+        let records = Records(today: today, worship: worship.store.revision, planner: services.store.revision)
         VStack(spacing: 6) {
             OverviewClock(
                 day: day, now: services.now, timeText: services.timeText, isToday: day == today,
@@ -35,7 +40,10 @@ struct OverviewView: View {
             )
             ZStack {
                 if day == today {
-                    TodayCards(services: services, dayState: dayState, day: day, refresh: refresh, open: open)
+                    TodayCards(
+                        services: services, dayState: dayState, day: day, isPlannerSaving: isPlannerSaving,
+                        refresh: refresh, open: open
+                    )
                 } else if let history, history.day == day {
                     HistoryView(
                         history: history, isWorshipSaving: isWorshipSaving, isPlannerSaving: isPlannerSaving,
@@ -51,10 +59,10 @@ struct OverviewView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear(perform: refresh)
         .onDisappear(perform: dayState.leaveHistory)
-        .onChange(of: Records(
-            day: day, today: today, worship: worship.store.revision, planner: services.store.revision
-        ), initial: true) {
+        .onChange(of: records, initial: true) {
             firstDay = DayHistory.firstDay(worship: worship.store, planner: services.store, today: today)
+        }
+        .onChange(of: ShownRecords(day: day, records: records), initial: true) {
             history = day == today ? nil : DayHistory(day, worship: worship.store, planner: services.store)
         }
     }
@@ -79,6 +87,7 @@ private struct TodayCards: View {
     let services: PlannerServices
     let dayState: DayNotchState
     let day: WorshipDay
+    let isPlannerSaving: Bool
     let refresh: () -> Void
     let open: (DayPage) -> Void
 
@@ -98,13 +107,16 @@ private struct TodayCards: View {
         let nextRedraw = min(services.nextMinute, next?.time ?? .distantFuture)
         VStack(spacing: 6) {
             CardRow(shares: [1.35, 1]) {
-                TaskSection(card: task, text: services.timeText, open: openTasks)
+                TaskSection(
+                    card: task, isReadable: isPlannerSaving, text: services.timeText, open: openTasks
+                )
                 PrayerSection(next: next, worship: worship)
             }
             .frame(height: 57)
             CardRow(shares: [1.15, 1, 1]) {
                 HabitSection(
-                    habits: habits, marked: marked, text: services.timeText, open: openHabits, toggle: toggle
+                    habits: habits, marked: marked, isReadable: isPlannerSaving, text: services.timeText,
+                    open: openHabits, toggle: toggle
                 )
                 FocusSection(seconds: focusSeconds, goal: goalMinutes * 60, text: services.timeText) { open(.focus) }
                 PlayingSection()
@@ -135,6 +147,7 @@ private struct TodayCards: View {
 
 private struct TaskSection: View {
     let card: TaskCard
+    let isReadable: Bool
     let text: PrayerTimeText
     let open: () -> Void
 
@@ -145,7 +158,13 @@ private struct TaskSection: View {
         case .next(let task, let start):
             content(task, status: String(localized: "Next at \(text.shortTime(start))"), progress: nil)
         case .nothingLeft:
-            QuietLine(text: "No tasks left today.", action: open)
+            if isReadable {
+                QuietLine(text: "No tasks left today.", action: open)
+            } else {
+                QuietLine(text: UnreadableText.message, action: open)
+                    .accessibilityLabel(DayPage.tasks.title)
+                    .accessibilityValue(UnreadableText.message)
+            }
         }
     }
 
@@ -232,13 +251,17 @@ private struct HabitSection: View {
 
     let habits: [Habit]
     let marked: Set<Habit.ID>
+    let isReadable: Bool
     let text: PrayerTimeText
     let open: () -> Void
     let toggle: (Habit.ID) -> Void
 
     var body: some View {
-        if habits.isEmpty {
+        if habits.isEmpty, isReadable {
             QuietLine(text: "No habits yet.", action: SettingsNavigation.shared.showDaySettings)
+        } else if habits.isEmpty {
+            UnreadableText(title: DayPage.habits.title)
+                .placedAsQuietPart()
         } else {
             OverviewCard(
                 label: DayPage.habits.title,

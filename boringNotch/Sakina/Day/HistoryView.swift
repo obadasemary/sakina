@@ -33,9 +33,10 @@ struct HistoryView: View {
         case .worship:
             let lines = worshipLines
             if lines.isEmpty {
-                quietPart("No worship recorded.", isReadable: isWorshipSaving)
+                quiet("No worship recorded.", title: worshipTitle, isReadable: isWorshipSaving)
+                    .placedAsQuietPart()
             } else {
-                card(part, title: String(localized: "Worship")) {
+                card(part, title: worshipTitle) {
                     VStack(alignment: .leading, spacing: 2) {
                         ForEach(lines, id: \.self) { Text($0) }
                     }
@@ -44,7 +45,8 @@ struct HistoryView: View {
             }
         case .tasks:
             if history.tasks.isEmpty {
-                quietPart("No tasks on this day.", isReadable: isPlannerSaving)
+                quiet("No tasks on this day.", title: DayPage.tasks.title, isReadable: isPlannerSaving)
+                    .placedAsQuietPart()
             } else {
                 card(part, title: DayPage.tasks.title) {
                     VStack(alignment: .leading, spacing: 4) {
@@ -53,8 +55,13 @@ struct HistoryView: View {
                 }
             }
         case .focus:
-            if history.focusSeconds == 0, history.habits.isEmpty {
-                quietPart("No focus or habits on this day.", isReadable: isPlannerSaving)
+            if history.focusSeconds == 0, !showsHabits {
+                quiet(
+                    "No focus or habits on this day.",
+                    title: [DayPage.focus.title, DayPage.habits.title].joined(separator: separator),
+                    isReadable: isPlannerSaving
+                )
+                .placedAsQuietPart()
             } else {
                 card(part, title: DayPage.focus.title) {
                     focus
@@ -71,7 +78,7 @@ struct HistoryView: View {
     @ViewBuilder
     private var focus: some View {
         if history.focusSeconds == 0 {
-            quiet("No focus recorded.", isReadable: isPlannerSaving)
+            quiet("No focus recorded.", title: DayPage.focus.title, isReadable: isPlannerSaving)
         } else {
             Text(text.timeSpent(history.focusSeconds))
                 .monospacedDigit()
@@ -80,8 +87,8 @@ struct HistoryView: View {
 
     @ViewBuilder
     private var habits: some View {
-        if history.habits.isEmpty {
-            quiet("No habits on this day.", isReadable: isPlannerSaving)
+        if !showsHabits {
+            quiet("No habits on this day.", title: DayPage.habits.title, isReadable: isPlannerSaving)
         } else {
             FlowLayout(spacing: 6) {
                 ForEach(history.habits) { habit in
@@ -98,8 +105,15 @@ struct HistoryView: View {
         }
     }
 
+    private var showsHabits: Bool {
+        isPlannerSaving ? !history.habits.isEmpty : !history.doneHabits.isEmpty
+    }
+
+    private var worshipTitle: String { String(localized: "Worship") }
+
+    private var separator: String { String(localized: "list.separator", defaultValue: ", ") }
+
     private var worshipLines: [String] {
-        let separator = String(localized: "list.separator", defaultValue: ", ")
         var others = history.extras.map { "\u{2068}\($0.name)\u{2069}" }
         if history.quranPages > 0 {
             let pages = history.quranPages
@@ -117,14 +131,13 @@ struct HistoryView: View {
         return lines.filter { !$0.isEmpty }
     }
 
-    private func quietPart(_ text: LocalizedStringKey, isReadable: Bool) -> some View {
-        quiet(text, isReadable: isReadable)
-            .padding(.horizontal, CardMetrics.padding)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-    }
-
-    private func quiet(_ text: LocalizedStringKey, isReadable: Bool) -> QuietText {
-        QuietText(text: isReadable ? text : "This part can't be read right now.")
+    @ViewBuilder
+    private func quiet(_ text: LocalizedStringKey, title: String, isReadable: Bool) -> some View {
+        if isReadable {
+            QuietText(text: text)
+        } else {
+            UnreadableText(title: title)
+        }
     }
 
     private func card(_ part: Part, title: String, @ViewBuilder content: () -> some View) -> some View {
