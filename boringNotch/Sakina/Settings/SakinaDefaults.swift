@@ -15,6 +15,7 @@ extension LookColor: @retroactive Defaults.Serializable {}
 extension ClockStyle: @retroactive Defaults.Serializable {}
 extension ClockFont: @retroactive Defaults.Serializable {}
 extension CompanionPresence: @retroactive Defaults.Serializable {}
+extension LockScreenGate: @retroactive Defaults.Serializable {}
 
 extension Defaults.Keys {
     static let prayerPreferences = Key<PrayerPreferences>("prayerSettings", default: PrayerPreferences())
@@ -56,6 +57,14 @@ extension Defaults.Keys {
     static let alertAirDropSent = Key<Bool>("alertAirDropSent", default: false)
     static let alertLinkCleaned = Key<Bool>("alertLinkCleaned", default: true)
     static let alertKeepAwakeEnded = Key<Bool>("alertKeepAwakeEnded", default: true)
+    static let alertHeadphones = Key<Bool>("alertHeadphones", default: true)
+    static let lockScreenGate = Key<LockScreenGate?>("lockScreenGate")
+    static let lockScreenMedia = Key<Bool>("lockScreenMedia", default: true)
+    static let lockScreenTimer = Key<Bool>("lockScreenTimer", default: true)
+    static let lockScreenHeadphones = Key<Bool>("lockScreenHeadphones", default: true)
+    static let lockScreenCharging = Key<Bool>("lockScreenCharging", default: true)
+    static let lockScreenAdhan = Key<Bool>("lockScreenAdhan", default: true)
+    static let lockScreenCover = Key<Bool>("lockScreenCover", default: true)
     static let islandStyle = Key<IslandStyle>("islandStyle", default: .night)
     static let lookColor = Key<LookColor>("lookColor", default: .sky)
     static let showsHorizon = Key<Bool>("showsHorizon", default: true)

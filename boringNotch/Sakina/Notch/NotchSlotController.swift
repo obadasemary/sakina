@@ -17,6 +17,7 @@ final class NotchSlotController {
         case surroundings
     }
 
+    @ObservationIgnored var lockedScreen: () -> NotchScreen? = { nil }
     @ObservationIgnored private var slot = NotchSlot()
     private var fullScreens: Set<String> = []
 
@@ -89,6 +90,10 @@ final class NotchSlotController {
         apply(.surroundings)
     }
 
+    func lockedScreenChanged() {
+        apply(.surroundings)
+    }
+
     func layout(on screen: NotchScreen) -> NotchSlotLayout {
         access(keyPath: \.slot)
         return slot.layout(on: screen)
@@ -154,7 +159,7 @@ final class NotchSlotController {
         case .surroundings:
             break
         }
-        let events = next.update(screens: Array(screens.values), at: now)
+        let events = next.update(screens: screens.values + [lockedScreen()].compactMap { $0 }, at: now)
         for case .ended(let id, _) in events {
             posted.remove(id)
         }

@@ -78,7 +78,7 @@ private struct AdhanDismissButton: View {
     }
 }
 
-private struct AdhanLevelMeter: View {
+struct AdhanLevelMeter: View {
     private let weights = [0.45, 0.85, 0.6, 1, 0.4]
 
     var body: some View {

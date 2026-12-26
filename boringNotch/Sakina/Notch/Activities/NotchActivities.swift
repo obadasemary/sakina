@@ -8,6 +8,7 @@ enum NotchActivities {
             PowerActivity(), HUDActivity(), AdhanActivity(), music, SongTitleActivity(), CompanionActivity(), DhikrActivity(),
             TaskAlertActivity(), FocusTimerActivity(), FocusFinishedActivity(),
             LinkCleanedActivity(), KeepAwakeActivity(), KeepAwakeEndedActivity(), AirDropSentActivity(),
+            HeadphonesActivity(),
         ]
         contents.forEach(NotchSlotController.shared.register)
         music.start()
@@ -17,5 +18,7 @@ enum NotchActivities {
         ClipboardController.shared.start()
         PowerAlerts.shared.start()
         KeepAwake.shared.start()
+        HeadphoneMonitor.shared.start()
+        LockScreenController.shared.start()
     }
 }

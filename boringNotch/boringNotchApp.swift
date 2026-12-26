@@ -85,11 +85,25 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         AirDropSent.shared.endAll()
         cleanupDragDetectors()
         cleanupWindows()
+        LockScreenController.shared.quit()
         XPCHelperClient.shared.stopMonitoringAccessibilityAuthorization()
     }
 
     @MainActor
     func screenLockChanged(isLocked: Bool) {
+        NotchSlotController.shared.changeScreens {
+            if !isLocked {
+                LockScreenController.shared.lockChanged(to: false)
+            }
+            replaceNotch(isLocked: isLocked)
+            if isLocked {
+                LockScreenController.shared.lockChanged(to: true)
+            }
+        }
+    }
+
+    @MainActor
+    private func replaceNotch(isLocked: Bool) {
         if isLocked {
             ([vm] + viewModels.values).forEach(NotchSlotController.shared.detach)
         }
@@ -427,6 +441,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 NotchSlotController.shared.changeScreens {
                     self?.cleanupWindows()
                     self?.adjustWindowPosition()
+                    LockScreenController.shared.screensChanged()
                 }
                 self?.setupDragDetectors()
             }

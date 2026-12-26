@@ -9,6 +9,7 @@ struct AlertsSettingsView: View {
     @Default(.alertAirDropSent) private var showsAirDropSent
     @Default(.alertLinkCleaned) private var showsCleanedLinks
     @Default(.alertKeepAwakeEnded) private var showsKeepAwakeEnded
+    @Default(.alertHeadphones) private var showsHeadphones
 
     var body: some View {
         Form {
@@ -32,6 +33,10 @@ struct AlertsSettingsView: View {
                     Text("At 20% and 10%.")
                 }
                 Toggle("Fully charged", isOn: $showsFullyCharged)
+                Toggle(isOn: $showsHeadphones) {
+                    Text("Headphones")
+                    Text("When headphones connect.")
+                }
                 Toggle(isOn: $showsAirDropSent) {
                     Text(verbatim: "AirDrop")
                     Text("When a file from the shelf finishes sending.")

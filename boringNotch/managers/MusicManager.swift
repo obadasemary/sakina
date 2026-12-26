@@ -40,6 +40,7 @@ class MusicManager: ObservableObject {
     @Published var songTitle: String = "I'm Handsome"
     @Published var artistName: String = "Me"
     @Published var albumArt: NSImage = defaultImage
+    private(set) var artworkBundleIdentifier: String?
     @Published var isPlaying = false
     @Published var album: String = "Self Love"
     @Published var isPlayerIdle: Bool = true
@@ -218,6 +219,7 @@ class MusicManager: ObservableObject {
         canFavoriteTrack = sourceController?.supportsFavorite ?? false
         if sourceState?.artwork == nil {
             albumArt = defaultImage
+            artworkBundleIdentifier = nil
         }
         updateFromPlaybackState(sourceState ?? PlaybackState(bundleIdentifier: ""))
     }
@@ -281,7 +283,8 @@ class MusicManager: ObservableObject {
         let bundleChanged = state.bundleIdentifier != self.lastArtworkBundleIdentifier
 
         // Check for artwork changes
-        let artworkChanged = state.artwork != nil && state.artwork != self.artworkData
+        let isAnotherAppsTrack = bundleChanged && (titleChanged || artistChanged)
+        let artworkChanged = state.artwork != nil && (state.artwork != self.artworkData || isAnotherAppsTrack)
         let hasContentChange = titleChanged || artistChanged || albumChanged || artworkChanged || bundleChanged
 
         // Handle artwork and visual transitions for changed content
@@ -289,11 +292,12 @@ class MusicManager: ObservableObject {
             self.triggerFlipAnimation()
 
             if artworkChanged, let artwork = state.artwork {
-                self.updateArtwork(artwork)
+                self.updateArtwork(artwork, from: state.bundleIdentifier)
             } else if state.artwork == nil {
                 // Try to use app icon if no artwork but track changed
                 if let appIconImage = AppIconAsNSImage(for: state.bundleIdentifier) {
                     self.usingAppIconForArtwork = true
+                    self.artworkBundleIdentifier = state.bundleIdentifier
                     self.updateAlbumArt(newAlbumArt: appIconImage)
                 }
             }
@@ -443,13 +447,14 @@ class MusicManager: ObservableObject {
         DispatchQueue.main.async(execute: workItem)
     }
 
-    private func updateArtwork(_ artworkData: Data) {
+    private func updateArtwork(_ artworkData: Data, from bundleIdentifier: String) {
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             guard let self = self else { return }
 
             if let artworkImage = NSImage(data: artworkData) {
                 DispatchQueue.main.async { [weak self] in
                     self?.usingAppIconForArtwork = false
+                    self?.artworkBundleIdentifier = bundleIdentifier
                     self?.updateAlbumArt(newAlbumArt: artworkImage)
                 }
             }

@@ -138,6 +138,16 @@ The Look page in Settings changes how the open notch looks, the clock on Home an
 - If the calendar is on too, a small button on Home switches between the clock and the calendar. If you already used the calendar, Home opens on it.
 - **Companion** is a small lantern, crescent, star or palm beside the closed notch. It brightens in the last ten minutes before each prayer, moves while a dhikr shows, and dims from two hours after Isha until shortly before Fajr. You choose its light, its movement and when it appears, or turn it off. Music, a focus timer and keep awake take its place while they run. With "Reduce motion" on, only its brightness changes.
 
+## Lock screen
+
+Sakina can show a few things beside the camera while your Mac is locked. This is off until you turn it on in the Lock screen page in Settings, unless you had turned on "Show notch on lock screen" before.
+
+- **What it shows** is what is playing, a focus timer, headphones that just connected, charging, and a prayer whose time has come. Each has its own switch. Headphones and charging also need their switch in Alerts, and what is playing needs "Show music live activity" in Media.
+- **What it never shows** is a song's title, artist or lyrics, a station, a reciter, the name of a task, of your headphones or of your city, your clipboard, or the companion. The album cover shows only for music apps, and has its own switch.
+- It is for looking only. It has no buttons, and clicks and keys never reach it.
+- It goes away while the display sleeps, while the screen saver runs and while another user is using the Mac.
+- Apple has no public way to do this, so Sakina uses a private part of macOS. It turns itself off after an update to a new major version of macOS, or if Sakina quits unexpectedly while locking, and Settings says why. It has not been tried yet on a real lock screen with this version.
+
 ## Tools
 
 The Tools tab has three pages: the clipboard, the system monitor, and shortcuts with keep awake. Clipboard history and link cleaning are both off until you turn them on.
@@ -186,7 +196,7 @@ The Tools tab has three pages: the clipboard, the system monitor, and shortcuts 
 
 ### Alerts
 
-- The Alerts page in Settings has switches for these alerts: the start of a task, the charger with Low Power Mode, low battery at 20% and 10%, fully charged, AirDrop, cleaned links and the end of keep awake. It also leads to the adhan and dhikr reminder settings.
+- The Alerts page in Settings has switches for these alerts: the start of a task, the charger with Low Power Mode, low battery at 20% and 10%, fully charged, AirDrop, cleaned links, headphones that connect and the end of keep awake. It also leads to the adhan and dhikr reminder settings.
 - "Fully charged" and "AirDrop" are off until you turn them on. The AirDrop alert says when a file from the shelf finishes sending. It has not been tried with a real device yet.
 - If you had turned the power notifications off before, the three battery alerts stay off.
 
@@ -206,10 +216,10 @@ Done:
 4. Productivity: one priority order for what the closed notch shows, timed tasks with a start alert, focus timers with a daily goal, habits with streaks, an overview of the day and a history of earlier days
 5. Utilities: clipboard history with link cleaning, a system monitor, keep awake, one-tap shortcuts, and one page to choose alerts
 6. Look: four island styles, 11 clocks and a companion
+7. Lock screen: what is playing, the timer, headphones, charging and the adhan
 
-Next, in this order:
+Next:
 
-7. Lock screen: radio, timer, headphones and charging
 8. Release 1.0: an adhan that respects Focus, a full pass over Arabic and English, a performance budget and a review of the religious content
 
 Postponed: a YouTube panel.

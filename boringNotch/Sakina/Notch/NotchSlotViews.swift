@@ -106,7 +106,7 @@ struct NotchSlotHeader: View {
     }
 }
 
-private struct NotchSides: Layout {
+struct NotchSides: Layout {
     let leadingWidth: CGFloat?
     let trailingWidth: CGFloat?
     let gap: CGFloat
