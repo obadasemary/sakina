@@ -20,7 +20,7 @@ public struct WorshipClock: Sendable {
     private static let morningHour = 5
     private static let eveningHour = 15
 
-    private let scheduler: PrayerScheduler?
+    let scheduler: PrayerScheduler?
     private let calendar: Calendar
 
     public init(scheduler: PrayerScheduler?, timeZone: TimeZone) {
