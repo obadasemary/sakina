@@ -71,6 +71,14 @@ public final class PlannerStore {
             && (!areMarkedDaysUnread || (try? readMarkedDays()) != nil)
     }
 
+    public var firstDay: WorshipDay? {
+        _ = file.revision
+        let context = ModelContext(file.container)
+        return [
+            try? firstTaskDay(in: context), try? firstFocusDay(in: context), try? firstMarkedDay(in: context),
+        ].compactMap(\.self).min().map(WorshipDay.init)
+    }
+
     public func tasks(on day: CivilDay) -> [PlannedTask] {
         _ = file.revision
         return (try? readTasks(on: day)) ?? []
@@ -154,6 +162,13 @@ public final class PlannerStore {
         return habitEntries.filter { $0.isVisible(on: day) }.map(\.item)
     }
 
+    func pastHabits(on day: WorshipDay) -> [Habit] {
+        let marked = markedHabits(on: day)
+        return habitEntries.filter {
+            marked.contains($0.item.id) || ($0.addedOn <= day.id && $0.isVisible(on: day))
+        }.map(\.item)
+    }
+
     public func addHabit(name: String, color: HabitColor, on day: WorshipDay) {
         guard let name = name.trimmedOrNil else { return }
         let habit = Habit(id: UUID(), name: name, color: color)
@@ -211,6 +226,27 @@ public final class PlannerStore {
         )
         histories?.byHabit[id] = history
         return history
+    }
+
+    private func firstTaskDay(in context: ModelContext) throws -> String? {
+        let saved = try context.first(by: SortDescriptor(\TaskRecord.day, comparator: .lexical)) {
+            unsaved[$0.id] == nil
+        }
+        return (unsaved.values.map { $0?.day.id } + [saved?.day]).compactMap(\.self).min()
+    }
+
+    private func firstFocusDay(in context: ModelContext) throws -> String? {
+        let saved = try context.first(by: SortDescriptor(\FocusRecord.day, comparator: .lexical)) { $0.seconds > 0 }
+        return (unsavedStretches.values.map(\.day.id) + [saved?.day]).compactMap(\.self).min()
+    }
+
+    private func firstMarkedDay(in context: ModelContext) throws -> String? {
+        let known = Set(habitEntries.map(\.item.id.uuidString))
+        let unsaved = unsavedHabitDays.filter { !known.isDisjoint(with: habitDays[$0] ?? []) }.min()
+        let saved = try context.first(by: SortDescriptor(\HabitDayRecord.day, comparator: .lexical)) {
+            !unsavedHabitDays.contains(WorshipDay(id: $0.day)) && !known.isDisjoint(with: $0.habits)
+        }
+        return [unsaved?.id, saved?.day].compactMap(\.self).min()
     }
 
     private func earlierTasks(before day: CivilDay) -> [PlannedTask] {

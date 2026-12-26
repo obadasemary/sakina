@@ -75,15 +75,12 @@ public final class WorshipStore {
     }
 
     public func summary(of day: WorshipDay) -> DaySummary {
-        let marks = shownMarks(of: day)
-        let tasbeeh: Tasbeeh? = try? Self.decoded(marks.tasbeeh)
-        return DaySummary(
-            prayers: Set(marks.prayers.compactMap(SakinaPrayer.init)),
-            sunnah: Set(marks.sunnah.compactMap(SunnahPrayer.init)),
-            extras: Set(marks.extras.compactMap(UUID.init)),
-            quranPages: marks.quranPages,
-            tasbeeh: tasbeeh ?? Tasbeeh(target: .thirtyThree)
-        )
+        Self.summary(of: shownMarks(of: day))
+    }
+
+    public var firstDay: WorshipDay? {
+        _ = file.revision
+        return try? readFirstDay()
     }
 
     public func toggle(_ prayer: SakinaPrayer, on day: WorshipDay) {
@@ -126,6 +123,11 @@ public final class WorshipStore {
     public func extras(on day: WorshipDay) -> [ExtraWorship] {
         _ = file.revision
         return extraEntries.filter { $0.isVisible(on: day) }.map(\.item)
+    }
+
+    public func extra(_ id: UUID) -> ExtraWorship? {
+        _ = file.revision
+        return extraEntries.index(of: id).map { extraEntries[$0].item }
     }
 
     public func addExtra(name: String, on day: WorshipDay) {
@@ -183,6 +185,21 @@ public final class WorshipStore {
         return marks
     }
 
+    private func readFirstDay() throws -> WorshipDay? {
+        let unsaved = unsavedDays.filter { days[$0].map(isAnythingShown) ?? false }.min()
+        let saved = try ModelContext(file.container)
+            .first(by: SortDescriptor(\DayRecord.day, comparator: .lexical)) {
+                !unsavedDays.contains($0.day) && isAnythingShown(in: $0.marks)
+            }
+        return [unsaved, saved?.day].compactMap(\.self).min().map(WorshipDay.init)
+    }
+
+    private func isAnythingShown(in marks: DayMarks) -> Bool {
+        let summary = Self.summary(of: marks)
+        return !summary.prayers.isEmpty || !summary.sunnah.isEmpty || summary.quranPages > 0
+            || summary.tasbeeh.total > 0 || summary.extras.contains { extraEntries.index(of: $0) != nil }
+    }
+
     private func change(_ day: WorshipDay, _ edit: (inout DayMarks) throws -> Void) {
         guard var marks = try? marks(of: day) else {
             file.noteUnreadable()
@@ -219,6 +236,17 @@ public final class WorshipStore {
             unsavedDays = []
             unsavedEntries = []
         })
+    }
+
+    private static func summary(of marks: DayMarks) -> DaySummary {
+        let tasbeeh: Tasbeeh? = try? decoded(marks.tasbeeh)
+        return DaySummary(
+            prayers: Set(marks.prayers.compactMap(SakinaPrayer.init)),
+            sunnah: Set(marks.sunnah.compactMap(SunnahPrayer.init)),
+            extras: Set(marks.extras.compactMap(UUID.init)),
+            quranPages: marks.quranPages,
+            tasbeeh: tasbeeh ?? Tasbeeh(target: .thirtyThree)
+        )
     }
 
     private static func record(of day: String, in context: ModelContext) throws -> DayRecord? {
