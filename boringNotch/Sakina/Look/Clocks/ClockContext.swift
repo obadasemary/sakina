@@ -72,6 +72,18 @@ struct ClockContext {
         period.map { "\(time) \($0)" } ?? time
     }
 
+    var makkahTimeWithPeriod: String {
+        makkahPeriod.map { "\(makkahTime) \($0)" } ?? makkahTime
+    }
+
+    var makkahName: String {
+        String(localized: "clock.makkahCity", defaultValue: "Makkah")
+    }
+
+    var placeName: String {
+        city ?? String(localized: "clock.here", defaultValue: "Here")
+    }
+
     var untilTitle: String? {
         next.map { String(localized: "clock.until", defaultValue: "Until \($0.prayer.title)") }
     }

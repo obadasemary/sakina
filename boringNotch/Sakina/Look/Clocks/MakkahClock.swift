@@ -3,12 +3,12 @@ import SwiftUI
 extension ClockPen {
     func drawMakkah() {
         row(
-            43, name: String(localized: "clock.makkahCity", defaultValue: "Makkah"), time: clock.makkahTime,
+            43, name: clock.makkahName, time: clock.makkahTime,
             period: clock.makkahPeriod, isMakkah: true
         )
         line(CGPoint(x: 14, y: 59), CGPoint(x: 201, y: 59), .line, 1)
         row(
-            87, name: clock.city ?? String(localized: "clock.here", defaultValue: "Here"), time: clock.time,
+            87, name: clock.placeName, time: clock.time,
             period: clock.period, isMakkah: false
         )
         text(clock.hijri, x: readingX, y: 108, size: 11, reading, role: .secondary)

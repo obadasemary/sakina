@@ -41,6 +41,9 @@ struct ClockCard: View {
 
     private func spoken(_ clock: ClockContext) -> String {
         let time = "\(clock.timeWithPeriod), \(clock.weekday), \(clock.hijri)"
+        if style == .makkah {
+            return "\(clock.makkahName) \(clock.makkahTimeWithPeriod), \(clock.placeName) \(time)"
+        }
         guard style == .untilPrayer, let title = clock.untilTitle, let left = clock.minutesLeft else { return time }
         return "\(title), \(clock.prayerText.length(minutes: left)), \(time)"
     }
