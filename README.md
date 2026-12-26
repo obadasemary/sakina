@@ -102,7 +102,7 @@ One session runs at a time, in one of three modes.
 - When a focus, a break or a timer ends, the notch shows an alert for 30 seconds, with a sound. The sound is on until you turn it off, is silent during the adhan, and never pauses your music. If an adhan alert is showing, this one waits for up to 10 minutes.
 - When the Mac sleeps or you quit Sakina, a Pomodoro or a stopwatch pauses until you resume it. A timer keeps its end time. If it ended less than 10 minutes before the Mac wakes or Sakina opens, you still get the alert.
 - The page shows the focus time of today against a daily goal, 2 hours at first, and of the last seven days. Breaks, pauses, and time while the Mac is asleep or Sakina is closed do not count, and less than a minute is not kept.
-- Focus time belongs to the day it started in, from Fajr to Fajr, as in [Worship](#worship).
+- Focus time belongs to the day it started in, from Fajr to Fajr, as in [Worship](#worship). Resuming a paused session on a later day counts the rest for that day.
 
 ### Alerts, settings and storage
 

@@ -57,7 +57,12 @@ public final class FocusTracker {
     }
 
     public func resume() {
-        change { $0.resume(at: $1) }
+        let now = now()
+        guard var next = session, next.isPaused, next.stretch(at: now) != nil, clock().day(at: now.date) > day else {
+            return change { $0.resume(at: $1) }
+        }
+        next.resume(at: now, inNewStretch: true)
+        replaceSession(with: next, at: now)
     }
 
     public func sleep() {

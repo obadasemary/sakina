@@ -135,25 +135,29 @@ final class StoreFixtureTests {
 
             tracker.resume()
             now = NotchMoment(date: now.date.addingTimeInterval(1200), awakeTime: now.awakeTime + 1200)
-            #expect(tracker.advance().map(\.ending) == [.focus])
+            let events = tracker.advance()
+            #expect(events.map(\.ending) == [.focus])
+            #expect(events.map(\.stretch?.seconds) == [1200])
             #expect(tracker.session?.phase == .shortBreak)
             #expect(store.isSaving)
         }
         let store = PlannerStore(url: url)
         expectTasks(tasks, in: store)
-        #expect([dayBefore, yesterday, today, tomorrow].map(store.focusSeconds) == [2700, 5400, 4500, 0])
+        #expect([dayBefore, yesterday, today, tomorrow].map(store.focusSeconds) == [2700, 5400, 3300, 1200])
         #expect(store.savedSession?.session.round == 2)
 
         let file = StoreFile(PlannerSchema.self, migrations: PlannerMigrations.self, url: url) { _ in }
         let records = try ModelContext(file.container).fetch(
             FetchDescriptor<PlannerSchema.FocusRecord>(sortBy: [SortDescriptor(\.startedAt)])
         )
-        #expect(records.map(\.day) == [dayBefore.id, yesterday.id, today.id, today.id, today.id])
+        #expect(records.map(\.day) == [dayBefore.id, yesterday.id, today.id, today.id, today.id, tomorrow.id])
         #expect(records.prefix(3).map(\.id) == stretches.map(\.stretch.id))
-        #expect(records.map(\.seconds) == [2700, 5400, 900, 1800, 1800])
-        #expect(records.map(\.taskName) == ["Reading", nil, "Code review", "كتابة التقرير", "كتابة التقرير"])
+        #expect(records.map(\.seconds) == [2700, 5400, 900, 1800, 600, 1200])
+        #expect(records.map(\.taskName) == [
+            "Reading", nil, "Code review", "كتابة التقرير", "كتابة التقرير", "كتابة التقرير",
+        ])
         #expect(records.map(\.startedAt) == stretches.map(\.stretch.startedAt) + [
-            focusStart, focusStart.addingTimeInterval(2160),
+            focusStart, focusStart.addingTimeInterval(2160), focusStart.addingTimeInterval(86_400),
         ])
     }
 

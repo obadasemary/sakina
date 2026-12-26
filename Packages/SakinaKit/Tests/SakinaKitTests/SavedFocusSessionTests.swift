@@ -61,6 +61,15 @@ struct SavedFocusSessionTests {
         #expect(session.elapsed(at: moment(5000)) == 4000)
     }
 
+    @Test func aSessionOfTwoDaysKeepsWhatItBookedBefore() throws {
+        let session = try session("""
+        {"booked":3000,"counted":4000,"current":\(Self.stretch),"isOver":false,"isPaused":true,\
+        "mode":{"stopwatch":{}},"phase":"focus","round":1,"taskName":"Report","unreported":[]}
+        """)
+        #expect(session.elapsed(at: moment(5000)) == 4000)
+        #expect(session.stretch(at: moment(5000))?.seconds == 1000)
+    }
+
     @Test(arguments: [
         ("shortBreak", "focus", 1, FocusSession.Phase.shortBreak, FocusSession.Ending.focus),
         ("longBreak", "focus", 4, .longBreak, .focus),

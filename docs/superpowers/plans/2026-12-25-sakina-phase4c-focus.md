@@ -41,7 +41,7 @@
 
 1. **The lid is closed for ten minutes during a 25 minute timer.** It ends at the time first promised, and only 15 minutes count as focus. Pinned in Task 1.
 2. **The Mac loses power during a stopwatch.** After launch it is paused, with at most a minute missing. Pinned in Task 2.
-3. **A session starts at 04:50 and ends after Fajr.** All of it belongs to the day that was ending. Pinned in Task 2.
+3. **A session starts at 04:50 and ends after Fajr.** All of it belongs to the day that was ending. A session paused before Fajr and resumed after it is different: what it counted before stays on the old day, and the rest belongs to the new one. Pinned in Task 2.
 4. **The clock is moved by an hour during a Pomodoro.** The time left does not change. Pinned in Task 1.
 5. **A timer runs out during the adhan.** Its alert comes after the adhan if that is within ten minutes, and not at all otherwise. Pinned in Task 3.
 

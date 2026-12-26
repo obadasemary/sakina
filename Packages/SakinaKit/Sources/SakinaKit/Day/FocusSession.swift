@@ -19,7 +19,7 @@ public struct FocusLengths: Codable, Equatable, Sendable {
 public struct FocusSession: Codable, Equatable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case mode, taskName, phase, round, isPaused, isOver
-        case current, counted, countingFrom, timerEnd, timerLeft, unreported
+        case current, counted, booked, countingFrom, timerEnd, timerLeft, unreported
     }
 
     public enum Mode: Codable, Equatable, Sendable {
@@ -97,6 +97,7 @@ public struct FocusSession: Codable, Equatable, Sendable {
 
     private var current: Stretch?
     private var counted: TimeInterval
+    private var booked: Int?
     private var countingFrom: Mark?
     private var timerEnd: Date?
     private var timerLeft: TimeInterval?
@@ -119,7 +120,7 @@ public struct FocusSession: Codable, Equatable, Sendable {
 
     public func stretch(at now: NotchMoment) -> Stretch? {
         guard var stretch = current else { return nil }
-        stretch.seconds = Int(elapsed(at: now))
+        stretch.seconds = Int(elapsed(at: now)) - (booked ?? 0)
         return stretch
     }
 
@@ -152,8 +153,12 @@ public struct FocusSession: Codable, Equatable, Sendable {
         isPaused = true
     }
 
-    public mutating func resume(at now: NotchMoment) {
+    public mutating func resume(at now: NotchMoment, inNewStretch: Bool = false) {
         guard isPaused else { return }
+        if inNewStretch, current != nil {
+            booked = Int(elapsed(at: now))
+            current = newStretch(at: now)
+        }
         countingFrom = Mark(date: now.date, awakeTime: now.awakeTime)
         timerEnd = timerLeft.map(now.date.addingTimeInterval)
         timerLeft = nil
@@ -218,9 +223,14 @@ public struct FocusSession: Codable, Equatable, Sendable {
 
     private mutating func startFocus(at now: NotchMoment) {
         phase = .focus
-        current = Stretch(id: UUID(), startedAt: now.date, taskName: taskName, seconds: 0)
+        current = newStretch(at: now)
         counted = 0
+        booked = nil
         countingFrom = Mark(date: now.date, awakeTime: now.awakeTime)
+    }
+
+    private func newStretch(at now: NotchMoment) -> Stretch {
+        Stretch(id: UUID(), startedAt: now.date, taskName: taskName, seconds: 0)
     }
 
     private mutating func endPhases(until now: NotchMoment) {
@@ -265,7 +275,7 @@ public struct FocusSession: Codable, Equatable, Sendable {
     }
 
     private mutating func report(_ ending: Ending, at date: Date) {
-        current?.seconds = Int(counted.rounded())
+        current?.seconds = Int(counted.rounded()) - (booked ?? 0)
         unreported.append(Event(ending: ending, at: date, stretch: current))
         current = nil
     }

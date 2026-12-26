@@ -17,6 +17,7 @@ final class FocusTrackerTests {
     private let time: TestTime
     private let yesterday = WorshipDay(id: "2027-01-14")
     private let today = WorshipDay(id: "2027-01-15")
+    private let tomorrow = WorshipDay(id: "2027-01-16")
 
     private var url: URL { folder.appending(path: "Sakina/Planner.store") }
 
@@ -45,8 +46,143 @@ final class FocusTrackerTests {
         reopened.resume()
         run(reopened, minutes: 10)
         reopened.end()
+        #expect(PlannerStore(url: url).focusSeconds(on: yesterday) == 900)
+        #expect(PlannerStore(url: url).focusSeconds(on: today) == 600)
+    }
+
+    @Test(arguments: [
+        (.stopwatch, nil), (.pomodoro(FocusLengths()), .focus), (.timer(minutes: 25), .timer),
+    ] as [(FocusSession.Mode, FocusSession.Ending?)])
+    func aSessionResumedOnALaterDayCountsForThatDay(mode: FocusSession.Mode, ending: FocusSession.Ending?) throws {
+        let tracker = tracker(on: PlannerStore(url: url))
+        tracker.start(mode, taskName: "Report")
+        run(tracker, minutes: 10)
+        time.pass(30.5)
+        tracker.pause()
+        time.pass(64_800)
+        let paused = try #require(tracker.session)
+        let resumedAt = time.date
+
+        tracker.resume()
+        let resumed = try #require(tracker.session)
+        #expect(!resumed.isPaused)
+        #expect(resumed.elapsed(at: time.now) == 630.5)
+        #expect(resumed.remaining(at: time.now) == paused.remaining(at: time.now))
+        #expect(resumed.phase == paused.phase)
+        #expect(resumed.round == paused.round)
+        #expect(resumed.stretch(at: time.now)?.id != paused.stretch(at: time.now)?.id)
+        #expect(resumed.stretch(at: time.now)?.startedAt == resumedAt)
+        #expect(resumed.stretch(at: time.now)?.taskName == "Report")
+        #expect(tracker.focusSeconds(on: today) == 630)
+        #expect(tracker.focusSeconds(on: tomorrow) == 0)
+        #expect(PlannerStore(url: url).focusSeconds(on: today) == 630)
+        #expect(PlannerStore(url: url).savedSession?.day == tomorrow.id)
+        #expect(PlannerStore(url: url).savedSession?.session == resumed)
+
+        run(tracker, minutes: 14)
+        time.pass(29.5)
+        let events = tracker.advance()
+        #expect(events.map(\.ending) == (ending.map { [$0] } ?? []))
+        #expect(events.allSatisfy { $0.stretch?.seconds == 870 && $0.stretch?.startedAt == resumedAt })
+        #expect(tracker.focusSeconds(on: today) == 630)
+        #expect(tracker.focusSeconds(on: tomorrow) == 870)
+        tracker.end()
+        #expect(PlannerStore(url: url).focusSeconds(on: today) == 630)
+        #expect(PlannerStore(url: url).focusSeconds(on: tomorrow) == 870)
+    }
+
+    @Test func everyLaterDayOfASessionCountsOnce() {
+        let first = tracker(on: PlannerStore(url: url))
+        first.start(.stopwatch, taskName: nil)
+        run(first, minutes: 10)
+        first.quit()
+        time.pass(86_400)
+
+        let second = tracker(on: PlannerStore(url: url))
+        _ = second.restore()
+        second.resume()
+        run(second, minutes: 5)
+        second.pause()
+        second.resume()
+        run(second, minutes: 2)
+        #expect(second.focusSeconds(on: today) == 600)
+        #expect(second.focusSeconds(on: tomorrow) == 420)
+        time.pass(86_400)
+        time.awakeTime = 5
+
+        let third = tracker(on: PlannerStore(url: url))
+        _ = third.restore()
+        #expect(third.focusSeconds(on: today) == 600)
+        #expect(third.focusSeconds(on: tomorrow) == 420)
+        third.resume()
+        #expect(third.session?.elapsed(at: time.now) == 1020)
+        run(third, minutes: 3)
+        third.end()
+        let store = PlannerStore(url: url)
+        #expect([today, tomorrow, tomorrow.adding(1)].map(store.focusSeconds) == [600, 420, 180])
+    }
+
+    @Test func aSessionResumedOnTheSameDayKeepsItsStretch() {
+        let tracker = tracker(on: PlannerStore(url: url))
+        tracker.start(.stopwatch, taskName: nil)
+        let stretch = tracker.session?.stretch(at: time.now)
+        run(tracker, minutes: 10)
+        tracker.pause()
+        time.pass(3600)
+        tracker.resume()
+        run(tracker, minutes: 5)
+        #expect(tracker.session?.stretch(at: time.now)?.id == stretch?.id)
+        #expect(tracker.session?.stretch(at: time.now)?.seconds == 900)
+        #expect(PlannerStore(url: url).focusSeconds(on: today) == 900)
+    }
+
+    @Test func aTimerThatNeverPausedStaysOnItsDay() throws {
+        let fajr = try #require(scheduler.times(onDayOf: time.date).times[.fajr])
+        time.date = fajr.addingTimeInterval(-600)
+        let tracker = tracker(on: PlannerStore(url: url))
+        tracker.start(.timer(minutes: 25), taskName: nil)
+        run(tracker, minutes: 15)
+        tracker.resume()
+        #expect(run(tracker, minutes: 10).map(\.stretch?.seconds) == [1500])
         #expect(PlannerStore(url: url).focusSeconds(on: yesterday) == 1500)
         #expect(PlannerStore(url: url).focusSeconds(on: today) == 0)
+    }
+
+    @Test func aBreakResumedOnALaterDayLeavesTheFocusWhereItWas() {
+        let tracker = tracker(on: PlannerStore(url: url))
+        tracker.start(.pomodoro(FocusLengths()), taskName: nil)
+        time.pass(1560)
+        tracker.pause()
+        time.pass(86_400)
+        #expect(tracker.focusSeconds(on: tomorrow) == 0)
+        tracker.resume()
+        #expect(tracker.session?.phase == .shortBreak)
+        #expect(tracker.session?.remaining(at: time.now) == 240)
+        run(tracker, minutes: 4)
+        #expect(tracker.focusSeconds(on: today) == 1500)
+        #expect(tracker.focusSeconds(on: tomorrow) == 0)
+        tracker.startNextFocus()
+        run(tracker, minutes: 25)
+        #expect(tracker.focusSeconds(on: today) == 1500)
+        #expect(tracker.focusSeconds(on: tomorrow) == 1500)
+        #expect(PlannerStore(url: url).focusSeconds(on: today) == 1500)
+        #expect(PlannerStore(url: url).focusSeconds(on: tomorrow) == 1500)
+    }
+
+    @Test func aFocusAfterAResumedOneCountsWhole() {
+        let tracker = tracker(on: PlannerStore(url: url))
+        tracker.start(.pomodoro(FocusLengths()), taskName: nil)
+        run(tracker, minutes: 10)
+        tracker.pause()
+        time.pass(86_400)
+        tracker.resume()
+        run(tracker, minutes: 20)
+        tracker.startNextFocus()
+        run(tracker, minutes: 10)
+        #expect(tracker.focusSeconds(on: tomorrow) == 1500)
+        run(tracker, minutes: 15)
+        #expect(PlannerStore(url: url).focusSeconds(on: today) == 600)
+        #expect(PlannerStore(url: url).focusSeconds(on: tomorrow) == 2400)
     }
 
     @Test func eachFocusOfAPomodoroChoosesItsOwnDay() throws {
