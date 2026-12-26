@@ -32,7 +32,8 @@ struct OverviewView: View {
         let nextRedraw = min(services.nextMinute, next?.time ?? .distantFuture)
         VStack(spacing: 6) {
             OverviewClock(
-                day: day, now: services.now, hasEarlierDay: firstDay.map { $0 < day } ?? false, isSaving: isSaving
+                day: day, now: services.now, timeText: services.timeText,
+                hasEarlierDay: firstDay.map { $0 < day } ?? false, isSaving: isSaving
             )
             CardRow(shares: [1.35, 1]) {
                 TaskSection(card: task, text: services.timeText, open: openTasks)
@@ -250,9 +251,9 @@ private struct PlayingSection: View {
     @ObservedObject private var music = MusicManager.shared
 
     var body: some View {
-        if music.isPlaying || music.isConnecting {
+        let name = music.songTitle.isEmpty ? music.artistName : music.songTitle
+        if music.isPlaying || music.isConnecting, !name.isEmpty {
             let caption = String(localized: "Now playing")
-            let name = music.songTitle.isEmpty ? music.artistName : music.songTitle
             OverviewCard(label: caption, value: name, action: openHome) {
                 HStack(spacing: 8) {
                     Image(nsImage: music.albumArt)

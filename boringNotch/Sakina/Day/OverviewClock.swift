@@ -5,6 +5,7 @@ import SwiftUI
 struct OverviewClock: View {
     let day: WorshipDay
     let now: Date
+    let timeText: PrayerTimeText
     let hasEarlierDay: Bool
     let isSaving: Bool
 
@@ -32,7 +33,7 @@ struct OverviewClock: View {
                 NotSavingText()
             }
             Spacer(minLength: 0)
-            Text(PlannerServices.shared.timeText.shortTime(now))
+            Text(timeText.shortTime(now))
                 .font(.system(size: 12.5, weight: .semibold))
                 .monospacedDigit()
                 .foregroundStyle(.white)
