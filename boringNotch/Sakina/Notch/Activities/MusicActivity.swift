@@ -76,7 +76,7 @@ private struct MusicArtwork: View {
                 .frame(width: vm.musicSide, height: vm.musicSide)
             if coordinator.showsInlineSongTitle {
                 MarqueeText(
-                    .constant(music.songTitle), textColor: music.inlineTitleColor, minDuration: 0.4, frameWidth: 100
+                    .constant(music.shownTitle), textColor: music.inlineTitleColor, minDuration: 0.4, frameWidth: 100
                 )
                 .frame(width: 100)
                 .padding(.trailing, vm.inlineTitleWidth - 100)
@@ -136,7 +136,7 @@ private struct SongTitleRow: View {
             Image(systemName: "music.note")
             GeometryReader { geo in
                 MarqueeText(
-                    .constant(music.songTitle + " - " + music.artistName),
+                    .constant([music.shownTitle, music.artistName].filter { !$0.isEmpty }.joined(separator: " - ")),
                     textColor: Defaults[.playerColorTinting]
                         ? Color(nsColor: music.avgColor).ensureMinimumBrightness(factor: 0.6) : .gray,
                     minDuration: 1,

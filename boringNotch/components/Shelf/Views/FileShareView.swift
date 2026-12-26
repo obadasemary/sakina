@@ -22,7 +22,7 @@ struct FileShareView: View {
     @State private var isProcessing = false
     
     private var selectedProvider: QuickShareProvider {
-        quickShare.availableProviders.first(where: { $0.id == quickShareProvider }) ?? QuickShareProvider(id: "System Share Menu", imageData: nil, supportsRawText: true)
+        quickShare.availableProviders.first(where: { $0.id == quickShareProvider }) ?? QuickShareProvider(id: QuickShareProvider.systemMenuID, imageData: nil, supportsRawText: true)
     }
 
     var body: some View {
@@ -77,7 +77,7 @@ struct FileShareView: View {
                         .animation(.spring(response: 0.36, dampingFraction: 0.7), value: vm.dropZoneTargeting)
                 }
 
-                Text(selectedProvider.id)
+                Text(selectedProvider.title)
                     .font(.system(.headline, design: .rounded))
                     .foregroundStyle(.look(.ink).opacity(0.8))
 

@@ -43,9 +43,9 @@ struct OnboardingView: View {
             case .cameraPermission:
                 PermissionRequestView(
                     icon: Image(systemName: "camera.fill"),
-                    title: "Enable Camera Access",
-                    description: "Sakina includes a mirror feature that lets you quickly check your appearance using your camera, right from the notch. Camera access is required only to show this live preview. You can turn the mirror feature on or off at any time in the app.",
-                    privacyNote: "Your camera is never used without your consent, and nothing is recorded or stored.",
+                    title: String(localized: "Enable Camera Access"),
+                    description: String(localized: "Sakina includes a mirror feature that lets you quickly check your appearance using your camera, right from the notch. Camera access is required only to show this live preview. You can turn the mirror feature on or off at any time in the app."),
+                    privacyNote: String(localized: "Your camera is never used without your consent, and nothing is recorded or stored."),
                     onAllow: {
                         Task {
                             await requestCameraPermission()
@@ -65,9 +65,9 @@ struct OnboardingView: View {
             case .calendarPermission:
                 PermissionRequestView(
                     icon: Image(systemName: "calendar"),
-                    title: "Enable Calendar Access",
-                    description: "Sakina can show all your upcoming events in one place. Access to your calendar is needed to display your schedule.",
-                    privacyNote: "Your calendar data is only used to show your events and is never shared.",
+                    title: String(localized: "Enable Calendar Access"),
+                    description: String(localized: "Sakina can show all your upcoming events in one place. Access to your calendar is needed to display your schedule."),
+                    privacyNote: String(localized: "Your calendar data is only used to show your events and is never shared."),
                     onAllow: {
                         Task {
                                 await requestCalendarPermission()
@@ -87,9 +87,9 @@ struct OnboardingView: View {
                 case .remindersPermission:
                     PermissionRequestView(
                         icon: Image(systemName: "checklist"),
-                        title: "Enable Reminders Access",
-                        description: "Sakina can show your scheduled reminders alongside your calendar events. Access to Reminders is needed to display your reminders.",
-                        privacyNote: "Your reminders data is only used to show your reminders and is never shared.",
+                        title: String(localized: "Enable Reminders Access"),
+                        description: String(localized: "Sakina can show your scheduled reminders alongside your calendar events. Access to Reminders is needed to display your reminders."),
+                        privacyNote: String(localized: "Your reminders data is only used to show your reminders and is never shared."),
                         onAllow: {
                             Task {
                                 await requestRemindersPermission()
@@ -109,9 +109,9 @@ struct OnboardingView: View {
             case .accessibilityPermission:
                 PermissionRequestView(
                     icon: Image(systemName: "hand.raised.fill"),
-                    title: "Enable Accessibility Access",
-                    description: "Accessibility access is required to replace system notifications with the Sakina HUD. This allows the app to intercept media and brightness events to display custom HUD overlays.",
-                    privacyNote: "Accessibility access is used only to improve media and brightness notifications. No data is collected or shared.",
+                    title: String(localized: "Enable Accessibility Access"),
+                    description: String(localized: "Accessibility access is required to replace system notifications with the Sakina HUD. This allows the app to intercept media and brightness events to display custom HUD overlays."),
+                    privacyNote: String(localized: "Accessibility access is used only to improve media and brightness notifications. No data is collected or shared."),
                     onAllow: {
                         Task {
                             await requestAccessibilityPermission()

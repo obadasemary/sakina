@@ -37,12 +37,12 @@ class MusicManager: ObservableObject {
     }
 
     // Published properties for UI
-    @Published var songTitle: String = "I'm Handsome"
-    @Published var artistName: String = "Me"
+    @Published var songTitle: String = ""
+    @Published var artistName: String = ""
     @Published var albumArt: NSImage = defaultImage
     private(set) var artworkBundleIdentifier: String?
     @Published var isPlaying = false
-    @Published var album: String = "Self Love"
+    @Published var album: String = ""
     @Published var isPlayerIdle: Bool = true
     @Published var animations: BoringAnimations = .init()
     @Published var avgColor: NSColor = .white
@@ -61,14 +61,20 @@ class MusicManager: ObservableObject {
     @Published var isFavoriteTrack: Bool = false
     @Published var isLive = false
     @Published var isConnecting = false
+
+    var shownTitle: String {
+        let isSilent = !isPlaying && !isConnecting && songTitle.isEmpty && artistName.isEmpty
+        return isSilent ? String(localized: "Nothing is playing.") : songTitle
+    }
+
     @Published private(set) var positionJump = 0
 
     private var artworkData: Data? = nil
 
     // Store last values at the time artwork was changed
-    private var lastArtworkTitle: String = "I'm Handsome"
-    private var lastArtworkArtist: String = "Me"
-    private var lastArtworkAlbum: String = "Self Love"
+    private var lastArtworkTitle: String = ""
+    private var lastArtworkArtist: String = ""
+    private var lastArtworkAlbum: String = ""
     private var lastArtworkBundleIdentifier: String? = nil
 
     @Published var isFlipping: Bool = false

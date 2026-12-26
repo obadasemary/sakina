@@ -140,13 +140,13 @@ struct InlineHUD: View {
     func Type2Name(_ type: SneakContentType) -> String {
         switch(type) {
             case .volume:
-                return "Volume"
+                return String(localized: "hud.volume", defaultValue: "Volume")
             case .brightness:
-                return "Brightness"
+                return String(localized: "hud.brightness", defaultValue: "Brightness")
             case .backlight:
-                return "Backlight"
+                return String(localized: "hud.backlight", defaultValue: "Backlight")
             case .mic:
-                return "Mic"
+                return String(localized: "hud.mic", defaultValue: "Mic")
             default:
                 return ""
         }
