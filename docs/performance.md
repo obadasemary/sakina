@@ -47,5 +47,5 @@ An off-screen window is not a real screen: a display that refreshes 120 times a 
 1. `idle --seconds 300`, with the companion on, then off.
 2. `music`, with the notch closed and a real player.
 3. `radio`, with sound.
-4. `open`, on Home with a long song title.
+4. `open`, once on each tab: on Home with a long song title, and on the Quran page with the radio on.
 5. `idle --start-memory <MB from step 1>`, after 8 hours of normal use.
