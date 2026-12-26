@@ -305,7 +305,7 @@ struct ClipboardFilterTests {
 
     @Test(arguments: [
         "<meta charset='utf-8'><a href=\"https://a.com/?a=1&amp;b=2\">https://a.com/?a=1&amp;b=2</a>",
-        "<html><head><title>x</title></head><body><!--StartFragment--><a href='x'>A &amp;\n page</a></body></html>",
+        "<html><head><title>x</title></head><body><!--StartFragment--><a href='https://a.com/?a=1&b=2'>A &amp;\n page</a></body></html>",
     ])
     func aLinkWithBrowserExtrasCanBeReplaced(html: String) {
         let clipboard = FakeClipboard(
@@ -325,6 +325,7 @@ struct ClipboardFilterTests {
 
     @Test(arguments: [
         "<p>Read <a href='x'>\(link)</a></p>", "<a href='x'>\(link)<img src='x'></a>", "<a href='x'>Other</a>", "",
+        "<a href='https://b.com/'>\(link)</a>", "<a href='\(link)'>\(link)</a><a href='https://b.com/'></a>",
         "<p></p>",
     ])
     func aLinkInsideRealRichTextCannotBeReplaced(html: String) {
@@ -372,6 +373,18 @@ struct ClipboardFilterTests {
     }
 
     @Test(arguments: [
+        ("<a href=\"https://a.com/?a=1&amp;b=2\">a</a>", ["https://a.com/?a=1&b=2"]),
+        ("<A data-href='n' HREF = 'x' href='y'>a</A><a href=z>b</a>", ["x", "z"]),
+        ("<a title='href=n' name=q/href='x'>a</a>", []),
+        ("<a disabled href='x'/>", ["x"]),
+        ("<a href='a>b'>a</a><a>c</a><b href='n'>d</b>", ["a>b"]),
+        ("<a href>a</a>", [""]),
+    ])
+    func htmlShowsWhereItsLinksLead(html: String, targets: [String]) {
+        #expect(HTMLText.linkTargets(in: html) == targets)
+    }
+
+    @Test(arguments: [
         "a<img src='x'>", "a<IMG/>", "<svg></svg>a", "<picture></picture>", "<head><img src='x'></head>a",
         "<video src='x'></video>a", "a<AUDIO controls>", "<iframe src='x'></iframe>a", "<object>a</object>",
         "a<embed src='x'>", "<canvas>a</canvas>", "a<!-- b", "a<script>b", "a<b title='c", "<head>a",
@@ -381,7 +394,7 @@ struct ClipboardFilterTests {
     }
 
     @Test(arguments: [
-        "<", "<!--", "<!---->", "&", "&amp", "?", "=", "<a", "<a>", "<script></script>", "<a title='", " ",
+        "<a x='", "<a =", "<a href=x ", "/", "<", "<!--", "<!---->", "&", "&amp", "?", "=", "<a", "<a>", "<script></script>", "<a title='", " ",
     ])
     nonisolated func hostileHTMLIsReadInTime(part: String) {
         let html = hostileText(part)

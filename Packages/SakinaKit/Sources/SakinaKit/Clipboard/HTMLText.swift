@@ -17,8 +17,17 @@ enum HTMLText {
     private static let longestEntity = 16
 
     static func visibleText(in html: String) -> String? {
+        content(of: html)?.text
+    }
+
+    static func linkTargets(in html: String) -> [String]? {
+        content(of: html)?.targets
+    }
+
+    private static func content(of html: String) -> (text: String, targets: [String])? {
         let html = Array(html.unicodeScalars)
         var text = String.UnicodeScalarView()
+        var targets: [String] = []
         var isInHead = false
         var index = 0
 
@@ -28,6 +37,9 @@ enum HTMLText {
                 index = end + 3
             } else if html[index] == "<", let tag = tag(in: html, at: index) {
                 guard let end = tag.end, !mediaTags.contains(tag.name) else { return nil }
+                if tag.name == "a", !tag.isClosing, let target = linkTarget(in: html[(index + 2)..<(end - 1)]) {
+                    targets.append(target)
+                }
                 index = end
                 if tag.name == "head" {
                     isInHead = !tag.isClosing
@@ -48,7 +60,47 @@ enum HTMLText {
         }
         guard !isInHead else { return nil }
 
-        return text.split(whereSeparator: \.properties.isWhitespace).map { String($0) }.joined(separator: " ")
+        let words = text.split(whereSeparator: \.properties.isWhitespace).map { String($0) }
+        return (words.joined(separator: " "), targets)
+    }
+
+    private static func linkTarget(in attributes: ArraySlice<Unicode.Scalar>) -> String? {
+        var rest = attributes
+        func skipSpace() {
+            rest = rest.drop(while: \.properties.isWhitespace)
+        }
+        while !rest.isEmpty {
+            rest = rest.drop { $0.properties.isWhitespace || $0 == "/" }
+            let name = rest.prefix { !$0.properties.isWhitespace && $0 != "=" && $0 != "/" }
+            rest = rest.dropFirst(name.count)
+            skipSpace()
+            var value: ArraySlice<Unicode.Scalar> = []
+            if rest.first == "=" {
+                rest = rest.dropFirst()
+                skipSpace()
+                if let quote = rest.first, quote == "\"" || quote == "'" {
+                    value = rest.dropFirst().prefix { $0 != quote }
+                    rest = rest.dropFirst(value.count + 2)
+                } else {
+                    value = rest.prefix { !$0.properties.isWhitespace }
+                    rest = rest.dropFirst(value.count)
+                }
+            }
+            if name.count == 4, starts(Array(name), at: 0, with: "href") { return decoded(value) }
+        }
+        return nil
+    }
+
+    private static func decoded(_ text: ArraySlice<Unicode.Scalar>) -> String {
+        let text = Array(text)
+        var decoded = String.UnicodeScalarView()
+        var index = 0
+        while index < text.count {
+            let (scalar, next) = scalar(in: text, at: index)
+            decoded.append(scalar)
+            index = next
+        }
+        return String(decoded)
     }
 
     private static func tag(

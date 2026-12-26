@@ -149,7 +149,7 @@ The Tools tab has one page so far, the clipboard. Clipboard history and link cle
 ### Link cleaning
 
 - When you copy a link, Sakina takes out the parts that only track you, such as `utm_source` and `fbclid`, and puts the clean link on the clipboard, when it can do so safely. The notch says so for 3 seconds, unless you turn off "Cleaned links" in the Alerts settings. "Copy original link" in the history brings the first link back, and so does "Undo" when only link cleaning is on.
-- It works on your Mac, without opening the link or using the internet. Signed links, such as private downloads, links inside a longer text and links copied together with other content, such as an image or formatted text, are left as they are.
+- It works on your Mac, without opening the link or using the internet. Signed links, such as private downloads, links inside a longer text and links copied together with other content, such as an image or a longer formatted text, are left as they are. A copied link whose formatting only shows that same link loses the formatting.
 - It works without the history, and then only the last cleaned link is remembered.
 
 ### Permission and settings

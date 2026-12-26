@@ -25,7 +25,8 @@ public enum LinkCleaner {
         else { return nil }
         let parameters = split(query, at: "&")
         let names = parameters.map { String(split($0[...], at: "=")[0]).lowercased() }
-        guard !names.contains(where: { $0.contains("signature") || signatureNames.contains($0) }) else { return nil }
+        let plainNames = names.map { $0.removingPercentEncoding?.lowercased() ?? $0 }
+        guard !plainNames.contains(where: { $0.contains("signature") || signatureNames.contains($0) }) else { return nil }
 
         let siteNames = siteNames(host: link.host, path: link.path)
         func isTracking(_ name: String) -> Bool {

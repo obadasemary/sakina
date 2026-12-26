@@ -19,6 +19,9 @@ struct ClipboardLineTests {
         let marks = "a" + String(repeating: "\u{301}", count: 100_000)
         #expect(ClipboardContent.text(marks).line?.unicodeScalars.count == 400)
         #expect(ClipboardContent.text(String(repeating: " ", count: 199_999) + "b").line == "b")
+        let almostFull = String(repeating: "a", count: 399)
+        #expect(ClipboardContent.text(almostFull + " b").line == almostFull)
+        #expect(ClipboardContent.text(almostFull + "a b").line == almostFull + "a")
     }
 
     @Test

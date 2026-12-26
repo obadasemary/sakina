@@ -128,6 +128,7 @@ public struct ClipboardFilter: Equatable, Sendable {
         }
         if types.contains(Self.htmlType) {
             guard let html = clipboard.string(forType: Self.htmlType), !isTooLong(html),
+                let targets = HTMLText.linkTargets(in: html), targets.allSatisfy({ trimmed($0) == link }),
                 let visible = HTMLText.visibleText(in: html),
                 visible == link || title(of: link, on: clipboard, types: types) == .found(visible)
             else { return false }

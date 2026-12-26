@@ -16,6 +16,11 @@ struct ClipboardPageView: View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .onAppear { controller.refreshAccess() }
+            .onReceive(appActivations) { _ in controller.refreshAccess() }
+    }
+
+    private var appActivations: NotificationCenter.Publisher {
+        NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didActivateApplicationNotification)
     }
 
     @ViewBuilder

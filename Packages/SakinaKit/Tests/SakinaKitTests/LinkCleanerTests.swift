@@ -52,6 +52,7 @@ struct LinkCleanerTests {
         #"https://a.com\b?utm_source=x"#, "https://a.com/p?utm_source=x;id=4", "https://a.com/p?utm_source;id=4&b=1",
         "https://youtu.be/abc?si=Q1;t=42", "https://a.com/f?x-oss-signature=1&utm_source=x",
         "https://a.com/f?utm_source=x&q-signature=1", "https://a.com/f?X-Signature-V2=1&utm_source=x",
+        "https://a.com/f?%73ig=1&utm_source=x", "https://a.com/f?X-Amz-%53ignature=1&utm_source=x",
         "\u{200F}https://a.com/?utm_source=x",
     ])
     func leavesTheRestAlone(text: String) {

@@ -18,12 +18,12 @@ extension ClipboardContent {
                 hasSpaceBefore = count > 0
                 continue
             }
+            guard count + (hasSpaceBefore ? 1 : 0) < longestLine else { break }
             if hasSpaceBefore {
                 line.append(" ")
                 count += 1
                 hasSpaceBefore = false
             }
-            guard count < longestLine else { break }
             line.append(scalar)
             count += 1
         }
