@@ -420,14 +420,14 @@ public struct ClipboardOptions: Equatable, Sendable {
     static let shared: ClipboardController
     let recorder: ClipboardRecorder
     private(set) var access: Access
-    private(set) var isPaused: Bool                        // not saved
+    private(set) var isPaused: Bool                        // saved as clipboardPaused; both switches off clears it
     func start()
     func turnOn()                                          // both switches
     func setPaused(_ paused: Bool)
     func refreshAccess()
 }
 extension Defaults.Keys {
-    recordsClipboard: Bool false, cleansLinks: Bool false, clipboardLifetime: ClipboardLifetime .day,
+    recordsClipboard: Bool false, cleansLinks: Bool false, clipboardPaused: Bool false, clipboardLifetime: ClipboardLifetime .day,
     neverRecordApps: Set<String> ClipboardFilter.defaultNeverRecord, skipsSecrets: Bool true, alertLinkCleaned: Bool true
 }
 ```

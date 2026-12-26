@@ -23,7 +23,7 @@ final class ClipboardController {
 
     let recorder: ClipboardRecorder
     private(set) var access: Access
-    private(set) var isPaused = false
+    private(set) var isPaused = Defaults[.clipboardPaused]
     private(set) var lastTrackerCount = 0
 
     private let readAccess: () -> Access
@@ -76,13 +76,14 @@ final class ClipboardController {
     func turnOn() {
         Defaults[.recordsClipboard] = true
         Defaults[.cleansLinks] = true
-        isPaused = false
+        setPaused(false)
         settingsChanged()
     }
 
     func setPaused(_ paused: Bool) {
         guard paused != isPaused else { return }
         isPaused = paused
+        Defaults[.clipboardPaused] = paused
         updateTimer()
     }
 
@@ -104,6 +105,9 @@ final class ClipboardController {
         }
         if !Defaults[.cleansLinks] {
             recorder.forgetLastCleaning()
+            if !isRecording {
+                setPaused(false)
+            }
         }
         removeExpired()
         refreshAccess()

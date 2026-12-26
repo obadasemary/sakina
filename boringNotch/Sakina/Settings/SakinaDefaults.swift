@@ -39,6 +39,7 @@ extension Defaults.Keys {
     static let toolsPage = Key<ToolsPage>("toolsPage", default: .clipboard)
     static let recordsClipboard = Key<Bool>("recordsClipboard", default: false)
     static let cleansLinks = Key<Bool>("cleansLinks", default: false)
+    static let clipboardPaused = Key<Bool>("clipboardPaused", default: false)
     static let clipboardLifetime = Key<ClipboardLifetime>("clipboardLifetime", default: .day)
     static let neverRecordApps = Key<Set<String>>("neverRecordApps", default: ClipboardFilter.defaultNeverRecord)
     static let skipsSecrets = Key<Bool>("skipsSecrets", default: true)

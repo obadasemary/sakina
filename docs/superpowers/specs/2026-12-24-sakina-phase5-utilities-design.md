@@ -66,7 +66,9 @@ rest follows.
 "Turn on" button, which turns on both history and link cleaning. Each has its
 own switch in Settings, and either works without the other. With cleaning alone, the
 page shows the last cleaned link with Undo, and a button that turns history on.
-Turning history off erases it at once. Pause keeps it.
+Turning history off erases it at once. Pause keeps it. A pause stops recording and
+cleaning until Resume, and is saved, so a restart or an update does not end it.
+Turning on ends it too, and so does turning both switches off.
 
 **What is recorded.** Text, links and images: the newest 20 items, for one day
 by default (one hour, one day, or until Sakina quits). Images over 10 MB are
