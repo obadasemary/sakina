@@ -19,7 +19,7 @@ final class ClipboardController {
     private static let checkLeeway: DispatchTimeInterval = .milliseconds(300)
     private static let longestGap: Duration = .seconds(2)
     private static let settlingTime: TimeInterval = 0.05
-    private static let longestSettling: Duration = .milliseconds(300)
+    private static let longestSettling: Duration = .milliseconds(100)
 
     let recorder: ClipboardRecorder
     private(set) var access: Access

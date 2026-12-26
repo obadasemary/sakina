@@ -438,7 +438,7 @@ extension Defaults.Keys {
 - Turning history off calls `eraseHistory()`, not `clearAll()`. Turning cleaning off calls `forgetLastCleaning()`. The expiry task uses the recorder's `nextExpiry`.
 - `skipCurrentCopy()` on start, resume, wake and unlock. Right before `takeSinceLastCheck()`, pass the app in front to `activated` again, since its notice may be late.
 
-- [ ] **Step 1: Build the timer.** `DispatchSource`, every 1 s with 300 ms leeway. It exists only while a switch is on, access is not `.blocked`, and the Mac is not paused, asleep or locked. Every start calls `skipCurrentCopy()`.
+- [ ] **Step 1: Build the timer.** `DispatchSource`, every 1 s with 300 ms leeway. It exists only while a switch is on, access is not `.blocked`, and the Mac is not paused, asleep or locked. Every start calls `skipCurrentCopy()`. A new copy is read 50 ms after the check that saw it, and not later than 100 ms; otherwise the next check looks again.
 - [ ] **Step 2: Track the apps in front.** `didActivateApplicationNotification` feeds `FrontApps.activated`, and each check passes `takeSinceLastCheck()`.
 - [ ] **Step 3: Expire without the check.** One task sleeps until `nextExpiry`, and wake runs it again. Turning history off calls `eraseHistory()`. Pausing keeps the items.
 - [ ] **Step 4: Read the paste permission.** On macOS 15.4 and later `accessBehavior` `.alwaysDeny` is `.blocked`, `.ask` and `.default` are `.willAsk`, and `.alwaysAllow` is `.allowed`. Before 15.4 it is `.allowed`. It is read on start, on unlock and when the page opens.
