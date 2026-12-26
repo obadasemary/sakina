@@ -13,6 +13,7 @@ cd "$(dirname "$0")/../.."
 
 TEAM_ID="${TEAM_ID:-KM569NM77P}"
 SIGNING_IDENTITY="${SIGNING_IDENTITY:-}"
+PROVISIONING_PROFILE="${PROVISIONING_PROFILE:-}"
 DERIVED_DATA="${DERIVED_DATA:-$OUTPUT/DerivedData}"
 ARCHIVE="$OUTPUT/Sakina.xcarchive"
 APP="$OUTPUT/export/Sakina.app"
@@ -29,6 +30,13 @@ else
   PROVISIONING=(-allowProvisioningUpdates)
   STYLE=automatic
 fi
+
+ADHAN_FOCUS=no
+if [[ -n "$PROVISIONING_PROFILE" ]]; then
+  [[ -n "$SIGNING_IDENTITY" ]] || { echo "PROVISIONING_PROFILE needs SIGNING_IDENTITY" >&2; exit 1; }
+  ADHAN_FOCUS=yes
+fi
+export ADHAN_FOCUS
 
 xcodebuild archive \
   -project boringNotch.xcodeproj \
@@ -64,6 +72,10 @@ xcodebuild -exportArchive \
   -exportPath "$OUTPUT/export" \
   -exportOptionsPlist "$OPTIONS" \
   ${PROVISIONING[@]+"${PROVISIONING[@]}"}
+
+if [[ "$ADHAN_FOCUS" == yes ]]; then
+  scripts/release/add_focus.sh "$APP" "$PROVISIONING_PROFILE" "$SIGNING_IDENTITY"
+fi
 
 scripts/release/verify.sh "$APP" "$VERSION" "$BUILD_NUMBER"
 scripts/release/notarize.sh "$APP"

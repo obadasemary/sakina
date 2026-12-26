@@ -1101,6 +1101,22 @@
         }
       }
     },
+    "A Focus is on now, so the adhan shows in the notch without sound." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "وضع التركيز يعمل الآن، لذلك يظهر الأذان في النوتش بلا صوت."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Focus is on now, so the adhan shows in the notch without sound."
+          }
+        }
+      }
+    },
     "Back" : {
       "localizations" : {
         "ar" : {
@@ -1145,6 +1161,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Credits and third-party licenses"
+          }
+        }
+      }
+    },
+    "Quiet the adhan during macOS Focus" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كتم صوت الأذان أثناء تركيز macOS"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quiet the adhan during macOS Focus"
           }
         }
       }
@@ -1667,6 +1699,38 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Sakina"
+          }
+        }
+      }
+    },
+    "Sakina can't tell whether a Focus is on, so the adhan plays." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذّر على سكينة معرفة حالة وضع التركيز، لذلك يُسمع الأذان."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sakina can't tell whether a Focus is on, so the adhan plays."
+          }
+        }
+      }
+    },
+    "Sakina isn't allowed to see your Focus, so the adhan plays." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يُسمح لسكينة بمعرفة وضع التركيز، لذلك يُسمع الأذان."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sakina isn't allowed to see your Focus, so the adhan plays."
           }
         }
       }
@@ -21564,6 +21628,22 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "系统功能"
+          }
+        }
+      }
+    },
+    "The adhan shows in the notch without sound, unless that Focus allows Sakina." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يظهر الأذان في النوتش بلا صوت، إلا إذا كان وضع التركيز يسمح لسكينة."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The adhan shows in the notch without sound, unless that Focus allows Sakina."
           }
         }
       }

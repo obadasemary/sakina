@@ -197,7 +197,8 @@ final class AdhanController: NSObject, AVAudioPlayerDelegate {
     }
 
     private func present(_ alerts: [PrayerAlert]) {
-        for alert in alerts {
+        for planned in alerts {
+            let alert = planned.quieted(isOn: Defaults[.quietsAdhanInMacFocus], during: MacFocusStatus.current)
             queue.add(alert)
             switch alert {
             case .adhan(let event):

@@ -45,6 +45,22 @@ The build number is chosen automatically. It starts at the number in `.github/bu
 
 If the build job fails, nothing has been published, so fix it and run it again. If the publish job fails, use "Re-run failed jobs", which continues with the same DMG and never removes a newer version from the feed. Do not re-run the build job after the release page exists, because the new DMG would not match the published one.
 
+## The Focus setting
+
+"Quiet the adhan during macOS Focus" is not in releases yet. macOS tells an app about Focus only when the app is signed with the Communication Notifications entitlement and carries a provisioning profile for it. Sakina shows the setting only when its own signature has that entitlement, so a build without it never shows the setting and always plays the adhan.
+
+- A release tag builds without the entitlement and the profile, as before.
+- A trial can include them. Run the Release workflow by hand with `adhan_focus` turned on. It reads the profile from the secret `PROVISIONING_PROFILE_BASE64`, which was added on 2026-12-26. Xcode builds and signs the app as usual, then `add_focus.sh` puts the profile in and signs the app again with the entitlement. Xcode cannot do this itself, because it made the profile and refuses its own profiles when the signing is manual.
+- `verify.sh` stops the build when the two do not match. With the setting, the entitlement must be in the signature, and the profile must be for this app, this team and the certificate that signed it. Without the setting, neither may be there.
+
+macOS refuses to open an app whose entitlement and profile do not match, so open a trial build once before the setting goes into a release. The checks are in the [phase 8 plan](superpowers/plans/2026-12-24-sakina-phase8-release.md). After they pass, change `if: inputs.adhan_focus` in `release.yml` so tags include the profile too.
+
+The profile lists the certificate that expires on 2028-01-23. When you renew the certificate, make a new Developer ID profile for `io.github.obadasemary.sakina` that lists it, then replace the secret:
+
+```bash
+base64 -i Sakina.provisionprofile | gh secret set PROVISIONING_PROFILE_BASE64 --repo obadasemary/sakina
+```
+
 ## Building a signed app on this Mac
 
 The same script works without the certificate file. Xcode signs with the team's cloud-managed Developer ID, and `NOTARY_PROFILE` names a login saved with `notarytool store-credentials`.

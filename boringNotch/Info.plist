@@ -6,6 +6,8 @@
 	<string>Sakina uses your location to calculate prayer times for where you are.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Sakina uses your location to calculate prayer times for where you are.</string>
+	<key>NSFocusStatusUsageDescription</key>
+	<string>Sakina checks whether a Focus is on, so the adhan can stay silent during it.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoads</key>
