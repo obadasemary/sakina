@@ -108,7 +108,9 @@ class QuickShareService: ObservableObject {
     
     // MARK: - Sharing
     @MainActor
-    func shareFilesOrText(_ items: [Any], using provider: QuickShareProvider, from view: NSView?) async {
+    func shareFilesOrText(
+        _ items: [Any], using provider: QuickShareProvider, from view: NSView?, onEnd: @escaping () -> Void = {}
+    ) async {
         let fileURLs = items.compactMap { $0 as? URL }.filter { $0.isFileURL }
         // Start security-scoped access for all file URLs
         let accessedURLs = fileURLs.filter { $0.startAccessingSecurityScopedResource() }
@@ -117,6 +119,7 @@ class QuickShareService: ObservableObject {
         let delegate = SharingStateManager.shared.makeDelegate { [weak self] in
             self?.lifecycleDelegate = nil
             accessedURLs.forEach { $0.stopAccessingSecurityScopedResource() }
+            onEnd()
         }
         lifecycleDelegate = delegate
 
@@ -164,8 +167,9 @@ private class SharingServiceDelegate: NSObject {}
                 await shareFilesOrText([text], using: shareProvider, from: view)
             } else {
                 if let tempTextURL = await TemporaryFileStorageService.shared.createTempFile(for: .text(text)) {
-                    await shareFilesOrText([tempTextURL], using: shareProvider, from: view)
-                    TemporaryFileStorageService.shared.removeTemporaryFileIfNeeded(at: tempTextURL)
+                    await shareFilesOrText([tempTextURL], using: shareProvider, from: view) {
+                        TemporaryFileStorageService.shared.removeTemporaryFileIfNeeded(at: tempTextURL)
+                    }
                 } else {
                     await shareFilesOrText([text], using: shareProvider, from: view)
                 }
