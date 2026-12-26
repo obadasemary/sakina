@@ -53,6 +53,7 @@ public final class WorshipStore {
 
     private let file: StoreFile
     @ObservationIgnored private var days: [String: DayMarks] = [:]
+    @ObservationIgnored private var unreadDays: Set<String> = []
     @ObservationIgnored private var extraEntries: [ListEntry<ExtraWorship>]
     @ObservationIgnored private var dhikrEntries: [ListEntry<CustomDhikr>]
     @ObservationIgnored private var unsavedDays: Set<String> = []
@@ -72,7 +73,12 @@ public final class WorshipStore {
 
     public func isSaving(on day: WorshipDay) -> Bool {
         _ = file.revision
-        return isSaving && canRead(day)
+        return canRead(day) && isSaving
+    }
+
+    public func hasRead(_ day: WorshipDay) -> Bool {
+        _ = file.revision
+        return file.isOnDisk && !unreadDays.contains(day.id) && canRead(day)
     }
 
     func canRead(_ day: WorshipDay) -> Bool {
@@ -135,8 +141,8 @@ public final class WorshipStore {
         return extraEntries.filter { $0.isVisible(on: day) }.map(\.item)
     }
 
-    func markedExtras(on day: WorshipDay) -> [ExtraWorship] {
-        let marked = summary(of: day).extras
+    func extras(marked: Set<UUID>) -> [ExtraWorship] {
+        _ = file.revision
         return extraEntries.map(\.item).filter { marked.contains($0.id) }
     }
 
@@ -190,8 +196,10 @@ public final class WorshipStore {
 
     private func marks(of day: WorshipDay) throws -> DayMarks {
         if let marks = days[day.id] { return marks }
+        unreadDays.insert(day.id)
         let marks = try Self.record(of: day.id, in: ModelContext(file.container))?.marks ?? DayMarks()
         days[day.id] = marks
+        unreadDays.remove(day.id)
         return marks
     }
 

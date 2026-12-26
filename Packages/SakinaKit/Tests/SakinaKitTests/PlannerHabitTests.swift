@@ -313,6 +313,17 @@ final class PlannerHabitTests {
         #expect(store.markedHabits(on: today.adding(-3)).isEmpty)
     }
 
+    @Test func aHistoryThatCanBeReadCoversItsDays() throws {
+        let habit = try add("Reading", to: PlannerStore(url: url))
+        let store = PlannerStore(url: url)
+        try runSQL("ALTER TABLE ZHABITDAYRECORD RENAME TO ZHIDDEN", on: url)
+        #expect(store.markedHabits(on: today).isEmpty)
+        #expect(!store.hasReadHabits(on: today))
+        try runSQL("ALTER TABLE ZHIDDEN RENAME TO ZHABITDAYRECORD", on: url)
+        #expect(store.history(of: habit.id, today: today) != nil)
+        #expect(store.hasReadHabits(on: today))
+    }
+
     @Test func habitChangesReachWhoeverReadThem() throws {
         let store = PlannerStore(url: url)
         #expect(isNotified { store.habits(on: today) } when: {

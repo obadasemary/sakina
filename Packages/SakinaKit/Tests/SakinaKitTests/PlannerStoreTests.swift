@@ -336,6 +336,71 @@ final class PlannerStoreTests {
         #expect(store.isSaving)
     }
 
+    @Test(arguments: ["ZTASKRECORD", "ZFOCUSRECORD", "ZHABITDAYRECORD"])
+    func aSavedTaskIsKnownWhileAnotherDayCannotBeRead(table: String) throws {
+        let store = PlannerStore(url: url)
+        let report = task("Report", on: today, at: 600)
+        store.save(report)
+        try runSQL("ALTER TABLE \(table) RENAME TO ZHIDDEN", on: url)
+        let day = WorshipDay(id: yesterday.id)
+        #expect(store.tasks(on: yesterday).isEmpty && store.focusSeconds(on: day) == 0)
+        #expect(store.markedHabits(on: day).isEmpty)
+        #expect(!store.isSaving)
+        #expect(store.canWrite)
+        #expect(store.isSaved(report, as: report.id))
+        guard table != "ZTASKRECORD" else { return }
+        store.setDone(true, report.id)
+        var done = report
+        done.isDone = true
+        #expect(store.isSaved(done, as: report.id))
+        #expect(!store.isSaved(report, as: report.id))
+        store.delete(report.id)
+        #expect(store.isSaved(nil, as: report.id))
+    }
+
+    @Test func aTaskWhoseWriteFailedIsNotSaved() throws {
+        let store = PlannerStore(url: url)
+        let report = task("Report", on: today, at: 600)
+        try runSQL("ALTER TABLE ATRANSACTION RENAME TO AHIDDEN", on: url)
+        store.save(report)
+        #expect(store.tasks(on: today) == [report])
+        #expect(!store.canWrite)
+        #expect(!store.isSaved(report, as: report.id))
+        try runSQL("ALTER TABLE AHIDDEN RENAME TO ATRANSACTION", on: url)
+        store.save(report)
+        #expect(store.canWrite)
+        #expect(store.isSaved(report, as: report.id))
+    }
+
+    @Test(arguments: [true, false])
+    func aRefusedChangeIsNotSaved(isDeletion: Bool) throws {
+        let report = task("Report", on: today, at: 600)
+        PlannerStore(url: url).save(report)
+        let store = PlannerStore(url: url)
+        try runSQL("ALTER TABLE ZTASKRECORD RENAME TO ZHIDDEN", on: url)
+        let call = task("Call", on: today, at: 700)
+        let expected = isDeletion ? nil : call
+        let id = isDeletion ? report.id : call.id
+        if isDeletion { store.delete(id) } else { store.save(call) }
+        #expect(!store.isSaved(expected, as: id))
+        try runSQL("ALTER TABLE ZHIDDEN RENAME TO ZTASKRECORD", on: url)
+        #expect(!store.isSaved(expected, as: id))
+        #expect(store.canWrite)
+    }
+
+    @Test func aRunningSessionDoesNotHideAnUnreadTotal() throws {
+        let day = WorshipDay(id: today.id)
+        let running = stretch(seconds: 60)
+        let store = PlannerStore(url: url)
+        try runSQL("ALTER TABLE ZFOCUSRECORD RENAME TO ZHIDDEN", on: url)
+        store.save(running, nil, on: day)
+        #expect(store.focusSeconds(on: day, without: running.id) == 0)
+        #expect(!store.hasReadFocus(on: day))
+        try runSQL("ALTER TABLE ZHIDDEN RENAME TO ZFOCUSRECORD", on: url)
+        #expect(store.focusSeconds(on: day) == 60)
+        #expect(store.hasReadFocus(on: day))
+    }
+
     @Test func aFileFromANewerVersionIsLeftUntouched() throws {
         PlannerStore(url: url).save(task("Report", on: today, at: 600))
         let label = "\(PlannerSchema.versionIdentifier.major + 1).0.0"

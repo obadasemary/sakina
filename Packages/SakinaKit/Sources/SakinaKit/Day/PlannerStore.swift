@@ -60,17 +60,24 @@ public final class PlannerStore {
 
     public var isSaving: Bool {
         _ = file.revision
-        let days = unreadDays
-        let ids = unreadTasks
-        let focusDays = unreadFocusDays
-        let habitDays = unreadHabitDays
-        return file.isSaving
-            && days.allSatisfy { (try? readTasks(on: $0)) != nil }
-            && ids.allSatisfy(canReadTask)
-            && focusDays.allSatisfy { (try? readFocus(on: $0)) != nil }
-            && (!isSessionUnread || canReadSession())
-            && habitDays.allSatisfy { (try? readHabits(on: $0)) != nil }
-            && (!areMarkedDaysUnread || (try? readMarkedDays()) != nil)
+        return canReadUnreadParts() && file.isSaving
+    }
+
+    public var canWrite: Bool { file.isSaving }
+
+    public func hasReadTasks(on day: CivilDay) -> Bool {
+        _ = file.revision
+        return file.isOnDisk && !unreadDays.contains(day) && (try? readTasks(on: day)) != nil
+    }
+
+    public func hasReadFocus(on day: WorshipDay) -> Bool {
+        _ = file.revision
+        return file.isOnDisk && !unreadFocusDays.contains(day) && (try? readFocus(on: day)) != nil
+    }
+
+    public func hasReadHabits(on day: WorshipDay) -> Bool {
+        _ = file.revision
+        return file.isOnDisk && !unreadHabitDays.contains(day) && (try? readHabits(on: day)) != nil
     }
 
     public var firstDay: WorshipDay? {
@@ -102,6 +109,15 @@ public final class PlannerStore {
         } catch {
             file.noteUnreadable()
             return nil
+        }
+    }
+
+    public func isSaved(_ task: PlannedTask?, as id: UUID) -> Bool {
+        guard canWrite else { return false }
+        do {
+            return try readTask(id) == task
+        } catch {
+            return false
         }
     }
 
@@ -164,9 +180,8 @@ public final class PlannerStore {
         return habitEntries.filter { $0.isVisible(on: day) }.map(\.item)
     }
 
-    func pastHabits(on day: WorshipDay) -> [Habit] {
-        let marked = markedHabits(on: day)
-        return habitEntries.filter {
+    func pastHabits(on day: WorshipDay, marked: Set<UUID>) -> [Habit] {
+        habitEntries.filter {
             marked.contains($0.item.id) || ($0.addedOn <= day.id && $0.isVisible(on: day))
         }.map(\.item)
     }
@@ -253,6 +268,20 @@ public final class PlannerStore {
 
     private func earlierTasks(before day: CivilDay) -> [PlannedTask] {
         tasks(on: day.adding(-2)) + tasks(on: day.adding(-1))
+    }
+
+    private func canReadUnreadParts() -> Bool {
+        let days = unreadDays
+        let ids = unreadTasks
+        let focusDays = unreadFocusDays
+        let habitDays = unreadHabitDays
+        let results = days.map { (try? readTasks(on: $0)) != nil }
+            + ids.map(canReadTask)
+            + focusDays.map { (try? readFocus(on: $0)) != nil }
+            + [!isSessionUnread || canReadSession()]
+            + habitDays.map { (try? readHabits(on: $0)) != nil }
+            + [!areMarkedDaysUnread || (try? readMarkedDays()) != nil]
+        return !results.contains(false)
     }
 
     private func canReadTask(_ id: UUID) -> Bool {
@@ -367,6 +396,7 @@ public final class PlannerStore {
         }
         self.markedDays = markedDays
         areMarkedDaysUnread = false
+        unreadHabitDays = []
         return markedDays
     }
 

@@ -334,6 +334,103 @@ final class DayHistoryTests {
         #expect(firstDay(worship, planner) == yesterday)
     }
 
+    @Test(arguments: UnreadableTable.allCases)
+    func aPartThatCannotBeReadIsNotEmpty(table: UnreadableTable) throws {
+        try fillYesterday()
+        let (worship, planner) = stores()
+        try rename(table.rawValue, to: "ZHIDDEN", in: table)
+
+        let broken = DayHistory(yesterday, worship: worship, planner: planner)
+        #expect(broken.unreadParts == [table.part])
+        #expect(!broken.isEmpty)
+        #expect(broken.prayers == (table == .worship ? [] : [.fajr]))
+        #expect(broken.tasks.count == (table == .tasks ? 0 : 1))
+        #expect(broken.focusSeconds == (table == .focus ? 0 : 60))
+        #expect(broken.doneHabits.count == (table == .habitDays ? 0 : 1))
+        #expect(!(worship.isSaving(on: yesterday) && planner.isSaving))
+
+        try rename("ZHIDDEN", to: table.rawValue, in: table)
+        #expect(DayHistory.unreadParts(on: yesterday, worship: worship, planner: planner) == [table.part])
+        #expect(worship.isSaving(on: yesterday) && planner.isSaving)
+        #expect(DayHistory.unreadParts(on: yesterday, worship: worship, planner: planner).isEmpty)
+        #expect(broken.unreadParts == [table.part])
+        let whole = DayHistory(yesterday, worship: worship, planner: planner)
+        #expect(whole.unreadParts.isEmpty)
+        #expect(whole == DayHistory(yesterday, worship: stores().0, planner: stores().1))
+    }
+
+    @Test(arguments: UnreadableTable.allCases)
+    func anEmptyDayThatCannotBeReadIsNotEmpty(table: UnreadableTable) throws {
+        let (worship, planner) = stores()
+        try rename(table.rawValue, to: "ZHIDDEN", in: table)
+        #expect(!DayHistory(yesterday, worship: worship, planner: planner).isEmpty)
+        try rename("ZHIDDEN", to: table.rawValue, in: table)
+        let read = DayHistory(yesterday, worship: worship, planner: planner)
+        #expect(read.isEmpty && read.unreadParts.isEmpty)
+    }
+
+    @Test func eachPartIsReadAgainWhileAnotherStaysUnreadable() throws {
+        try fillYesterday()
+        let (worship, planner) = stores()
+        for table in UnreadableTable.allCases {
+            try rename(table.rawValue, to: table.rawValue + "HIDDEN", in: table)
+        }
+        #expect(DayHistory(yesterday, worship: worship, planner: planner).unreadParts == Set(DayHistory.Part.allCases))
+        for table in UnreadableTable.allCases where table != .tasks {
+            try rename(table.rawValue + "HIDDEN", to: table.rawValue, in: table)
+        }
+        #expect(worship.isSaving(on: yesterday))
+        #expect(!planner.isSaving)
+        #expect(DayHistory.unreadParts(on: yesterday, worship: worship, planner: planner) == [.tasks])
+    }
+
+    @Test func aFailedWriteLeavesWhatWasReadReadable() throws {
+        try fillYesterday()
+        let (worship, planner) = stores()
+        let saved = DayHistory(yesterday, worship: worship, planner: planner)
+        for url in [worshipURL, plannerURL] {
+            try runSQL("ALTER TABLE ATRANSACTION RENAME TO AHIDDEN", on: url)
+        }
+        worship.toggle(.dhuhr, on: today)
+        planner.save(task("Call", on: today, at: 600))
+        #expect(!worship.isSaving && !planner.isSaving)
+        #expect(DayHistory(yesterday, worship: worship, planner: planner) == saved)
+        let earlier = DayHistory(today.adding(-2), worship: worship, planner: planner)
+        #expect(earlier.unreadParts.isEmpty && earlier.isEmpty)
+    }
+
+    @Test(arguments: [true, false])
+    func aStoreThatCouldNotBeOpenedHasReadNothing(isWorshipBroken: Bool) throws {
+        try fillYesterday()
+        let (url, table) = isWorshipBroken ? (worshipURL, "ZEXTRAWORSHIPRECORD") : (plannerURL, "ZHABITRECORD")
+        try runSQL("DROP TABLE \(table)", on: url)
+        let (worship, planner) = stores()
+        let unread: Set<DayHistory.Part> = isWorshipBroken ? [.worship] : [.tasks, .focus, .habits]
+        #expect(DayHistory(yesterday, worship: worship, planner: planner).unreadParts == unread)
+
+        worship.toggle(.asr, on: yesterday)
+        let report = task("Call", on: yesterday, at: 700)
+        planner.save(report)
+        let day = DayHistory(yesterday, worship: worship, planner: planner)
+        #expect(day.unreadParts == unread)
+        #expect(day.prayers.contains(.asr))
+        #expect(day.tasks.contains(report))
+    }
+
+    @Test func readingAnUnreadPartNotifiesNobody() throws {
+        let (worship, planner) = stores()
+        let tables = UnreadableTable.allCases
+        for table in tables {
+            try rename(table.rawValue, to: table.rawValue + "HIDDEN", in: table)
+        }
+        func read() -> DayHistory { DayHistory(yesterday, worship: worship, planner: planner) }
+        #expect(!isNotified(reading: read) { _ = read() })
+        for table in tables {
+            try rename(table.rawValue + "HIDDEN", to: table.rawValue, in: table)
+        }
+        #expect(!isNotified(reading: { planner.revision + worship.revision }) { _ = read() })
+    }
+
     @Test func changesReachWhoeverReadADay() throws {
         let (worship, planner) = stores()
         func read() -> DayHistory { DayHistory(yesterday, worship: worship, planner: planner) }
@@ -345,6 +442,19 @@ final class DayHistoryTests {
         worship.toggle(extra: extra.id, on: yesterday)
         #expect(isNotified(reading: read) { worship.renameExtra(extra.id, to: "Alms") })
         #expect(read().extras.map(\.name) == ["Alms"])
+    }
+
+    private func fillYesterday() throws {
+        let (worship, planner) = stores()
+        worship.toggle(.fajr, on: yesterday)
+        planner.save(task("Report", on: yesterday, at: 600))
+        planner.save(stretch(seconds: 60), nil, on: yesterday)
+        planner.toggleHabit(try addHabit("Reading", on: yesterday, to: planner).id, on: yesterday, today: today)
+    }
+
+    private func rename(_ name: String, to newName: String, in table: UnreadableTable) throws {
+        let url = table == .worship ? worshipURL : plannerURL
+        try runSQL("ALTER TABLE \(name) RENAME TO \(newName)", on: url)
     }
 
     private func stores() -> (WorshipStore, PlannerStore) {
@@ -390,4 +500,20 @@ final class DayHistoryTests {
 
 enum DayPart: CaseIterable, Sendable {
     case prayer, sunnah, extra, pages, tasbeeh, task, focus, habit
+}
+
+enum UnreadableTable: String, CaseIterable, Sendable {
+    case worship = "ZDAYRECORD"
+    case tasks = "ZTASKRECORD"
+    case focus = "ZFOCUSRECORD"
+    case habitDays = "ZHABITDAYRECORD"
+
+    var part: DayHistory.Part {
+        switch self {
+        case .worship: .worship
+        case .tasks: .tasks
+        case .focus: .focus
+        case .habitDays: .habits
+        }
+    }
 }
