@@ -50,7 +50,7 @@ struct DhikrEditor: View {
     }
 }
 
-private struct EditorSheet<Fields: View>: View {
+struct EditorSheet<Fields: View>: View {
     let title: LocalizedStringKey
     let canSave: Bool
     let save: () -> Void

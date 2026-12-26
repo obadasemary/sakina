@@ -2,6 +2,11 @@ import Foundation
 
 public enum HabitColor: String, CaseIterable, Codable, Sendable {
     case blue, orange, green, purple, teal, yellow, pink, indigo
+
+    public static func next(after habits: [Habit]) -> HabitColor {
+        let uses = Dictionary(grouping: habits, by: \.color).mapValues(\.count)
+        return allCases.min { uses[$0, default: 0] < uses[$1, default: 0] } ?? .blue
+    }
 }
 
 public struct Habit: Identifiable, Equatable, Sendable {

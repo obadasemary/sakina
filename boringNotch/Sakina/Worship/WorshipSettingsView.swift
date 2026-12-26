@@ -271,7 +271,7 @@ private struct MyAdhkarSettingsSection: View {
     }
 }
 
-private struct RowButton: View {
+struct RowButton: View {
     let title: LocalizedStringKey
     let icon: String
     let action: () -> Void

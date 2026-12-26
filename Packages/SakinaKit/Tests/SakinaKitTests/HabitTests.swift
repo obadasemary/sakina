@@ -146,6 +146,17 @@ struct HabitTests {
         #expect(self.history([-29, -5], addedOn: 0).doneCount(inLast: 30) == 2)
     }
 
+    @Test func aNewHabitGetsTheFirstColorNotInUse() {
+        func next(after colors: [HabitColor]) -> HabitColor {
+            .next(after: colors.map { Habit(id: UUID(), name: "Reading", color: $0) })
+        }
+        #expect(next(after: []) == .blue)
+        #expect(next(after: [.blue, .orange]) == .green)
+        #expect(next(after: [.green, .blue, .blue]) == .orange)
+        #expect(next(after: HabitColor.allCases) == .blue)
+        #expect(next(after: HabitColor.allCases + [.blue]) == .orange)
+    }
+
     @Test func noMarksMeanZero() {
         let history = history([])
         #expect(history.currentStreak == 0)
