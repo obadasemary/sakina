@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct RoundArrow: View {
+    static let dateWidth: CGFloat = 162
     private static let hitMargin: CGFloat = 5
 
     let symbol: String

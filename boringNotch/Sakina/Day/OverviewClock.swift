@@ -3,8 +3,6 @@ import SakinaKit
 import SwiftUI
 
 struct OverviewClock: View {
-    private static let dateWidth: CGFloat = 162
-
     let day: WorshipDay
     let now: Date
     let timeText: PrayerTimeText
@@ -26,7 +24,7 @@ struct OverviewClock: View {
             Text(text.day(day))
                 .font(.system(size: 12.5, weight: .semibold))
                 .foregroundStyle(.white)
-                .frame(minWidth: Self.dateWidth)
+                .frame(minWidth: RoundArrow.dateWidth)
             RoundArrow(symbol: "chevron.forward", label: "Next day") { show(day.adding(1)) }
                 .disabled(isToday)
             if isSaving {

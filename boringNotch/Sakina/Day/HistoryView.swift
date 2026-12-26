@@ -1,4 +1,3 @@
-import Defaults
 import SakinaKit
 import SwiftUI
 
@@ -13,14 +12,11 @@ struct HistoryView: View {
     let text: PrayerTimeText
     let onScrollAreaHover: (Bool) -> Void
 
-    @Default(.focusGoalMinutes) private var goalMinutes
     @State private var scrollableParts: Set<Part> = []
 
     var body: some View {
-        if history.isEmpty {
-            if isWorshipSaving && isPlannerSaving {
-                QuietText(text: "Nothing recorded on this day.")
-            }
+        if history.isEmpty, isWorshipSaving, isPlannerSaving {
+            QuietText(text: "Nothing recorded on this day.")
         } else {
             CardRow(shares: [1.15, 1, 1]) {
                 part(.worship)
@@ -37,7 +33,7 @@ struct HistoryView: View {
         case .worship:
             let lines = worshipLines
             if lines.isEmpty {
-                quiet("No worship recorded.", isKnown: isWorshipSaving)
+                quietPart("No worship recorded.", isReadable: isWorshipSaving)
             } else {
                 card(part, title: String(localized: "Worship")) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -48,7 +44,7 @@ struct HistoryView: View {
             }
         case .tasks:
             if history.tasks.isEmpty {
-                quiet("No tasks on this day.", isKnown: isPlannerSaving)
+                quietPart("No tasks on this day.", isReadable: isPlannerSaving)
             } else {
                 card(part, title: DayPage.tasks.title) {
                     VStack(alignment: .leading, spacing: 4) {
@@ -58,7 +54,7 @@ struct HistoryView: View {
             }
         case .focus:
             if history.focusSeconds == 0, history.habits.isEmpty {
-                quiet("No focus or habits on this day.", isKnown: isPlannerSaving)
+                quietPart("No focus or habits on this day.", isReadable: isPlannerSaving)
             } else {
                 card(part, title: DayPage.focus.title) {
                     focus
@@ -75,22 +71,17 @@ struct HistoryView: View {
     @ViewBuilder
     private var focus: some View {
         if history.focusSeconds == 0 {
-            QuietText(text: "No focus recorded.")
+            quiet("No focus recorded.", isReadable: isPlannerSaving)
         } else {
-            let goal = goalMinutes * 60
-            Text("\(text.timeSpent(history.focusSeconds)) of \(text.timeSpent(goal))")
+            Text(text.timeSpent(history.focusSeconds))
                 .monospacedDigit()
-            ProgressTrack(
-                fraction: Double(history.focusSeconds) / Double(max(goal, 1)), tint: .dayFocus, height: 4
-            )
-            .padding(.top, 5)
         }
     }
 
     @ViewBuilder
     private var habits: some View {
         if history.habits.isEmpty {
-            QuietText(text: "No habits on this day.")
+            quiet("No habits on this day.", isReadable: isPlannerSaving)
         } else {
             FlowLayout(spacing: 6) {
                 ForEach(history.habits) { habit in
@@ -108,7 +99,8 @@ struct HistoryView: View {
     }
 
     private var worshipLines: [String] {
-        var others = history.sunnah.map(\.title) + history.extras.map { "\u{2068}\($0.name)\u{2069}" }
+        let separator = String(localized: "list.separator", defaultValue: ", ")
+        var others = history.extras.map { "\u{2068}\($0.name)\u{2069}" }
         if history.quranPages > 0 {
             let pages = history.quranPages
             others.append(String(localized: "\(text.number(pages)) pages (\(pages))", locale: text.locale))
@@ -117,19 +109,22 @@ struct HistoryView: View {
             let count = history.tasbeeh
             others.append(String(localized: "\(text.number(count)) tasbeeh (\(count))", locale: text.locale))
         }
-        let separator = String(localized: "list.separator", defaultValue: ", ")
-        return [history.prayers.map(\.title), others].filter { !$0.isEmpty }.map { $0.joined(separator: separator) }
+        var lines = [history.prayers.map(\.title), others].map { $0.joined(separator: separator) }
+        if !history.sunnah.isEmpty {
+            let sunnah = history.sunnah.map(\.title).joined(separator: separator)
+            lines.insert(String(localized: "Sunnah: \(sunnah)"), at: 1)
+        }
+        return lines.filter { !$0.isEmpty }
     }
 
-    @ViewBuilder
-    private func quiet(_ text: LocalizedStringKey, isKnown: Bool) -> some View {
-        if isKnown {
-            QuietText(text: text)
-                .padding(.horizontal, CardMetrics.padding)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        } else {
-            Color.clear
-        }
+    private func quietPart(_ text: LocalizedStringKey, isReadable: Bool) -> some View {
+        quiet(text, isReadable: isReadable)
+            .padding(.horizontal, CardMetrics.padding)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    }
+
+    private func quiet(_ text: LocalizedStringKey, isReadable: Bool) -> QuietText {
+        QuietText(text: isReadable ? text : "This part can't be read right now.")
     }
 
     private func card(_ part: Part, title: String, @ViewBuilder content: () -> some View) -> some View {

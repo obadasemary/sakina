@@ -48,7 +48,7 @@ struct TasksView: View {
                 Text(services.timeText.day(day.start(in: services.calendar)))
                     .font(.system(size: 12.5, weight: .semibold))
                     .foregroundStyle(.white)
-                    .frame(minWidth: 162)
+                    .frame(minWidth: RoundArrow.dateWidth)
                 RoundArrow(symbol: "chevron.forward", label: "Next day") { show(day.adding(1)) }
             }
             Spacer(minLength: 0)

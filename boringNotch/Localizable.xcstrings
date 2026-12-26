@@ -1719,6 +1719,22 @@
         }
       }
     },
+    "Sunnah: %@" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "السنن: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunnah: %@"
+          }
+        }
+      }
+    },
     "Test Fajr adhan in 10 s" : {
       "localizations" : {
         "ar" : {
@@ -21648,6 +21664,22 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "系统功能"
+          }
+        }
+      }
+    },
+    "This part can't be read right now." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يمكن قراءة هذا الجزء الآن."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This part can't be read right now."
           }
         }
       }
