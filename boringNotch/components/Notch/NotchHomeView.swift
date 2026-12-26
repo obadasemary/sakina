@@ -20,7 +20,7 @@ struct MusicPlayerView: View {
     var body: some View {
         HStack {
             AlbumArtView(vm: vm, albumArtNamespace: albumArtNamespace).padding(.all, 5)
-            MusicControlsView().drawingGroup().compositingGroup()
+            MusicControlsView().compositingGroup()
                 .overlayPreferenceValue(TrackTextFrame.self) { anchor in
                     if let anchor {
                         TrackTextOverlay(anchor: anchor)
@@ -221,7 +221,7 @@ struct MusicControlsView: View {
     }
 
     private func musicSlider(showsTimes: Bool) -> some View {
-        TimelineView(.animation(minimumInterval: musicManager.playbackRate > 0 ? 0.1 : nil)) { timeline in
+        TimelineView(.animation(minimumInterval: 0.1, paused: !musicManager.isPlaying || musicManager.playbackRate <= 0)) { timeline in
             MusicSliderView(
                 sliderValue: $sliderValue,
                 duration: $musicManager.songDuration,
@@ -558,10 +558,17 @@ struct MusicSliderView: View {
             }
         }
         .environment(\.layoutDirection, .leftToRight)
-        .onChange(of: currentDate) {
-           guard !dragging, timestampDate.timeIntervalSince(lastDragged) > -1 else { return }
-            sliderValue = MusicManager.shared.estimatedPlaybackPosition(at: currentDate)
-        }
+        .onChange(of: currentDate, initial: true) { followPlayback() }
+        .onChange(of: timestampDate) { followPlayback() }
+        .onChange(of: elapsedTime) { followPlayback() }
+        .onChange(of: duration) { followPlayback() }
+        .onChange(of: isPlaying) { followPlayback() }
+        .onChange(of: playbackRate) { followPlayback() }
+    }
+
+    private func followPlayback() {
+        guard !dragging, timestampDate.timeIntervalSince(lastDragged) > -1 else { return }
+        sliderValue = MusicManager.shared.estimatedPlaybackPosition(at: isPlaying ? .now : currentDate)
     }
 
     private var sliderRole: LookStyle.Role {
