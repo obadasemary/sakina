@@ -59,6 +59,11 @@ private struct ClipboardSettingsSection: View {
                 Text("Clean links")
                 Text("Replaces the copied link with one without utm, fbclid and similar.")
             }
+            if controller.isPaused, recordsClipboard || cleansLinks {
+                Text(recordsClipboard ? "Paused. New copies aren't recorded." : "Paused. Links aren't cleaned.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             Picker("Remember for", selection: $lifetime) {
                 ForEach(ClipboardLifetime.allCases, id: \.self) { lifetime in
                     Text(lifetime.title).tag(lifetime)
