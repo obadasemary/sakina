@@ -84,6 +84,21 @@ struct ClipboardRecorderTests {
     }
 
     @Test
+    func aNewCopyIsKnownBeforeItIsRead() {
+        #expect(!recorder.hasNewCopy)
+        clipboard.replace([Self.text: "new"])
+        #expect(recorder.hasNewCopy)
+        #expect(clipboard.reads.isEmpty)
+        check(both)
+        #expect(!recorder.hasNewCopy)
+        recorder.copy(recorder.history.items[0].id)
+        #expect(!recorder.hasNewCopy)
+        clipboard.replace([Self.text: "newer"])
+        recorder.skipCurrentCopy()
+        #expect(!recorder.hasNewCopy)
+    }
+
+    @Test
     func bothAreOffByDefault() {
         #expect(!ClipboardOptions().recordsHistory)
         #expect(!ClipboardOptions().cleansLinks)

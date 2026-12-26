@@ -17,6 +17,9 @@ final class ClipboardController {
 
     private static let checkInterval: TimeInterval = 1
     private static let checkLeeway: DispatchTimeInterval = .milliseconds(300)
+    private static let longestGap: Duration = .seconds(2)
+    private static let settlingTime: TimeInterval = 0.05
+    private static let longestSettling: Duration = .milliseconds(300)
 
     let recorder: ClipboardRecorder
     private(set) var access: Access
@@ -28,6 +31,8 @@ final class ClipboardController {
     @ObservationIgnored private var frontApps = FrontApps(current: nil)
     @ObservationIgnored private var isStarted = false
     @ObservationIgnored private var isAsleep = false
+    @ObservationIgnored private var isRecording = false
+    @ObservationIgnored private var lastCheck = ContinuousClock.now
     @ObservationIgnored private var timer: DispatchSourceTimer?
     @ObservationIgnored private var expiryTask: Task<Void, Never>?
     @ObservationIgnored private var armedExpiry: Date?
@@ -90,8 +95,12 @@ final class ClipboardController {
     }
 
     private func settingsChanged() {
-        if !Defaults[.recordsClipboard] {
+        let wasRecording = isRecording
+        isRecording = Defaults[.recordsClipboard]
+        if !isRecording {
             recorder.eraseHistory()
+        } else if !wasRecording, timer != nil {
+            recorder.skipCurrentCopy()
         }
         if !Defaults[.cleansLinks] {
             recorder.forgetLastCleaning()
@@ -138,8 +147,7 @@ final class ClipboardController {
             return
         }
         guard timer == nil else { return }
-        frontApps = FrontApps(current: NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
-        recorder.skipCurrentCopy()
+        startOver()
         let timer = DispatchSource.makeTimerSource(queue: .main)
         timer.schedule(
             deadline: .now() + Self.checkInterval, repeating: Self.checkInterval, leeway: Self.checkLeeway
@@ -153,13 +161,34 @@ final class ClipboardController {
         timer.resume()
     }
 
+    private func startOver() {
+        frontApps = FrontApps(current: NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
+        recorder.skipCurrentCopy()
+        lastCheck = .now
+    }
+
     private func check() {
-        let frontApp = NSWorkspace.shared.frontmostApplication
-        frontApps.activated(frontApp?.bundleIdentifier)
-        let apps = frontApps.takeSinceLastCheck()
-        let cleaned = recorder.check(
-            options, appsInFront: apps, appName: apps.count == 1 ? frontApp?.localizedName : nil, now: currentDate()
-        )
+        guard lastCheck.duration(to: .now) <= Self.longestGap else {
+            startOver()
+            return
+        }
+        lastCheck = .now
+        guard recorder.hasNewCopy else {
+            _ = takeFrontApps()
+            armExpiry()
+            return
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.settlingTime) { [weak self] in
+            MainActor.assumeIsolated {
+                self?.readNewCopy()
+            }
+        }
+    }
+
+    private func readNewCopy() {
+        guard timer != nil, lastCheck.duration(to: .now) <= Self.longestSettling else { return }
+        let (apps, appName) = takeFrontApps()
+        let cleaned = recorder.check(options, appsInFront: apps, appName: appName, now: currentDate())
         armExpiry()
         if let cleaned, Defaults[.alertLinkCleaned] {
             lastTrackerCount = cleaned.removedCount
@@ -167,9 +196,16 @@ final class ClipboardController {
         }
     }
 
+    private func takeFrontApps() -> (Set<String>, name: String?) {
+        let frontApp = NSWorkspace.shared.frontmostApplication
+        frontApps.activated(frontApp?.bundleIdentifier)
+        let apps = frontApps.takeSinceLastCheck()
+        return (apps, apps.count == 1 ? frontApp?.localizedName : nil)
+    }
+
     private var options: ClipboardOptions {
         ClipboardOptions(
-            recordsHistory: Defaults[.recordsClipboard],
+            recordsHistory: isRecording && Defaults[.recordsClipboard],
             cleansLinks: Defaults[.cleansLinks],
             filter: ClipboardFilter(neverRecord: Defaults[.neverRecordApps], skipsSecrets: Defaults[.skipsSecrets])
         )

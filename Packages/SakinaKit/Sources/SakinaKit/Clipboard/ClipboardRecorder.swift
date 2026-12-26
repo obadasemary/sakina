@@ -33,6 +33,10 @@ public final class ClipboardRecorder {
         lastCount = clipboard.changeCount
     }
 
+    public var hasNewCopy: Bool {
+        clipboard.changeCount != lastCount
+    }
+
     public func skipCurrentCopy() {
         lastCount = clipboard.changeCount
     }
