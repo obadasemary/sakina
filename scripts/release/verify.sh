@@ -5,7 +5,12 @@ APP="${1:?Usage: verify.sh <Sakina.app> <version> <build number>}"
 VERSION="${2:?Version required}"
 BUILD_NUMBER="${3:?Build number required}"
 TEAM_ID="${TEAM_ID:-KM569NM77P}"
+ADHAN_FOCUS="${ADHAN_FOCUS:-no}"
+SCRIPTS="$(cd "$(dirname "$0")" && pwd)"
 FAILED=0
+
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
 
 fail() {
   echo "error: $*" >&2
@@ -28,6 +33,12 @@ expect "Update feed" "$(plist_value SUFeedURL)" "https://obadasemary.github.io/s
 
 codesign --verify --deep --strict "$APP" || fail "The code signature is not valid"
 
+codesign -d --entitlements - --xml "$APP" > "$WORK/entitlements.plist" 2>/dev/null || true
+codesign -d --extract-certificates="$WORK/certificate" "$APP" 2>/dev/null || true
+touch "$WORK/certificate0"
+python3 "$SCRIPTS/provisioning.py" check \
+  "$APP" "$WORK/entitlements.plist" "$WORK/certificate0" "$TEAM_ID" "$ADHAN_FOCUS" || FAILED=1
+
 COUNT=0
 while IFS= read -r -d '' FILE; do
   [[ "$(file -b "$FILE")" == *Mach-O* ]] || continue
@@ -47,4 +58,4 @@ done < <(find "$APP" -type f -print0)
 
 [[ "$COUNT" -gt 0 ]] || fail "No executables found in $APP"
 [[ "$FAILED" -eq 0 ]] || exit 1
-echo "Verified $COUNT executables in $(basename "$APP") $VERSION ($BUILD_NUMBER)"
+echo "Verified $COUNT executables in $(basename "$APP") $VERSION ($BUILD_NUMBER), Focus setting: $ADHAN_FOCUS"

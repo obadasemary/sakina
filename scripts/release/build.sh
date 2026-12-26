@@ -13,6 +13,7 @@ cd "$(dirname "$0")/../.."
 
 TEAM_ID="${TEAM_ID:-KM569NM77P}"
 SIGNING_IDENTITY="${SIGNING_IDENTITY:-}"
+PROVISIONING_PROFILE="${PROVISIONING_PROFILE:-}"
 DERIVED_DATA="${DERIVED_DATA:-$OUTPUT/DerivedData}"
 ARCHIVE="$OUTPUT/Sakina.xcarchive"
 APP="$OUTPUT/export/Sakina.app"
@@ -30,6 +31,19 @@ else
   STYLE=automatic
 fi
 
+ADHAN_FOCUS=no
+FOCUS_SETTINGS=()
+if [[ -n "$PROVISIONING_PROFILE" ]]; then
+  [[ -n "$SIGNING_IDENTITY" ]] || { echo "PROVISIONING_PROFILE needs SIGNING_IDENTITY" >&2; exit 1; }
+  ADHAN_FOCUS=yes
+  PROFILE_NAME="$(python3 scripts/release/provisioning.py name "$PROVISIONING_PROFILE")"
+  ENTITLEMENTS="$OUTPUT/Sakina.entitlements"
+  cp boringNotch/boringNotch.entitlements "$ENTITLEMENTS"
+  /usr/libexec/PlistBuddy -c "Add :com.apple.developer.usernotifications.communication bool true" "$ENTITLEMENTS"
+  FOCUS_SETTINGS=("SAKINA_ENTITLEMENTS=$ENTITLEMENTS" "SAKINA_PROVISIONING_PROFILE=$PROFILE_NAME")
+fi
+export ADHAN_FOCUS
+
 xcodebuild archive \
   -project boringNotch.xcodeproj \
   -scheme boringNotch \
@@ -40,6 +54,7 @@ xcodebuild archive \
   -onlyUsePackageVersionsFromResolvedFile \
   ${PROVISIONING[@]+"${PROVISIONING[@]}"} \
   "${ARCHIVE_SIGNING[@]}" \
+  ${FOCUS_SETTINGS[@]+"${FOCUS_SETTINGS[@]}"} \
   DEVELOPMENT_TEAM="$TEAM_ID" \
   ENABLE_HARDENED_RUNTIME=YES \
   ONLY_ACTIVE_ARCH=NO \
@@ -57,6 +72,10 @@ plutil -insert teamID -string "$TEAM_ID" "$OPTIONS"
 plutil -insert signingStyle -string "$STYLE" "$OPTIONS"
 if [[ -n "$SIGNING_IDENTITY" ]]; then
   plutil -insert signingCertificate -string "$SIGNING_IDENTITY" "$OPTIONS"
+fi
+if [[ "$ADHAN_FOCUS" == yes ]]; then
+  /usr/libexec/PlistBuddy -c "Add :provisioningProfiles dict" \
+    -c "Add :provisioningProfiles:io.github.obadasemary.sakina string $PROFILE_NAME" "$OPTIONS"
 fi
 
 xcodebuild -exportArchive \
