@@ -8,6 +8,7 @@ extension AdhanVoice: Defaults.Serializable {}
 extension TasbeehTarget: @retroactive Defaults.Serializable {}
 extension ReminderSchedule: @retroactive Defaults.Serializable {}
 extension FocusLengths: @retroactive Defaults.Serializable {}
+extension ClipboardLifetime: @retroactive Defaults.Serializable {}
 
 extension Defaults.Keys {
     static let prayerPreferences = Key<PrayerPreferences>("prayerSettings", default: PrayerPreferences())
@@ -35,6 +36,14 @@ extension Defaults.Keys {
     static let focusGoalMinutes = Key<Int>("focusGoalMinutes", default: 120)
     static let focusMode = Key<FocusMode>("focusMode", default: .pomodoro)
     static let focusTimerMinutes = Key<Int>("focusTimerMinutes", default: 25)
+    static let toolsPage = Key<ToolsPage>("toolsPage", default: .clipboard)
+    static let recordsClipboard = Key<Bool>("recordsClipboard", default: false)
+    static let cleansLinks = Key<Bool>("cleansLinks", default: false)
+    static let clipboardPaused = Key<Bool>("clipboardPaused", default: false)
+    static let clipboardLifetime = Key<ClipboardLifetime>("clipboardLifetime", default: .day)
+    static let neverRecordApps = Key<Set<String>>("neverRecordApps", default: ClipboardFilter.defaultNeverRecord)
+    static let skipsSecrets = Key<Bool>("skipsSecrets", default: true)
+    static let alertLinkCleaned = Key<Bool>("alertLinkCleaned", default: true)
 
     static func prayerAlertMode(for prayer: SakinaPrayer) -> Key<PrayerAlertMode> {
         Key("prayerAlertMode-\(prayer.rawValue)", default: .adhan)

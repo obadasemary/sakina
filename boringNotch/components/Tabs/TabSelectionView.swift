@@ -10,7 +10,7 @@ import SwiftUI
 
 struct TabModel: Identifiable {
     let id = UUID()
-    let label: String
+    let label: LocalizedStringKey
     let icon: String
     let view: NotchViews
 }
@@ -19,17 +19,22 @@ let tabs = [
     TabModel(label: "Home", icon: "house.fill", view: .home),
     TabModel(label: "Shelf", icon: "tray.fill", view: .shelf),
     TabModel(label: "Prayer", icon: "moon.stars.fill", view: .prayer),
-    TabModel(label: "Today", icon: "sun.max.fill", view: .today)
+    TabModel(label: "Today", icon: "sun.max.fill", view: .today),
+    TabModel(label: "Tools", icon: "wrench.and.screwdriver.fill", view: .tools)
 ]
 
 struct TabSelectionView: View {
     @ObservedObject var coordinator = BoringViewCoordinator.shared
     @Default(.boringShelf) private var isShelfEnabled
+    @Environment(ToolsNotchState.self) private var toolsState: ToolsNotchState?
     @Namespace var animation
     var body: some View {
         HStack(spacing: 0) {
             ForEach(tabs.filter { $0.view != .shelf || isShelfEnabled }) { tab in
                     TabButton(label: tab.label, icon: tab.icon, selected: coordinator.currentView == tab.view) {
+                        if tab.view == .tools {
+                            toolsState?.showClipboard()
+                        }
                         withAnimation(.smooth) {
                             coordinator.currentView = tab.view
                         }

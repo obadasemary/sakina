@@ -69,6 +69,15 @@ public struct PrayerTimeText: Sendable {
             .formatted(.units(allowed: [.hours, .minutes], width: .wide).locale(locale))
     }
 
+    public func age(_ interval: TimeInterval) -> String? {
+        let units: [TimeInterval] = [86400, Self.secondsPerHour, 60]
+        guard let unit = units.first(where: { interval >= $0 }) else { return nil }
+        return Duration.seconds((interval / unit).rounded(.down) * unit)
+            .formatted(
+                .units(allowed: [.days, .hours, .minutes], width: .abbreviated, maximumUnitCount: 1).locale(locale)
+            )
+    }
+
     public func weekday(_ day: WorshipDay) -> String {
         weekday(day, .wide)
     }

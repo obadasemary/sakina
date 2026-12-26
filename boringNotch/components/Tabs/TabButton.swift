@@ -8,7 +8,7 @@
 import SwiftUI
 
 struct TabButton: View {
-    let label: String
+    let label: LocalizedStringKey
     let icon: String
     let selected: Bool
     let onClick: () -> Void
@@ -16,10 +16,11 @@ struct TabButton: View {
     var body: some View {
         Button(action: onClick) {
             Image(systemName: icon)
-                .padding(.horizontal, 15)
+                .frame(maxWidth: 34)
                 .contentShape(Capsule())
         }
         .buttonStyle(PlainButtonStyle())
+        .accessibilityLabel(label)
     }
 }
 

@@ -280,6 +280,8 @@ struct ContentView: View {
                             WorshipTabView(onScrollAreaHover: { vm.isHoveringCalendar = $0 })
                         case .today:
                             DayTabView(onScrollAreaHover: { vm.isHoveringCalendar = $0 })
+                        case .tools:
+                            ToolsTabView(onScrollAreaHover: { vm.isHoveringCalendar = $0 })
                         }
                     }
                     .transition(NotchMotion.transition(.opacity, isReduced: reduceMotion))

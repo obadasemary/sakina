@@ -163,4 +163,18 @@ struct PrayerTimeTextTests {
         #expect(arabic.digits(in: "") == "")
         #expect(arabic.digits(in: "007") == "٠٠٧")
     }
+
+    @Test(arguments: [
+        (-5, nil, nil),
+        (59, nil, nil),
+        (60, "1 min", "١ د"),
+        (3599, "59 min", "٥٩ د"),
+        (7199, "1 hr", "١ س"),
+        (86399, "23 hr", "٢٣ س"),
+        (86400 * 3 - 1, "2 days", "يومان"),
+    ] as [(TimeInterval, String?, String?)])
+    func ageInItsLargestWholeUnit(interval: TimeInterval, english: String?, arabic: String?) {
+        #expect(text("en", "en_US").age(interval).map(normalized) == english)
+        #expect(text("ar", "ar_EG").age(interval).map(normalized) == arabic)
+    }
 }

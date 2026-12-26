@@ -1,6 +1,6 @@
 # Sakina (سكينة)
 
-Sakina is a free, open-source macOS app that turns the MacBook notch into a calm, useful space, with prayer times and the adhan, adhkar and tasbeeh, Quran radio, timed tasks, focus timers, habits, an overview of the day, music controls, calendar and reminders, a file shelf and system HUDs.
+Sakina is a free, open-source macOS app that turns the MacBook notch into a calm, useful space, with prayer times and the adhan, adhkar and tasbeeh, Quran radio, timed tasks, focus timers, habits, an overview of the day, clipboard history, music controls, calendar and reminders, a file shelf and system HUDs.
 
 Sakina is in early development. The latest version is [0.1.2](https://github.com/obadasemary/sakina/releases/tag/v0.1.2).
 
@@ -127,9 +127,40 @@ A habit is daily, and either done or not done.
 - In Settings, the Today page has the task alert and its sound, the focus and break lengths, the sound when time is up, the daily goal, your habits and the shortcut.
 - Tasks, focus time and habits are saved on your Mac and are not sent anywhere.
 
+## Tools
+
+The Tools tab has one page so far, the clipboard. Clipboard history and link cleaning are both off until you turn them on.
+
+### Clipboard history
+
+- The page lists up to 20 of the last texts, links and images you copied, or fewer when there are large images. Click one to copy it again, or right-click to remove it. "Pause" stops recording and link cleaning until you click "Resume", even after a restart, and "Clear all" empties the list, and the clipboard too if it still holds something from it.
+- The history is kept in your Mac's memory only. Sakina never saves or sends it, and it is gone when you quit Sakina. Items are removed after a day, or after an hour or only when you quit, as you choose.
+- Each time the notch opens on this page, the items stay covered until you click, so nobody sees them by accident. They are covered when the Mac locks too.
+- Text is kept without its fonts and colors. Files, texts over 200 KB and images over 10 MB are not recorded.
+
+### What is not recorded
+
+- Copies that their app marks as private, as password apps usually do, and copies from another device, such as your iPhone.
+- Copies made while an app on the "Never record from" list is in front. The list starts with Passwords and its menu bar item, System Settings, Keychain Access, 1Password and Bitwarden, and you can change it.
+- Text that looks like a card number or a secret key, or that has a secret key after a name, such as `API_KEY=…`, unless you turn this off.
+- Anything Sakina is not sure about, such as a copy of a kind it does not know. This leaves out some harmless copies too.
+- No app can recognise every password. One copied from an app that does not mark it, and that is not on the list, is recorded like any other text. Remove it from the history, or pause before you copy it. A password copied from the Passwords item in the menu bar may not be recognised either.
+
+### Link cleaning
+
+- When you copy a link, Sakina takes out the parts that only track you, such as `utm_source` and `fbclid`, and puts the clean link on the clipboard, when it can do so safely. The notch says so for 3 seconds, unless you turn off "Cleaned links" in the Alerts settings. "Copy original link" in the history brings the first link back, and so does "Undo" when only link cleaning is on.
+- It works on your Mac, without opening the link or using the internet. Signed links, such as private downloads, links inside a longer text and links copied together with other content, such as an image or a longer formatted text, are left as they are. A copied link whose formatting only shows that same link loses the formatting.
+- It works without the history, and then only the last cleaned link is remembered.
+
+### Permission and settings
+
+- macOS can ask before Sakina reads what you copy. Choose "Always Allow", or it asks again.
+- While history or link cleaning is on, Sakina checks once a second whether you copied something. With both off, or while paused, it does not check.
+- In Settings, the Tools page has both switches, how long to remember, the apps to leave out and a button to clear the history. The Alerts page has the alert for cleaned links and the one for tasks, and leads to the adhan and dhikr reminder settings.
+
 ## Languages
 
-Arabic is in progress. The prayer, worship, Quran and Today screens are in English and Arabic, but many screens inherited from Boring Notch are not translated yet.
+Arabic is in progress. The prayer, worship, Quran, Today and Tools screens are in English and Arabic, but many screens inherited from Boring Notch are not translated yet.
 
 If Sakina is in Arabic but your Mac is not, the Settings window stays left to right. The notch itself is right to left.
 
@@ -144,7 +175,7 @@ Done:
 
 Next, in this order:
 
-5. Utilities: clipboard history and link cleaning, a system monitor, keep-awake, one-tap shortcuts and selective alerts
+5. Utilities: a system monitor, keep-awake, one-tap shortcuts and more alerts to choose from. Clipboard history and link cleaning are done
 6. Look: island and clock styles, a companion and a YouTube panel
 7. Lock screen: radio, timer, headphones and charging
 8. Release 1.0: an adhan that respects Focus, a full pass over Arabic and English, a performance budget and a review of the religious content
