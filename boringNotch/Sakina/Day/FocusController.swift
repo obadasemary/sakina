@@ -140,7 +140,7 @@ final class FocusController {
 
     private var nextDelay: TimeInterval? {
         guard let delay = tracker.nextWake else { return nil }
-        let longestShortCountdown = PrayerTimeText.hour - 1
+        let longestShortCountdown = PrayerTimeText.secondsPerHour - 1
         guard let remaining = tracker.session?.remaining(at: now), remaining > longestShortCountdown else {
             return delay
         }

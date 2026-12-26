@@ -100,6 +100,58 @@ struct SavedFocusSessionTests {
         #expect(session.advance(to: moment(1600)).map(\.ending) == [.timer])
     }
 
+    @Test func nothingIsForgottenInAnyModeAndState() throws {
+        let sessions = modes.flatMap { mode in [nil, "Report"].flatMap { states(of: mode, taskName: $0) } }
+        var values: [String: Set<String>] = [:]
+        for session in sessions {
+            let reopened = try JSONDecoder().decode(FocusSession.self, from: JSONEncoder().encode(session))
+            #expect(reopened == session)
+            for property in Mirror(reflecting: session).children {
+                values[try #require(property.label), default: []].insert(String(describing: property.value))
+            }
+        }
+        for (property, values) in values {
+            #expect(values.count > 1, "\(property) never changes in these sessions")
+        }
+        #expect(Set(sessions.map(\.phase)) == [.focus, .shortBreak, .longBreak, .waiting])
+    }
+
+    private var modes: [FocusSession.Mode] {
+        Array(sequence(state: FocusSession.Mode?.none) { mode in
+            mode = switch mode {
+            case nil: .pomodoro(FocusLengths(focus: 30, shortBreak: 6, longBreak: 20))
+            case .pomodoro: .timer(minutes: 45)
+            case .timer: .stopwatch
+            case .stopwatch: nil
+            }
+            return mode
+        })
+    }
+
+    private func states(of mode: FocusSession.Mode, taskName: String?) -> [FocusSession] {
+        var session = FocusSession(mode, taskName: taskName, at: moment(0))
+        var states = [session]
+        func add(_ change: (inout FocusSession) -> Void) {
+            change(&session)
+            states.append(session)
+        }
+        add { _ = $0.advance(to: moment(300)) }
+        add { $0.sleep(at: moment(600)) }
+        add { $0.pause(at: moment(600)) }
+        add { $0.resume(at: moment(90_000), inNewStretch: true) }
+        var start = 91_200.0
+        for _ in 1...FocusSession.rounds {
+            add { $0.pause(at: moment(start + 60)) }
+            add { $0.resume(at: moment(start + 60)) }
+            add { _ = $0.advance(to: moment(start + 120)) }
+            add { $0.sleep(at: moment(start + 1200)) }
+            add { $0.startNextFocus(at: moment(start + 1200)) }
+            add { _ = $0.advance(to: moment(start + 1200)) }
+            start += 3000
+        }
+        return states
+    }
+
     private func session(_ json: String) throws -> FocusSession {
         let whole = #"{"awakeTime":1060,"day":"2027-01-15","savedAt":800000060,"session":\#(json)}"#
         let saved = try JSONDecoder().decode(SavedFocusSession.self, from: Data(whole.utf8))

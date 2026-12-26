@@ -9,7 +9,7 @@ final class FocusTimerActivity: NotchActivityContent {
         let controller = FocusController.shared
         return controller.tracker.session.map { session in
             .sides(
-                width: session.shownSeconds(at: controller.now) < PrayerTimeText.hour ? 54 : 74,
+                width: session.shownSeconds(at: controller.now) < PrayerTimeText.secondsPerHour ? 54 : 74,
                 gap: context.vm.closedNotchSize.width + 10,
                 leading: AnyView(FocusTimerIcon(session: session)),
                 trailing: AnyView(FocusTimerTime(session: session, text: PlannerServices.shared.timeText))

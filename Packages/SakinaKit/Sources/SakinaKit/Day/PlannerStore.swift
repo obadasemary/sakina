@@ -1,4 +1,5 @@
 import Foundation
+import os
 import SwiftData
 
 struct SavedFocusSession: Codable, Equatable {
@@ -19,6 +20,7 @@ public final class PlannerStore {
     private typealias FocusStateRecord = PlannerSchema.FocusStateRecord
 
     private static let leastFocusSeconds = 60
+    private static let log = Logger(subsystem: "SakinaKit", category: "PlannerStore")
 
     private let file: StoreFile
     @ObservationIgnored private var days: [CivilDay: [PlannedTask]] = [:]
@@ -206,7 +208,12 @@ public final class PlannerStore {
         isSessionUnread = true
         let data = try Self.sessionRecord(in: ModelContext(file.container))?.data
         isSessionUnread = false
-        return data.flatMap { try? JSONDecoder().decode(SavedFocusSession.self, from: $0) }
+        guard let data else { return nil }
+        guard let saved = try? JSONDecoder().decode(SavedFocusSession.self, from: data) else {
+            Self.log.error("The saved focus session cannot be read and is dropped")
+            return nil
+        }
+        return saved
     }
 
     private func writeChanges() {
