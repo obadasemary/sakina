@@ -183,6 +183,8 @@ and mute keys are the way to quieten an adhan or a song on a locked Mac.
 - The screen saver removes the window. If the Mac is still locked when it ends, a new
   window is made, because showing an old one again is reported not to work
   ([Atoll#978](https://github.com/Ebullioscopic/Atoll/issues/978)).
+- Display sleep, Mac sleep and another active user remove the window in the same way.
+  Mac sleep also clears the mark.
 
 ## What we need from other phases
 

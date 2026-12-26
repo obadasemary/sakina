@@ -7,52 +7,66 @@ import SakinaKit
 final class HeadphoneMonitor {
     static let shared = HeadphoneMonitor()
 
-    private nonisolated static let jackChanged: AudioObjectPropertyListenerProc = { _, _, _, _ in
+    private nonisolated static let outputChanged: AudioObjectPropertyListenerProc = { _, _, _, _ in
         DispatchQueue.main.async {
             HeadphoneMonitor.shared.outputChanged()
         }
         return noErr
     }
 
+    private nonisolated static let audioRestarted: AudioObjectPropertyListenerProc = { _, _, _, _ in
+        DispatchQueue.main.async {
+            HeadphoneMonitor.shared.listen()
+        }
+        return noErr
+    }
+
+    private var isStarted = false
     private var detector: HeadphoneDetector?
     private var followedJacks: Set<AudioObjectID> = []
 
     func start() {
-        guard detector == nil else { return }
-        let devices = AudioObjectID.devices ?? []
-        followJacks(of: devices)
-        detector = HeadphoneDetector(connected: devices.compactMap(AudioOutput.init))
-        for selector in [kAudioHardwarePropertyDevices, kAudioHardwarePropertyDefaultOutputDevice] {
-            var address = AudioObjectPropertyAddress(selector)
-            AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &address, .main) { _, _ in
-                MainActor.assumeIsolated {
-                    HeadphoneMonitor.shared.outputChanged()
-                }
-            }
+        guard !isStarted else { return }
+        isStarted = true
+        listen()
+    }
+
+    private func listen() {
+        let system = AudioObjectID(kAudioObjectSystemObject)
+        for (selector, listener) in [
+            (kAudioHardwarePropertyServiceRestarted, Self.audioRestarted),
+            (kAudioHardwarePropertyDevices, Self.outputChanged),
+            (kAudioHardwarePropertyDefaultOutputDevice, Self.outputChanged),
+        ] {
+            system.listen(to: .init(selector), with: listener)
         }
+        followedJacks = []
+        detector = nil
+        outputChanged()
     }
 
     private func outputChanged() {
-        guard let devices = AudioObjectID.devices else { return }
+        guard let devices = AudioObjectID.devices, !devices.isEmpty else { return }
         followJacks(of: devices)
-        guard detector?.changed(to: .current, connected: devices.compactMap(AudioOutput.init)) == true,
+        let outputs = devices.compactMap(AudioOutput.init)
+        guard detector != nil else {
+            detector = HeadphoneDetector(connected: outputs)
+            return
+        }
+        guard detector?.changed(to: .current, connected: outputs) == true,
               Defaults[.alertHeadphones]
         else { return }
         NotchSlotController.shared.post(.headphones())
     }
 
     private func followJacks(of devices: [AudioObjectID]) {
-        let jacks = Set(devices.filter { $0.transport == .builtIn && $0.hasOutput })
-        var address = AudioObjectPropertyAddress(
-            kAudioDevicePropertyDataSource, scope: kAudioObjectPropertyScopeOutput
-        )
-        for device in followedJacks.subtracting(jacks) {
-            AudioObjectRemovePropertyListener(device, &address, Self.jackChanged, nil)
-            followedJacks.remove(device)
-        }
-        for device in jacks.subtracting(followedJacks)
-        where AudioObjectAddPropertyListener(device, &address, Self.jackChanged, nil) == noErr {
-            followedJacks.insert(device)
+        followedJacks.formIntersection(devices)
+        let source = AudioObjectPropertyAddress(kAudioDevicePropertyDataSource, scope: kAudioObjectPropertyScopeOutput)
+        for device in devices
+        where device.transport == .builtIn && device.hasOutput && !followedJacks.contains(device) {
+            if device.listen(to: source, with: Self.outputChanged) {
+                followedJacks.insert(device)
+            }
         }
     }
 }
@@ -83,6 +97,13 @@ private extension AudioObjectID {
         )
         guard AudioObjectGetPropertyData(system, &address, 0, nil, &size, &devices) == noErr else { return nil }
         return devices
+    }
+
+    @discardableResult
+    func listen(to address: AudioObjectPropertyAddress, with listener: AudioObjectPropertyListenerProc) -> Bool {
+        var address = address
+        AudioObjectRemovePropertyListener(self, &address, listener, nil)
+        return AudioObjectAddPropertyListener(self, &address, listener, nil) == noErr
     }
 
     func value<Value: BitwiseCopyable>(of address: AudioObjectPropertyAddress, or initial: Value) -> Value? {

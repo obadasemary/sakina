@@ -283,7 +283,8 @@ class MusicManager: ObservableObject {
         let bundleChanged = state.bundleIdentifier != self.lastArtworkBundleIdentifier
 
         // Check for artwork changes
-        let artworkChanged = state.artwork != nil && (state.artwork != self.artworkData || bundleChanged)
+        let isAnotherAppsTrack = bundleChanged && (titleChanged || artistChanged)
+        let artworkChanged = state.artwork != nil && (state.artwork != self.artworkData || isAnotherAppsTrack)
         let hasContentChange = titleChanged || artistChanged || albumChanged || artworkChanged || bundleChanged
 
         // Handle artwork and visual transitions for changed content

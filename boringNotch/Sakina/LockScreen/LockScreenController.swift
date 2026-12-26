@@ -93,7 +93,7 @@ final class LockScreenController {
         guard isLocked != self.isLocked else { return }
         self.isLocked = isLocked
         if !isLocked {
-            absences.remove(.screenSaver)
+            absences.removeAll()
         }
         update()
         if !isLocked {
