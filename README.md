@@ -202,7 +202,7 @@ The Tools tab has three pages: the clipboard, the system monitor, and shortcuts 
 
 ## Languages
 
-Arabic is in progress. The prayer, worship, Quran, Today and Tools screens are in English and Arabic, but many screens inherited from Boring Notch are not translated yet.
+Sakina is in English and Arabic.
 
 If Sakina is in Arabic but your Mac is not, the Settings window stays left to right. The notch itself is right to left.
 

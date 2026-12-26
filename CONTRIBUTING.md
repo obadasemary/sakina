@@ -21,7 +21,7 @@ You can contribute in many ways: writing code, improving documentation, reportin
 
 ## Localizations
 
-Translations live in `boringNotch/Localizable.xcstrings`. Edit the file in Xcode and open a pull request. Arabic translations of the screens inherited from Boring Notch are especially welcome.
+Translations live in `boringNotch/Localizable.xcstrings`. Edit the file in Xcode and open a pull request. The app is in English and Arabic, and the build fails when a string has no Arabic.
 
 ## Contributing Code
 

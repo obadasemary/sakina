@@ -230,7 +230,7 @@ private struct SecretsSection: View {
         Section {
             Toggle(isOn: $skipsSecrets) {
                 Text("Skip what looks secret")
-                Text("Card numbers and secret keys. No app can recognise every password.")
+                Text("Card numbers and secret keys. No app can recognize every password.")
             }
             Button("Clear history now", role: .destructive, action: recorder.clearAll)
                 .foregroundStyle(isEmpty ? Color.secondary : .red)

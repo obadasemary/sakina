@@ -176,7 +176,7 @@ struct MusicControlsView: View {
     private func songInfo(width: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             MarqueeText(
-                $musicManager.songTitle, font: .headline, nsFont: .headline, textColor: look.color(.ink),
+                .constant(musicManager.shownTitle), font: .headline, nsFont: .headline, textColor: look.color(.ink),
                 frameWidth: width)
             MarqueeText(
                 $musicManager.artistName,
@@ -209,7 +209,7 @@ struct MusicControlsView: View {
         let artistWidth = min(fullWidth.rounded(.up) + 1, width * 0.4)
         return HStack(spacing: 8) {
             MarqueeText(
-                $musicManager.songTitle, font: .headline, nsFont: .headline, textColor: look.color(.ink),
+                .constant(musicManager.shownTitle), font: .headline, nsFont: .headline, textColor: look.color(.ink),
                 frameWidth: max(width - artistWidth - 8, 0))
             Text(musicManager.artistName)
                 .font(Font(artistFont))

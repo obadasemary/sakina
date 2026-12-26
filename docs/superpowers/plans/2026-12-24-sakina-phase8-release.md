@@ -54,16 +54,14 @@ The signed release workflow and in-app updates are done (`docs/release.md`). Fou
 
 ## B. Arabic and English pass
 
-**Where it stands:** `Localizable.xcstrings` has 371 strings, 357 of them in use. The check below lists 206 that still need Arabic: 204 are still English and 2 have Arabic that nobody has reviewed.
+**Where it stands:** done on 2026-12-27. Every string the app shows has English and Arabic, and the app offers only those two languages.
 
-**Tasks**
-1. Done: `scripts/localization/check_arabic.py` lists strings whose Arabic is missing, unreviewed or the same as the English. CI shows the list on each run and does not fail. Symbols are skipped, and names that stay the same go in `same_in_arabic.txt`. Once the list is empty, add `--strict` so a new gap fails the build.
-2. Remove the 14 strings no longer used, and mark symbol-only strings as not for translation.
-3. Translate the rest in groups: Settings, onboarding, music, calendar, shelf, system displays. The user reviews one page with the English and Arabic side by side.
-4. Review the English too: one style, and no leftover Boring Notch names outside the credits.
-5. Check every screen in both languages, right to left in Arabic: the notch, all Settings pages, onboarding, menus and permission questions.
-6. The Settings window stays left to right when Sakina is in Arabic and the Mac is not. Fix it or keep it listed as a known limit.
-7. Remove the 14 other languages from Boring Notch, so the app offers Arabic and English only.
+1. Done: `scripts/localization/check_arabic.py` lists strings whose Arabic is missing, unreviewed or the same as the English. The list is empty, so CI runs it with `--strict`. After the build, `check_catalog_keys.py` fails when the app uses a string the catalog does not have. Symbols are marked as not for translation, and names that stay the same go in `same_in_arabic.txt`.
+2. Done: strings that skipped the catalog now go through it. These were the shelf menu and its dialogs, the welcome screens, the picker choices, the volume and brightness displays and the permission questions.
+3. Done: strings and views left over from Boring Notch that nothing used are gone, and so are its 14 other languages.
+4. Done: one Arabic style, simple standard Arabic, and one English spelling. Every string is in `docs/content-review/2026-12-interface.html` with the English and Arabic side by side, for the user to read.
+5. Done off the screen: all Settings pages except About, the welcome screens, the closed notch displays and the empty player, right to left. Still to look at in the running app: the shelf menu and its dialogs, and the permission questions.
+6. Known limit: the Settings window stays left to right when Sakina is in Arabic and the Mac is not.
 
 Religious text is not part of this pass. It stays under its own review.
 

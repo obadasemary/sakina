@@ -48,7 +48,7 @@ jobs:
         python3 -m unittest discover -s scripts/localization/tests
         python3 -m unittest discover -s scripts/performance/tests
     - name: List strings that still need Arabic
-      run: python3 scripts/localization/check_arabic.py
+      run: python3 scripts/localization/check_arabic.py --strict
     - name: Test SakinaKit
       run: swift test --package-path Packages/SakinaKit
     - # TODO: pin to immutable SHA
@@ -61,3 +61,5 @@ jobs:
         verbosity: xcpretty
         upload-logs: always
         configuration: release
+    - name: Check that the catalog has every string
+      run: python3 scripts/localization/check_catalog_keys.py ~/Library/Developer/Xcode/DerivedData

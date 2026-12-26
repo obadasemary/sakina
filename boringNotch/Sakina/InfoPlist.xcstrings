@@ -1,6 +1,91 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "NSAppleEventsUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ترسل سكينة أوامر إلى تطبيق الموسيقى لعرض ما يعمل والتحكم فيه."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sakina sends commands to your music app to show and control what's playing."
+          }
+        }
+      }
+    },
+    "NSCalendarsFullAccessUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعرض سكينة أحداث تقويمك في النوتش."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sakina shows your calendar events in the notch."
+          }
+        }
+      }
+    },
+    "NSCalendarsUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعرض سكينة أحداث تقويمك في النوتش."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sakina shows your calendar events in the notch."
+          }
+        }
+      }
+    },
+    "NSCameraUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعرض سكينة صورة مباشرة من الكاميرا في المرآة. ولا يُسجَّل أي شيء."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sakina shows a live view from your camera in the mirror. Nothing is recorded."
+          }
+        }
+      }
+    },
+    "NSFocusStatusUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تتحقق سكينة من تشغيل وضع التركيز ليبقى الأذان بلا صوت خلاله."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sakina checks whether a Focus is on, so the adhan can stay silent during it."
+          }
+        }
+      }
+    },
     "NSLocationUsageDescription" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -35,19 +120,36 @@
         }
       }
     },
-    "NSFocusStatusUsageDescription" : {
+    "NSRemindersFullAccessUsageDescription" : {
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تتحقق سكينة من تشغيل وضع التركيز ليبقى الأذان بلا صوت خلاله."
+            "value" : "تعرض سكينة تذكيراتك المجدولة بجانب أحداث التقويم."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sakina checks whether a Focus is on, so the adhan can stay silent during it."
+            "value" : "Sakina shows your scheduled reminders next to your calendar events."
+          }
+        }
+      }
+    },
+    "NSRemindersUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعرض سكينة تذكيراتك المجدولة بجانب أحداث التقويم."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sakina shows your scheduled reminders next to your calendar events."
           }
         }
       }
