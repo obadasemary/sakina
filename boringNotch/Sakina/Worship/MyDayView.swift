@@ -135,7 +135,9 @@ private struct QuranRow: View {
             HStack(spacing: 10) {
                 Text("Quran")
                     .fontWeight(.bold)
-                track
+                ProgressTrack(
+                    fraction: Double(progress.pagesToday) / Double(target), tint: .prayerGold, height: 5
+                )
                 Text(count)
                     .monospacedDigit()
                 Text(place)
@@ -153,18 +155,6 @@ private struct QuranRow: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 5)
         .background(Color.prayerCard, in: RoundedRectangle(cornerRadius: 12))
-    }
-
-    private var track: some View {
-        GeometryReader { proxy in
-            Rectangle()
-                .fill(Color.prayerGold)
-                .frame(width: proxy.size.width * min(Double(progress.pagesToday) / Double(target), 1))
-        }
-        .background(Color.prayerSecondary.opacity(0.26))
-        .clipShape(Capsule())
-        .frame(height: 5)
-        .accessibilityHidden(true)
     }
 
     private var count: String {

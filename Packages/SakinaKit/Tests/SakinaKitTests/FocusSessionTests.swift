@@ -77,6 +77,22 @@ struct FocusSessionTests {
         #expect(session.stretch(at: at(91))?.taskName == "Report")
     }
 
+    @Test func everyPhaseKnowsItsLengthAndWhetherItRuns() {
+        var session = pomodoro(FocusLengths(focus: 50, shortBreak: 10, longBreak: 20))
+        #expect(session.phaseLength == 3000)
+        _ = session.advance(to: at(51))
+        #expect(session.phaseLength == 600)
+        #expect(session.isRunning)
+        session.pause(at: at(52))
+        #expect(!session.isRunning)
+        session.resume(at: at(52))
+        _ = session.advance(to: at(60))
+        #expect(session.phaseLength == nil)
+        #expect(!session.isRunning)
+        #expect(FocusSession(.timer(minutes: 180), at: at(0)).phaseLength == 10_800)
+        #expect(FocusSession(.stopwatch, at: at(0)).phaseLength == nil)
+    }
+
     @Test func aLateWakeUpStillEndsAtTheRightMoment() {
         var session = pomodoro()
         let events = session.advance(to: at(25.05))

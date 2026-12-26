@@ -25,6 +25,8 @@ struct DayTabView: View {
         switch page {
         case .tasks:
             TasksView(services: services, dayState: dayState, onScrollAreaHover: onScrollAreaHover)
+        case .focus:
+            FocusView(services: services)
         }
     }
 }

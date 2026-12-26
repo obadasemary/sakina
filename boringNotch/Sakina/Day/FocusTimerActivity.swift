@@ -34,18 +34,12 @@ private struct FocusTimerIcon: View {
 }
 
 private struct FocusTimerTime: View {
-    private static let redrawDelay: TimeInterval = 0.02
-
     let session: FocusSession
     let text: PrayerTimeText
 
     var body: some View {
-        if session.isPaused {
+        FocusTicks(session: session) {
             time
-        } else {
-            TimelineView(.periodic(from: nextSecond, by: 1)) { _ in
-                time
-            }
         }
     }
 
@@ -63,8 +57,25 @@ private struct FocusTimerTime: View {
             .accessibilityValue(time)
             .accessibilityAddTraits(.updatesFrequently)
     }
+}
 
-    private var nextSecond: Date {
+struct FocusTicks<Content: View>: View {
+    private static var redrawDelay: TimeInterval { 0.02 }
+
+    let session: FocusSession?
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        if let session, session.isRunning {
+            TimelineView(.periodic(from: nextSecond(of: session), by: 1)) { _ in
+                content()
+            }
+        } else {
+            content()
+        }
+    }
+
+    private func nextSecond(of session: FocusSession) -> Date {
         let now = FocusController.shared.now
         let wait = session.remaining(at: now) ?? -session.elapsed(at: now)
         return .now.addingTimeInterval(wait - wait.rounded(.down) + Self.redrawDelay)
@@ -89,9 +100,7 @@ extension FocusSession {
         }
         return isPaused ? String(localized: "\(name), paused") : name
     }
-}
 
-private extension FocusSession {
     var dimming: Double {
         isPaused ? 0.5 : 1
     }

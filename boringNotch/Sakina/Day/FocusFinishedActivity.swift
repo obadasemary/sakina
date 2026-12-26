@@ -73,7 +73,7 @@ final class FocusFinishedActivity: NotchActivityContent {
     private func startButton(for event: FocusSession.Event) -> TimelyAlertStartButton? {
         guard event.ending == .shortBreak || event.ending == .longBreak else { return nil }
         return TimelyAlertStartButton { [controller] in
-            controller.change { $0.startNextFocus() }
+            controller.startNextFocus()
         }
     }
 

@@ -62,6 +62,14 @@ final class FocusController {
         }
     }
 
+    func startNextFocus() {
+        change { tracker in
+            guard tracker.session?.phase == .waiting else { return }
+            Defaults[.focusMode] = .pomodoro
+            tracker.startNextFocus()
+        }
+    }
+
     func change(_ change: (FocusTracker) -> Void) {
         guard !isAsleep else { return }
         let events = tracker.advance()

@@ -53,7 +53,7 @@ public struct FocusSession: Codable, Equatable, Sendable {
         let awakeTime: TimeInterval
     }
 
-    private static let rounds = 4
+    public static let rounds = 4
 
     public let mode: Mode
     public let taskName: String?
@@ -151,11 +151,11 @@ public struct FocusSession: Codable, Equatable, Sendable {
         return unreported
     }
 
-    var isRunning: Bool {
+    public var isRunning: Bool {
         !isPaused && !isOver && phase != .waiting
     }
 
-    private var phaseLength: TimeInterval? {
+    public var phaseLength: TimeInterval? {
         let minutes: Int? = switch (mode, phase) {
         case (.timer(let minutes), _): minutes
         case (.pomodoro(let lengths), .focus): lengths.focus
