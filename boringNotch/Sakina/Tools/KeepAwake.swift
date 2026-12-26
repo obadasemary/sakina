@@ -11,7 +11,7 @@ struct DisplayAssertion {
         var id = IOPMAssertionID(kIOPMNullAssertionID)
         let result = IOPMAssertionCreateWithDescription(
             kIOPMAssertPreventUserIdleDisplaySleep as CFString, "Sakina: keep awake" as CFString, nil, nil, nil,
-            time ?? 0, kIOPMAssertionTimeoutActionRelease as CFString, &id
+            (time ?? 0).rounded(.up), kIOPMAssertionTimeoutActionRelease as CFString, &id
         )
         guard result == kIOReturnSuccess else { return nil }
         return DisplayAssertion { IOPMAssertionRelease(id) }

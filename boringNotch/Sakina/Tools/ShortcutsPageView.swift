@@ -72,7 +72,7 @@ private struct KeepAwakeTimeLeft: View {
 
     var body: some View {
         if let end = session.endsAt {
-            TimelineView(.periodic(from: nextMinute(before: end), by: 60)) { _ in
+            TimelineView(.periodic(from: lastMinute(before: end), by: 60)) { _ in
                 if let left = session.timeLeft(at: controller.now) {
                     Text("\(text.minutesLeft(left)) left")
                         .font(.system(size: 10.5))
@@ -82,9 +82,9 @@ private struct KeepAwakeTimeLeft: View {
         }
     }
 
-    private func nextMinute(before end: Date) -> Date {
+    private func lastMinute(before end: Date) -> Date {
         let left = end.timeIntervalSince(controller.now)
-        return .now.addingTimeInterval(left - (left / 60).rounded(.down) * 60 + Self.redrawDelay)
+        return .now.addingTimeInterval(left - (left / 60).rounded(.up) * 60 + Self.redrawDelay)
     }
 }
 
