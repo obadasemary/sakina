@@ -46,6 +46,21 @@ struct PrayerTimeTextTests {
         #expect(Set((0..<24).map(text.hour)).count == 24)
     }
 
+    @Test(arguments: [
+        ("en", "en_US", "PM"), ("en", "en_GB", nil), ("ar", "ar_EG", "م"), ("ar", "ar_AE", "م"),
+        ("ar", "ar_EG@hours=h23", nil),
+    ] as [(String, String, String?)])
+    func namesTheHalfOfTheDayOnlyWithTwelveHours(language: String, region: String, period: String?) {
+        #expect(text(language, region).period(afternoon) == period)
+    }
+
+    @Test func splitsTheDayForAClock() {
+        #expect(text("en", "en_US").weekday(afternoon) == "Friday")
+        #expect(text("en", "en_US").date(afternoon) == "15 January")
+        #expect(text("ar", "ar_EG").weekday(afternoon) == "الجمعة")
+        #expect(text("ar", "ar_EG").date(afternoon) == "١٥ يناير")
+    }
+
     @Test func usesTheLocationTimeZone() {
         let tokyo = PrayerTimeText(
             language: "en", region: Locale(identifier: "en_GB"), timeZone: TimeZone(identifier: "Asia/Tokyo")!

@@ -32,6 +32,19 @@ public struct PrayerTimeText: Sendable {
         ))
     }
 
+    public func period(_ date: Date) -> String? {
+        guard usesTwelveHours else { return nil }
+        return written(date, "a")
+    }
+
+    public func weekday(_ date: Date) -> String {
+        written(date, "EEEE")
+    }
+
+    public func date(_ date: Date) -> String {
+        written(date, "d MMMM")
+    }
+
     public func hour(_ hour: Int) -> String {
         let style = Date.FormatStyle(locale: locale, timeZone: .gmt)
         let date = Date(timeIntervalSinceReferenceDate: TimeInterval(hour * 60 * 60))
@@ -41,12 +54,7 @@ public struct PrayerTimeText: Sendable {
     }
 
     public func day(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = locale
-        formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.timeZone = timeZone
-        formatter.dateFormat = "EEEE d MMMM"
-        return formatter.string(from: date)
+        written(date, "EEEE d MMMM")
     }
 
     public func day(_ day: WorshipDay) -> String {
@@ -117,6 +125,15 @@ public struct PrayerTimeText: Sendable {
         calendar.timeZone = .gmt
         return CivilDay(id: day.id).start(in: calendar)
             .formatted(Date.FormatStyle(locale: locale, calendar: calendar, timeZone: .gmt).weekday(width))
+    }
+
+    private func written(_ date: Date, _ format: String) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = locale
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.timeZone = timeZone
+        formatter.dateFormat = format
+        return formatter.string(from: date)
     }
 
     private static func usesArabic(_ region: Locale.Region?) -> Bool {

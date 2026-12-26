@@ -1,6 +1,12 @@
 import Foundation
 
 public enum HijriDate {
+    public enum Format: String, Sendable {
+        case full = "d MMMM y G"
+        case short = "d MMMM y"
+        case monthYear = "MMMM y"
+    }
+
     public static func components(
         for date: Date,
         timeZone: TimeZone,
@@ -17,13 +23,14 @@ public enum HijriDate {
         for date: Date,
         timeZone: TimeZone,
         locale: Locale,
-        dayOffset: Int = 0
+        dayOffset: Int = 0,
+        format: Format = .full
     ) -> String {
         let formatter = DateFormatter()
         formatter.locale = locale
         formatter.calendar = calendar(in: timeZone)
         formatter.timeZone = timeZone
-        formatter.dateFormat = "d MMMM y G"
+        formatter.dateFormat = format.rawValue
         return formatter.string(from: shifted(date, by: dayOffset, in: timeZone))
     }
 

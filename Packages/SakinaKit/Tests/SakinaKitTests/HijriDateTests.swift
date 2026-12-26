@@ -55,4 +55,14 @@ struct HijriDateTests {
         #expect(HijriDate.string(for: day, timeZone: timeZone, locale: locale) == "1 Ramadan 1446 AH")
         #expect(HijriDate.string(for: day, timeZone: timeZone, locale: locale, dayOffset: 1) == "2 Ramadan 1446 AH")
     }
+
+    @Test(arguments: [("en", "15 Rajab 1448", "Rajab 1448"), ("ar_EG", "١٥ رجب ١٤٤٨", "رجب ١٤٤٨")])
+    func leavesTheEraOutForAClock(locale: String, short: String, monthYear: String) {
+        let date = CairoSky.date(12)
+        func written(_ format: HijriDate.Format) -> String {
+            HijriDate.string(for: date, timeZone: CairoSky.zone, locale: Locale(identifier: locale), format: format)
+        }
+        #expect(written(.short) == short)
+        #expect(written(.monthYear) == monthYear)
+    }
 }

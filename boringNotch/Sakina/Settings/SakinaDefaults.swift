@@ -12,6 +12,8 @@ extension ClipboardLifetime: @retroactive Defaults.Serializable {}
 extension ShortcutTiles: @retroactive Defaults.Serializable {}
 extension IslandStyle: @retroactive Defaults.Serializable {}
 extension LookColor: @retroactive Defaults.Serializable {}
+extension ClockStyle: @retroactive Defaults.Serializable {}
+extension ClockFont: @retroactive Defaults.Serializable {}
 
 extension Defaults.Keys {
     static let prayerPreferences = Key<PrayerPreferences>("prayerSettings", default: PrayerPreferences())
@@ -56,6 +58,9 @@ extension Defaults.Keys {
     static let islandStyle = Key<IslandStyle>("islandStyle", default: .night)
     static let lookColor = Key<LookColor>("lookColor", default: .sky)
     static let showsHorizon = Key<Bool>("showsHorizon", default: true)
+    static let clockStyle = Key<ClockStyle>("clockStyle", default: .horizon)
+    static let showsClock = Key<Bool>("showsClock", default: true)
+    static let clockFont = Key<ClockFont>("clockFont", default: .plain)
 
     static func prayerAlertMode(for prayer: SakinaPrayer) -> Key<PrayerAlertMode> {
         Key("prayerAlertMode-\(prayer.rawValue)", default: .adhan)
