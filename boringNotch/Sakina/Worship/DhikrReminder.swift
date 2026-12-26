@@ -8,6 +8,7 @@ final class DhikrReminder {
     static let shared = DhikrReminder()
 
     private(set) var current: DhikrStep?
+    var onShowing: ((Bool) -> Void)?
 
     private static let adhanHeadStart: TimeInterval = 1
 
@@ -43,15 +44,17 @@ final class DhikrReminder {
 
     func didShow() {
         lastShown = current
+        onShowing?(true)
     }
 
     func didEnd() {
         current = nil
+        onShowing?(false)
     }
 
     func hide() {
         NotchSlotController.shared.withdraw(.dhikr)
-        current = nil
+        didEnd()
     }
 
     private func observeSystem() {

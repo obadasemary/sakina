@@ -14,12 +14,12 @@ struct LookSettingsView: View {
                     Text("Island style")
                     HStack(spacing: 12) {
                         ForEach(IslandStyle.allCases, id: \.self) { choice in
-                            IslandStyleButton(
-                                title: choice.title,
-                                palette: LookPalette(style: choice, color: color, sky: LookState.shared.sky),
-                                isChosen: choice == style
-                            ) {
+                            LookChoice(title: choice.title, isChosen: choice == style) {
                                 style = choice
+                            } preview: {
+                                IslandPreview(palette: palette(choice))
+                                    .frame(maxWidth: .infinity)
+                                    .frame(height: 56)
                             }
                         }
                     }
@@ -34,44 +34,29 @@ struct LookSettingsView: View {
                     Text("Shows where the day stands between Fajr and Isha")
                 }
             }
+            ClockSettingsSection(palette: palette(style))
+            CompanionSettingsSection()
         }
         .accentColor(.effectiveAccent)
         .navigationTitle("Look")
         .onAppear { LookState.shared.refresh() }
+        .background {
+            TimelineView(.everyMinute) { timeline in
+                Color.clear
+                    .onChange(of: timeline.date) { LookState.shared.refresh() }
+            }
+        }
+    }
+
+    private func palette(_ style: IslandStyle) -> LookPalette {
+        LookPalette(style: style, color: color, sky: LookState.shared.sky)
     }
 }
 
-private struct IslandStyleButton: View {
-    private static let shape = RoundedRectangle(cornerRadius: 10)
-
-    let title: String
+private struct IslandPreview: View {
     let palette: LookPalette
-    let isChosen: Bool
-    let choose: () -> Void
 
     var body: some View {
-        Button(action: choose) {
-            VStack(spacing: 6) {
-                preview
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 56)
-                    .clipShape(Self.shape)
-                    .overlay {
-                        Self.shape
-                            .strokeBorder(isChosen ? Color.effectiveAccent : .primary.opacity(0.15), lineWidth: isChosen ? 3 : 1)
-                    }
-                Text(title)
-                    .font(.callout)
-                    .fontWeight(isChosen ? .semibold : .regular)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(title)
-        .accessibilityAddTraits(isChosen ? .isSelected : [])
-    }
-
-    private var preview: some View {
         VStack(alignment: .leading, spacing: 6) {
             Capsule()
                 .fill(.look(.ink))
@@ -110,7 +95,7 @@ private extension IslandStyle {
     }
 }
 
-private extension LookColor {
+extension LookColor {
     var title: String {
         switch self {
         case .sky: String(localized: "lookColor.sky", defaultValue: "Follows the sky")
