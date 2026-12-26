@@ -57,8 +57,8 @@ public final class WorshipStore {
         var extras: [ListEntry<ExtraWorship>] = []
         var adhkar: [ListEntry<CustomDhikr>] = []
         file = StoreFile(WorshipSchema.self, url: url) { context in
-            let savedExtras = try Self.entries(of: ExtraWorshipRecord.self, in: context)
-            adhkar = try Self.entries(of: CustomDhikrRecord.self, in: context)
+            let savedExtras = try context.entries(of: ExtraWorshipRecord.self)
+            adhkar = try context.entries(of: CustomDhikrRecord.self)
             extras = savedExtras
         }
         extraEntries = extras
@@ -167,17 +167,8 @@ public final class WorshipStore {
     }
 
     public func moveCustomDhikr(_ id: UUID, by places: Int, on day: WorshipDay) {
-        let shown = dhikrEntries.filter { $0.isVisible(on: day) }
-        guard let index = shown.index(of: id), places != 0, shown.indices.contains(index + places) else { return }
-        var order = shown.map(\.item.id)
-        order.insert(order.remove(at: index), at: index + places)
-        change(\.dhikrEntries, order) { entries in
-            for (position, id) in zip(shown.map(\.position), order) {
-                guard let entry = entries.index(of: id) else { continue }
-                entries[entry].position = position
-            }
-            entries.sort { $0.position < $1.position }
-        }
+        guard let order = dhikrEntries.order(moving: id, by: places, on: day) else { return }
+        change(\.dhikrEntries, order) { $0.arrange(in: order) }
     }
 
     private func shownMarks(of day: WorshipDay) -> DayMarks {
@@ -222,27 +213,12 @@ public final class WorshipStore {
                 let record = try Self.record(of: id, in: context) ?? Self.newRecord(of: id, in: context)
                 record.marks = marks
             }
-            try write(extraEntries, as: ExtraWorshipRecord.self, in: context)
-            try write(dhikrEntries, as: CustomDhikrRecord.self, in: context)
+            try context.write(unsavedEntries, of: extraEntries, as: ExtraWorshipRecord.self)
+            try context.write(unsavedEntries, of: dhikrEntries, as: CustomDhikrRecord.self)
         }, onSaved: {
             unsavedDays = []
             unsavedEntries = []
         })
-    }
-
-    private func write<Record: ListRecord>(
-        _ entries: [ListEntry<Record.Item>], as type: Record.Type, in context: ModelContext
-    ) throws {
-        let unsaved = entries.filter { unsavedEntries.contains($0.item.id) }
-        guard !unsaved.isEmpty else { return }
-        let records = try context.fetch(FetchDescriptor<Record>())
-        for entry in unsaved {
-            if let record = records.first(where: { $0.id == entry.item.id }) {
-                record.entry = entry
-            } else {
-                context.insert(Record(entry))
-            }
-        }
     }
 
     private static func record(of day: String, in context: ModelContext) throws -> DayRecord? {
@@ -253,14 +229,6 @@ public final class WorshipStore {
         let record = DayRecord(day: day)
         context.insert(record)
         return record
-    }
-
-    private static func entries<Record: ListRecord>(
-        of type: Record.Type, in context: ModelContext
-    ) throws -> [ListEntry<Record.Item>] {
-        try context.fetch(FetchDescriptor<Record>())
-            .map(\.entry)
-            .sorted { $0.position < $1.position }
     }
 
     private static func countsKey(_ set: AdhkarSetID, after prayer: SakinaPrayer?) -> String {
@@ -274,25 +242,5 @@ public final class WorshipStore {
 
     private static func decoded<Value: Decodable>(_ data: Data?) throws -> Value? {
         try data.map { try JSONDecoder().decode(Value.self, from: $0) }
-    }
-}
-
-private extension Array {
-    func index<Item: Identifiable>(of id: Item.ID) -> Int? where Element == ListEntry<Item> {
-        firstIndex { $0.item.id == id }
-    }
-
-    mutating func append<Item>(_ item: Item, on day: WorshipDay) where Element == ListEntry<Item> {
-        append(ListEntry(item: item, position: (last?.position ?? -1) + 1, addedOn: day.id))
-    }
-}
-
-private extension [String] {
-    mutating func toggle(_ value: String) {
-        if contains(value) {
-            removeAll { $0 == value }
-        } else {
-            append(value)
-        }
     }
 }

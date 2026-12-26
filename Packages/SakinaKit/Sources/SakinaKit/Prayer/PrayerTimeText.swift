@@ -49,6 +49,12 @@ public struct PrayerTimeText: Sendable {
         return formatter.string(from: date)
     }
 
+    public func day(_ day: WorshipDay) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        return self.day(CivilDay(id: day.id).start(in: calendar))
+    }
+
     public func timeLeft(_ interval: TimeInterval) -> String {
         Duration.seconds(max(0, (interval / 60).rounded(.up)) * 60)
             .formatted(.time(pattern: .hourMinute).locale(locale))

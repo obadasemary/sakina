@@ -67,27 +67,44 @@ final class StoreFixtureTests {
 
     @Test(.enabled(if: fixtureFolder != nil))
     func writesPlannerFixture() throws {
-        let url = URL(filePath: try #require(fixtureFolder)).appending(path: "Planner-2.0.0.store")
+        let url = URL(filePath: try #require(fixtureFolder)).appending(path: "Planner-3.0.0.store")
         try #require(!FileManager.default.fileExists(atPath: url.path))
-        let store = PlannerStore(url: url)
-        try plannedTasks().forEach(store.save)
-        for (day, stretch) in try focusStretches() {
-            store.save(stretch, nil, on: day)
+        do {
+            let store = PlannerStore(url: url)
+            try plannedTasks().forEach(store.save)
+            for (day, stretch) in try focusStretches() {
+                store.save(stretch, nil, on: day)
+            }
+            var now = NotchMoment(date: focusStart, awakeTime: 1000)
+            let tracker = tracker(on: store) { now }
+            func pass(minutes: Double) {
+                now = NotchMoment(
+                    date: now.date.addingTimeInterval(minutes * 60), awakeTime: now.awakeTime + minutes * 60
+                )
+            }
+            tracker.start(.pomodoro(focusLengths), taskName: "كتابة التقرير")
+            pass(minutes: 36)
+            #expect(tracker.advance().map(\.ending) == [.focus, .shortBreak])
+            tracker.startNextFocus()
+            pass(minutes: 10)
+            tracker.pause()
+
+            for sample in [reading, walking, water] {
+                store.addHabit(name: sample.name, color: sample.color, on: sample.addedOn)
+                let habit = try #require(store.habits(on: today).last)
+                for day in sample.marked {
+                    store.toggleHabit(habit.id, on: day, today: day)
+                }
+            }
+            let habits = store.habits(on: today)
+            store.moveHabit(habits[2].id, by: -1, on: today)
+            store.removeHabit(habits[1].id, from: yesterday)
+            #expect(store.isSaving)
         }
-        var now = NotchMoment(date: focusStart, awakeTime: 1000)
-        let tracker = tracker(on: store) { now }
-        func pass(minutes: Double) {
-            now = NotchMoment(
-                date: now.date.addingTimeInterval(minutes * 60), awakeTime: now.awakeTime + minutes * 60
-            )
+        try runSQL("PRAGMA wal_checkpoint(TRUNCATE)", on: url)
+        for suffix in ["-wal", "-shm"] where FileManager.default.fileExists(atPath: url.path + suffix) {
+            try FileManager.default.removeItem(atPath: url.path + suffix)
         }
-        tracker.start(.pomodoro(focusLengths), taskName: "كتابة التقرير")
-        pass(minutes: 36)
-        #expect(tracker.advance().map(\.ending) == [.focus, .shortBreak])
-        tracker.startNextFocus()
-        pass(minutes: 10)
-        tracker.pause()
-        #expect(store.isSaving)
     }
 
     @Test func opensThePlannerStoreOfPhase4b() throws {
@@ -161,6 +178,60 @@ final class StoreFixtureTests {
         ])
     }
 
+    @Test func opensThePlannerStoreOfPhase4d() throws {
+        let url = try copy(of: "Planner-3.0.0")
+        let tasks = try plannedTasks()
+        let focusDays = [yesterday.adding(-1), yesterday, today, tomorrow]
+        let paused: SavedFocusSession
+        let added: Habit
+        do {
+            let store = PlannerStore(url: url)
+            expectTasks(tasks, in: store)
+            #expect(focusDays.map(store.focusSeconds) == [2700, 5400, 3300, 0])
+            paused = try #require(store.savedSession)
+            #expect(paused.session.mode == .pomodoro(focusLengths))
+            #expect(paused.session.phase == .focus)
+            #expect(paused.session.round == 2)
+            #expect(paused.session.isPaused)
+            #expect(paused.session.taskName == "كتابة التقرير")
+            #expect(paused.session.remaining(at: NotchMoment(date: focusStart, awakeTime: 5)) == 1200)
+            try expectHabits([reading, water, walking], on: yesterday.adding(-1), in: store)
+            try expectHabits([reading, water], on: today, in: store)
+
+            let first = try #require(store.habits(on: today).first)
+            store.toggleHabit(first.id, on: tomorrow, today: tomorrow)
+            #expect(store.history(of: first.id, today: tomorrow)?.currentStreak == 6)
+            store.addHabit(name: "Early sleep", color: .teal, on: tomorrow)
+            added = try #require(store.habits(on: tomorrow).last)
+            #expect(store.isSaving)
+        }
+        let store = PlannerStore(url: url)
+        expectTasks(tasks, in: store)
+        #expect(focusDays.map(store.focusSeconds) == [2700, 5400, 3300, 0])
+        #expect(store.savedSession == paused)
+        let habits = store.habits(on: yesterday.adding(-1))
+        #expect(habits.map(\.name) == [reading, water, walking].map(\.name) + [added.name])
+        #expect(store.habits(on: tomorrow) == [habits[0], habits[1], added])
+        #expect(store.markedHabits(on: tomorrow) == [habits[0].id])
+
+        let file = StoreFile(PlannerSchema.self, migrations: PlannerMigrations.self, url: url) { _ in }
+        let context = ModelContext(file.container)
+        #expect(try context.fetchCount(FetchDescriptor<PlannerSchema.FocusRecord>()) == 5)
+        let records = try context.fetch(
+            FetchDescriptor<PlannerSchema.HabitRecord>(sortBy: [SortDescriptor(\.position)])
+        )
+        #expect(records.map(\.id) == habits.map(\.id))
+        #expect(records.map(\.color) == ["green", "indigo", "pink", "teal"])
+        #expect(records.map(\.addedOn) == ["2027-01-06", "2027-01-12", "2027-01-06", "2027-01-16"])
+        #expect(records.map(\.hiddenFrom) == [nil, nil, "2027-01-14", nil])
+        let days = try context.fetch(
+            FetchDescriptor<PlannerSchema.HabitDayRecord>(sortBy: [SortDescriptor(\.day)])
+        )
+        #expect(days.map(\.day) == (-9...1).map { today.adding($0).id })
+        #expect(days[4].habits == [habits[2], habits[1]].map(\.id.uuidString))
+        #expect(days[10].habits == [habits[0].id.uuidString])
+    }
+
     @Test func phase4bStoreGainsFocusAndKeepsItsTasks() throws {
         let url = try copy(of: "Planner-1.0.0")
         let tasks = try plannedTasks()
@@ -186,8 +257,50 @@ final class StoreFixtureTests {
         #expect(records.map(\.taskName) == ["Reading"])
     }
 
-    @Test(arguments: [true, false])
-    func aSakinaFromPhase4bLeavesVersion2Untouched(isMigrated: Bool) throws {
+    @Test func phase4cStoreGainsHabits() throws {
+        let url = try copy(of: "Planner-2.0.0")
+        let tasks = try plannedTasks()
+        let days = [yesterday.adding(-1), yesterday, today, tomorrow]
+        let paused = try sessionOfPhase4c(at: url)
+        #expect(paused.session.isPaused)
+        let habit: Habit
+        do {
+            let store = PlannerStore(url: url)
+            expectTasks(tasks, in: store)
+            #expect(days.map(store.focusSeconds) == [2700, 5400, 3300, 0])
+            #expect(store.savedSession == paused)
+            #expect(store.habits(on: today).isEmpty)
+            store.addHabit(name: "Reading", color: .purple, on: today)
+            habit = try #require(store.habits(on: today).first)
+            store.toggleHabit(habit.id, on: today, today: today)
+            #expect(store.isSaving)
+        }
+        let store = PlannerStore(url: url)
+        expectTasks(tasks, in: store)
+        #expect(days.map(store.focusSeconds) == [2700, 5400, 3300, 0])
+        #expect(store.savedSession == paused)
+        #expect(store.habits(on: today) == [habit])
+        #expect(store.markedHabits(on: today) == [habit.id])
+    }
+
+    @Test func phase4bStoreGoesThroughBothMigrations() throws {
+        let url = try copy(of: "Planner-1.0.0")
+        let tasks = try plannedTasks()
+        do {
+            let store = PlannerStore(url: url)
+            expectTasks(tasks, in: store)
+            #expect(store.savedSession == nil)
+            store.addHabit(name: "Reading", color: .purple, on: today)
+        }
+        let store = PlannerStore(url: url)
+        expectTasks(tasks, in: store)
+        #expect(store.habits(on: today).map(\.name) == ["Reading"])
+        let metadata = try NSPersistentStoreCoordinator.metadataForPersistentStore(type: .sqlite, at: url)
+        #expect(metadata[NSStoreModelVersionIdentifiersKey] as? [String] == ["3.0.0"])
+    }
+
+    @Test(arguments: [true, false], [PlannerSchemaV1.self, PlannerSchemaV2.self] as [any VersionedSchema.Type])
+    func anEarlierSakinaLeavesANewerFileUntouched(isMigrated: Bool, version: any VersionedSchema.Type) throws {
         let url = isMigrated ? try copy(of: "Planner-1.0.0") : folder.appending(path: "New.store")
         do {
             let store = PlannerStore(url: url)
@@ -198,7 +311,7 @@ final class StoreFixtureTests {
         let before = try Data(contentsOf: url)
 
         let task = try #require(plannedTasks().first)
-        let old = StoreFile(PlannerSchemaV1.self, url: url) { context in
+        let old = StoreFile(version, url: url) { context in
             _ = try context.fetch(FetchDescriptor<PlannerSchemaV1.TaskRecord>())
         }
         #expect(!old.isSaving)
@@ -222,6 +335,7 @@ final class StoreFixtureTests {
         ("Worship-1.0.0", WorshipSchemaV1.self as any VersionedSchema.Type),
         ("Planner-1.0.0", PlannerSchemaV1.self),
         ("Planner-2.0.0", PlannerSchemaV2.self),
+        ("Planner-3.0.0", PlannerSchemaV3.self),
     ])
     func theFrozenSchemaStillMatchesItsFixture(name: String, version: any VersionedSchema.Type) throws {
         let fixture = try copy(of: name)
@@ -233,6 +347,13 @@ final class StoreFixtureTests {
         let frozen = try modelHashes(of: fixture)
         #expect(frozen.count == version.models.count)
         #expect(try modelHashes(of: new) == frozen)
+    }
+
+    private func sessionOfPhase4c(at url: URL) throws -> SavedFocusSession {
+        let file = StoreFile(PlannerSchemaV2.self, url: url) { _ in }
+        try #require(file.isSaving)
+        let records = try ModelContext(file.container).fetch(FetchDescriptor<PlannerSchemaV2.FocusStateRecord>())
+        return try JSONDecoder().decode(SavedFocusSession.self, from: #require(records.first).data)
     }
 
     private func modelHashes(of url: URL) throws -> [String: Data] {
@@ -274,6 +395,45 @@ final class StoreFixtureTests {
             #expect(store.tasks(on: day) == tasks.filter { $0.day == day })
         }
         #expect(store.isSaving)
+    }
+
+    private func expectHabits(_ samples: [HabitSample], on day: WorshipDay, in store: PlannerStore) throws {
+        let habits = store.habits(on: day)
+        #expect(habits.map(\.name) == samples.map(\.name))
+        #expect(habits.map(\.color) == samples.map(\.color))
+        for (habit, sample) in zip(habits, samples) {
+            let history = try #require(store.history(of: habit.id, today: today))
+            #expect((-12...0).map(today.adding).filter { history.cell(on: $0) == .done } == sample.marked)
+            #expect(history.cell(on: sample.addedOn.adding(-1)) == .beforeAdded)
+            #expect((-12...1).map(today.adding).filter { store.markedHabits(on: $0).contains(habit.id) } == sample.marked)
+        }
+        #expect(store.isSaving)
+    }
+
+    private struct HabitSample {
+        let name: String
+        let color: HabitColor
+        let addedOn: WorshipDay
+        let marked: [WorshipDay]
+    }
+
+    private var reading: HabitSample {
+        HabitSample(
+            name: "قراءة", color: .green, addedOn: today.adding(-9),
+            marked: [-9, -8, -7, -6, -4, -3, -2, -1, 0].map(today.adding)
+        )
+    }
+
+    private var walking: HabitSample {
+        HabitSample(
+            name: "Walking", color: .pink, addedOn: today.adding(-9), marked: [-7, -5, -2].map(today.adding)
+        )
+    }
+
+    private var water: HabitSample {
+        HabitSample(
+            name: "Water", color: .indigo, addedOn: today.adding(-3), marked: [-5, -1, 0].map(today.adding)
+        )
     }
 
     private func plannedTasks() throws -> [PlannedTask] {

@@ -5,6 +5,7 @@ import SakinaKit
 @Observable
 final class DayNotchState {
     private(set) var chosenDay: CivilDay?
+    var chosenHabit: Habit.ID?
 
     func show(_ day: CivilDay, today: CivilDay) {
         chosenDay = day == today ? nil : day

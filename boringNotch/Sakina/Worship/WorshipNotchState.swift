@@ -20,6 +20,7 @@ final class WorshipNotchState {
                     case .closed:
                         worshipState.chosenAdhkarSet = nil
                         dayState.returnToToday()
+                        dayState.chosenHabit = nil
                     case .open: worshipState.openings += 1
                     }
                 }

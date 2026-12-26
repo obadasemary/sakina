@@ -125,7 +125,7 @@ extension PlannerStore {
 
 @Test func habitsAndMarksSurviveReopening()
 @Test func markingTwiceClearsTheMark()
-@Test func onlyTheLastSevenDaysCanBeMarked()          // today-6 yes; today-7 and tomorrow no
+@Test func onlyTheLastSevenDaysCanBeMarked()          // today-6 yes, today-7 too (a cell clicked across Fajr); today-8 and tomorrow no
 @Test func theDayOfTheCellIsMarked()                  // cell of D clicked when today is already D+1: D changes, D+1 does not
 @Test func quickMarksAreAllKept()                     // three habits on one day, one record
 @Test func removingKeepsPastDays()
@@ -139,7 +139,7 @@ extension PlannerStore {
 ```
 - [ ] **Step 2: Run them.** Expected: FAIL.
 - [ ] **Step 3: Move `ListEntry`, `ListRecord` and the array helpers** to their own file. `WorshipStoreTests` passes unedited.
-- [ ] **Step 4: Implement.** `PlannerSchemaV3` is 3.0.0: the models of V2 unchanged, plus `HabitRecord` (`id` unique, `name`, `color`, `position`, `addedOn`, `hiddenFrom`) and `HabitDayRecord` (`day` unique, `habits: [String]`). `PlannerMigrations` gets a second lightweight stage. The marked days of all habits are read once, on the first `history` call, and kept up to date after that.
+- [ ] **Step 4: Implement.** `PlannerSchemaV3` is 3.0.0: the models of V2 unchanged, plus `HabitRecord` (`id` unique, `name`, `color`, `position`, `addedOn`, `hiddenFrom`) and `HabitDayRecord` (`day` unique, `habits: [String]`). `PlannerMigrations` gets a second lightweight stage. The marked days of all habits are read once, on the first `history` call, and kept up to date after that. Each `HabitHistory` is kept until the marks or the day change, because one with years of marks takes milliseconds to build.
 - [ ] **Step 5: Run all package tests.** Expected: PASS.
 - [ ] **Step 6: Commit** "Store habits and the days they were done".
 

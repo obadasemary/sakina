@@ -34,11 +34,11 @@ final class PlannerStoreTests {
         #expect(reopened.tasks(on: yesterday).isEmpty)
     }
 
-    @Test func aNewStoreOpensAtVersion2() throws {
+    @Test func aNewStoreOpensAtVersion3() throws {
         let store = PlannerStore(url: url)
         #expect(store.isSaving)
         let metadata = try NSPersistentStoreCoordinator.metadataForPersistentStore(type: .sqlite, at: url)
-        #expect(metadata[NSStoreModelVersionIdentifiersKey] as? [String] == ["2.0.0"])
+        #expect(metadata[NSStoreModelVersionIdentifiersKey] as? [String] == ["3.0.0"])
     }
 
     @Test func focusIsKeptByDay() throws {

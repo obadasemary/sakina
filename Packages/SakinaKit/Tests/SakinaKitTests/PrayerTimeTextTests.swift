@@ -105,6 +105,19 @@ struct PrayerTimeTextTests {
         #expect(days.last.map(text.weekday) == today)
     }
 
+    @Test(arguments: ["Pacific/Kiritimati", "Pacific/Pago_Pago", "Africa/Cairo"])
+    func namesTheDateOfADay(timeZone: String) {
+        func date(_ language: String, _ seconds: TimeInterval) -> String {
+            let day = WorshipClock(scheduler: nil, timeZone: .gmt).day(at: Date(timeIntervalSince1970: seconds))
+            return PrayerTimeText(
+                language: language, region: Locale(identifier: "ar_EG"), timeZone: TimeZone(identifier: timeZone)!
+            ).day(day)
+        }
+        #expect(date("en", 1_798_113_600) == "Thursday 24 December")
+        #expect(date("ar", 1_798_113_600) == "الخميس ٢٤ ديسمبر")
+        #expect(date("en", 1_777_032_000) == "Friday 24 April")
+    }
+
     @Test func countsDown() {
         #expect(text("en", "en_US").countdown(6130) == "01:42:10")
         #expect(text("en", "en_US").countdown(0.4) == "00:00:01")

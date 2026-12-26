@@ -1,6 +1,6 @@
 # Sakina (سكينة)
 
-Sakina is a free, open-source macOS app that turns the MacBook notch into a calm, useful space, with prayer times and the adhan, adhkar and tasbeeh, Quran radio, timed tasks, focus timers, music controls, calendar and reminders, a file shelf and system HUDs.
+Sakina is a free, open-source macOS app that turns the MacBook notch into a calm, useful space, with prayer times and the adhan, adhkar and tasbeeh, Quran radio, timed tasks, focus timers, habits, music controls, calendar and reminders, a file shelf and system HUDs.
 
 Sakina is in early development. The latest version is [0.1.1](https://github.com/obadasemary/sakina/releases/tag/v0.1.1).
 
@@ -80,7 +80,7 @@ The Prayer tab has a Quran page with two parts, Radio and Surahs. Nothing starts
 
 ## Today
 
-The Today tab has two pages, Tasks and Focus. Icons on its side switch between them, and the tab remembers the last one.
+The Today tab has three pages: Tasks, Focus and Habits. Icons on its side switch between them, and the tab remembers the last one.
 
 ### Tasks
 
@@ -104,11 +104,20 @@ One session runs at a time, in one of three modes.
 - The page shows the focus time of today against a daily goal, 2 hours at first, and of the last seven days. Breaks, pauses, and time while the Mac is asleep or Sakina is closed do not count, and less than a minute is not kept.
 - Focus time belongs to the day it started in, from Fajr to Fajr, as in [Worship](#worship). Resuming a paused session on a later day counts the rest for that day.
 
+### Habits
+
+A habit is daily, and either done or not done.
+
+- The page lists your habits with the last seven days and the current streak. Click a day to mark it or clear it. Click a name for its current and longest streak and its last 30 days.
+- A streak counts the days marked in a row. It holds while today is still open. Days before you added the habit are blank and never break a streak.
+- A day runs from Fajr to Fajr, as in [Worship](#worship), so a habit marked at 00:30 counts for the day that is ending.
+- You add, edit, order and remove habits in Settings, each with a name and one of eight colors. Removing a habit hides it from today on, and past days keep it.
+
 ### Alerts, settings and storage
 
 - The alerts work only while Sakina is open. They are not macOS notifications.
-- In Settings, the Today page has the task alert and its sound, the focus and break lengths, the sound when time is up, the daily goal and the shortcut.
-- Tasks and focus time are saved on your Mac and are not sent anywhere.
+- In Settings, the Today page has the task alert and its sound, the focus and break lengths, the sound when time is up, the daily goal, your habits and the shortcut.
+- Tasks, focus time and habits are saved on your Mac and are not sent anywhere.
 
 ## Languages
 
@@ -123,11 +132,11 @@ Done:
 1. Prayer times and the adhan
 2. Worship: adhkar, tasbeeh, the dhikr reminder, and prayer and Quran marks
 3. Quran radio, with verses and lyrics beside what is playing
-4. Productivity, first parts: one priority order for what the closed notch shows, timed tasks with a start alert, and focus timers with a daily goal
+4. Productivity, first parts: one priority order for what the closed notch shows, timed tasks with a start alert, focus timers with a daily goal, and habits with streaks
 
 Next, in this order:
 
-4. Productivity, the rest: habits, daily history and an overview of the day
+4. Productivity, the rest: daily history and an overview of the day
 5. Utilities: clipboard history and link cleaning, a system monitor, keep-awake, one-tap shortcuts and selective alerts
 6. Look: island and clock styles, a companion and a YouTube panel
 7. Lock screen: radio, timer, headphones and charging

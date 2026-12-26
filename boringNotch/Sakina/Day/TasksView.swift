@@ -45,12 +45,12 @@ struct TasksView: View {
     private func header(_ day: CivilDay, isSaving: Bool) -> some View {
         HStack(spacing: 10) {
             HStack(spacing: 7) {
-                arrow("chevron.backward", label: "Previous day") { show(day.adding(-1)) }
+                RoundArrow(symbol: "chevron.backward", label: "Previous day") { show(day.adding(-1)) }
                 Text(services.timeText.day(day.start(in: services.calendar)))
                     .font(.system(size: 12.5, weight: .semibold))
                     .foregroundStyle(.white)
                     .frame(minWidth: 162)
-                arrow("chevron.forward", label: "Next day") { show(day.adding(1)) }
+                RoundArrow(symbol: "chevron.forward", label: "Next day") { show(day.adding(1)) }
             }
             Spacer(minLength: 0)
             if !isSaving {
@@ -75,19 +75,6 @@ struct TasksView: View {
         }
         .lineLimit(1)
         .frame(height: 22)
-    }
-
-    private func arrow(_ symbol: String, label: LocalizedStringKey, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 9, weight: .semibold))
-                .foregroundStyle(Color.prayerSecondary)
-                .frame(width: 18, height: 18)
-                .background(Color.prayerControl, in: Circle())
-                .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
     }
 
     private func show(_ day: CivilDay) {
