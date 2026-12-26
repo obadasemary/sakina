@@ -125,7 +125,7 @@ extension PlannerStore {
 
 @Test func habitsAndMarksSurviveReopening()
 @Test func markingTwiceClearsTheMark()
-@Test func onlyTheLastSevenDaysCanBeMarked()          // today-6 yes; today-7 and tomorrow no
+@Test func onlyTheLastSevenDaysCanBeMarked()          // today-6 yes, today-7 too (a cell clicked across Fajr); today-8 and tomorrow no
 @Test func theDayOfTheCellIsMarked()                  // cell of D clicked when today is already D+1: D changes, D+1 does not
 @Test func quickMarksAreAllKept()                     // three habits on one day, one record
 @Test func removingKeepsPastDays()
