@@ -2,6 +2,8 @@ import Foundation
 
 extension NotchActivityID {
     public static let linkCleaned: NotchActivityID = "linkCleaned"
+    public static let keepAwake: NotchActivityID = "keepAwake"
+    public static let keepAwakeEnded: NotchActivityID = "keepAwakeEnded"
 }
 
 extension NotchRequest {
@@ -9,6 +11,17 @@ extension NotchRequest {
         NotchRequest(
             id: .linkCleaned, priority: .notice, places: [.wings], lifetime: .seconds(3), whenBlocked: .skip,
             visibility: .unlessNotchHidden
+        )
+    }
+
+    public static func keepAwake() -> NotchRequest {
+        NotchRequest(id: .keepAwake, priority: .status, places: [.wings], visibility: .unlessNotchHidden)
+    }
+
+    public static func keepAwakeEnded(at now: Date) -> NotchRequest {
+        NotchRequest(
+            id: .keepAwakeEnded, priority: .notice, places: [.wings], lifetime: .seconds(3),
+            whenBlocked: .wait(until: now.addingTimeInterval(60)), visibility: .unlessNotchHidden
         )
     }
 }

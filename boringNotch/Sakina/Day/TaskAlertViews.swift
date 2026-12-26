@@ -7,11 +7,12 @@ struct TimelyAlertWings<Buttons: View> {
     let icon: String
     var tint = Color.prayerGreen
     let text: String
+    var width = Self.sideWidth
     @ViewBuilder let buttons: Buttons
 
     func sides(on vm: BoringViewModel) -> NotchWings {
         .sides(
-            width: Self.sideWidth,
+            width: width,
             gap: vm.alertGap,
             leading: AnyView(TimelyAlertLabel(icon: icon, tint: tint, text: text)),
             trailing: AnyView(buttons)

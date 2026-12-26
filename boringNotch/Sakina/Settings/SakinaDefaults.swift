@@ -44,6 +44,7 @@ extension Defaults.Keys {
     static let neverRecordApps = Key<Set<String>>("neverRecordApps", default: ClipboardFilter.defaultNeverRecord)
     static let skipsSecrets = Key<Bool>("skipsSecrets", default: true)
     static let alertLinkCleaned = Key<Bool>("alertLinkCleaned", default: true)
+    static let alertKeepAwakeEnded = Key<Bool>("alertKeepAwakeEnded", default: true)
 
     static func prayerAlertMode(for prayer: SakinaPrayer) -> Key<PrayerAlertMode> {
         Key("prayerAlertMode-\(prayer.rawValue)", default: .adhan)

@@ -4,6 +4,7 @@ import SwiftUI
 struct AlertsSettingsView: View {
     @Default(.taskAlert) private var showsTaskAlert
     @Default(.alertLinkCleaned) private var showsCleanedLinks
+    @Default(.alertKeepAwakeEnded) private var showsKeepAwakeEnded
 
     var body: some View {
         Form {
@@ -19,6 +20,7 @@ struct AlertsSettingsView: View {
                 }
                 Toggle("Task start alert", isOn: $showsTaskAlert)
                 Toggle("Cleaned links", isOn: $showsCleanedLinks)
+                Toggle("Keep awake ended", isOn: $showsKeepAwakeEnded)
             }
         }
         .accentColor(.effectiveAccent)
