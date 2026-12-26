@@ -34,9 +34,9 @@ struct ExistingActivitiesTests {
         let playing = LegacyState(power: true, music: true)
         #expect(legacy(playing).wings == nil, reason)
         #expect(arbiter(playing).wings == .music, reason)
-        let idle = LegacyState(power: true, face: true)
+        let idle = LegacyState(power: true, companion: true)
         #expect(legacy(idle).wings == nil, reason)
-        #expect(arbiter(idle).wings == .face, reason)
+        #expect(arbiter(idle).wings == .companion, reason)
     }
 
     @Test func theSongTitleHidesUnderAPowerNotice() {
@@ -73,7 +73,7 @@ struct ExistingActivitiesTests {
             (.prayerAlert(isAdhan: true), .untilWithdrawn),
             (.prayerAlert(isAdhan: false), .seconds(PrayerAlertQueue.noticeDuration)),
             (.music(isPlaying: true), .untilWithdrawn),
-            (.face(), .untilWithdrawn),
+            (.companion(), .untilWithdrawn),
         ]
         for (request, lifetime) in waiting {
             #expect(request.lifetime == lifetime)
@@ -91,7 +91,7 @@ struct ExistingActivitiesTests {
             : hud && s.inline ? .hud
             : s.adhan ? .adhan
             : !s.power && s.music && !s.isHidden ? .music
-            : !s.power && !s.music && s.face && !s.isHidden ? .face
+            : !s.power && !s.music && s.companion && !s.isHidden ? .companion
             : nil
         let row: NotchActivityID? =
             s.isOpen ? nil
@@ -108,7 +108,7 @@ struct ExistingActivitiesTests {
         if s.power && s.powerNoticesOn { requests.append(.power()) }
         if s.adhan { requests.append(.prayerAlert(isAdhan: true)) }
         if s.music { requests.append(.music(isPlaying: isPlaying)) }
-        if s.face && !s.music { requests.append(.face()) }
+        if s.companion && !s.music { requests.append(.companion()) }
         if s.dhikr { requests.append(.dhikr()) }
         switch s.sneak {
         case .none: break
@@ -130,7 +130,7 @@ struct ExistingActivitiesTests {
     private func withIntendedDifferences(_ old: NotchSlotLayout, in s: LegacyState) -> NotchSlotLayout {
         let hasNotice = s.power && s.powerNoticesOn
         let hidOnlyByPower = s.power && !s.powerNoticesOn && !s.isOpen && !s.isHidden && old.wings == nil
-        let wings = hidOnlyByPower ? (s.music ? .music : s.face ? .face : nil) : old.wings
+        let wings = hidOnlyByPower ? (s.music ? .music : s.companion ? .companion : nil) : old.wings
         let row = hasNotice && old.row == .songTitle ? nil : old.row
         let blocking: Set<NotchActivityID> = [.hud, .songTitle, .adhan]
         return NotchSlotLayout(
@@ -152,7 +152,7 @@ private struct LegacyState {
     var powerNoticesOn = false
     var adhan = false
     var music = false
-    var face = false
+    var companion = false
     var dhikr = false
     var inline = false
     var hudInHeader = false
@@ -163,7 +163,7 @@ private struct LegacyState {
 
     static let all: [LegacyState] = {
         let flags: [WritableKeyPath<LegacyState, Bool>] = [
-            \.power, \.powerNoticesOn, \.adhan, \.music, \.face, \.dhikr,
+            \.power, \.powerNoticesOn, \.adhan, \.music, \.companion, \.dhikr,
             \.inline, \.hudInHeader, \.isHidden, \.isFullScreen, \.isOpen,
         ]
         var states = Sneak.allCases.map { LegacyState(sneak: $0) }

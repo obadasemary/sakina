@@ -14,6 +14,7 @@ extension IslandStyle: @retroactive Defaults.Serializable {}
 extension LookColor: @retroactive Defaults.Serializable {}
 extension ClockStyle: @retroactive Defaults.Serializable {}
 extension ClockFont: @retroactive Defaults.Serializable {}
+extension CompanionPresence: @retroactive Defaults.Serializable {}
 
 extension Defaults.Keys {
     static let prayerPreferences = Key<PrayerPreferences>("prayerSettings", default: PrayerPreferences())
@@ -62,6 +63,10 @@ extension Defaults.Keys {
     static let showsClock = Key<Bool>("showsClock", default: true)
     static let clockFont = Key<ClockFont>("clockFont", default: .plain)
     static let homeColumn = Key<HomeColumn?>("homeColumn")
+    static let companionShape = Key<CompanionShape>("companionShape", default: .lantern)
+    static let companionLight = Key<LookColor>("companionLight", default: .gold)
+    static let companionMotion = Key<CompanionMotion>("companionMotion", default: .sway)
+    static let companionPresence = Key<CompanionPresence>("companionPresence", default: .always)
 
     static func prayerAlertMode(for prayer: SakinaPrayer) -> Key<PrayerAlertMode> {
         Key("prayerAlertMode-\(prayer.rawValue)", default: .adhan)

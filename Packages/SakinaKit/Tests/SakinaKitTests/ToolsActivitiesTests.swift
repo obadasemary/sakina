@@ -84,7 +84,7 @@ struct ToolsActivitiesTests {
     @Test func keepAwakeCoversTheFace() {
         var slot = NotchSlot()
         slot.post(.keepAwake(), at: at(0))
-        slot.post(.face(), at: at(1))
+        slot.post(.companion(), at: at(1))
         expect([.shown(.keepAwake)], from: &slot, at: 1)
         #expect(slot.layout(on: main).wings == .keepAwake)
     }

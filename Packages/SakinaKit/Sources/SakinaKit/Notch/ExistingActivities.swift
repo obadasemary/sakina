@@ -6,7 +6,7 @@ extension NotchActivityID {
     public static let adhan: NotchActivityID = "adhan"
     public static let music: NotchActivityID = "music"
     public static let songTitle: NotchActivityID = "song-title"
-    public static let face: NotchActivityID = "face"
+    public static let companion: NotchActivityID = "companion"
     public static let dhikr: NotchActivityID = "dhikr"
 }
 
@@ -47,8 +47,8 @@ extension NotchRequest {
         )
     }
 
-    public static func face() -> NotchRequest {
-        NotchRequest(id: .face, priority: .companion, places: [.wings], visibility: .unlessNotchHidden)
+    public static func companion() -> NotchRequest {
+        NotchRequest(id: .companion, priority: .companion, places: [.wings], visibility: .unlessNotchHidden)
     }
 
     public static func dhikr() -> NotchRequest {
