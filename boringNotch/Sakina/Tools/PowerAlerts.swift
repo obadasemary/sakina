@@ -60,7 +60,10 @@ final class PowerAlerts {
     }
 
     func postStatus() {
-        guard case .battery(_, let isPluggedIn) = power, !isAlertCurrent(isPluggedIn: isPluggedIn) else { return }
+        guard case .battery(_, let isPluggedIn) = power,
+              BatteryStatusViewModel.shared.isPluggedIn == isPluggedIn,
+              !isAlertCurrent(isPluggedIn: isPluggedIn)
+        else { return }
         guard Defaults[.alertCharger] else {
             if isAlertPosted { withdraw() }
             return
