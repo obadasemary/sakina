@@ -19,6 +19,11 @@ def read_profile(path: Path) -> dict:
     return plistlib.loads(result.stdout)
 
 
+def with_focus(signed: dict, profile: dict) -> dict:
+    allowed = profile["Entitlements"]
+    return {**signed, FOCUS: True, APP_ID: allowed[APP_ID], TEAM: allowed[TEAM]}
+
+
 def problems(
     entitlements: dict,
     profile: dict | None,
@@ -67,12 +72,13 @@ def problems(
 
 
 def main() -> int:
-    if len(sys.argv) == 3 and sys.argv[1] in ("name", "uuid"):
-        print(read_profile(Path(sys.argv[2]))["Name" if sys.argv[1] == "name" else "UUID"])
+    if len(sys.argv) == 4 and sys.argv[1] == "entitlements":
+        signed = plistlib.loads(Path(sys.argv[2]).read_bytes())
+        sys.stdout.buffer.write(plistlib.dumps(with_focus(signed, read_profile(Path(sys.argv[3])))))
         return 0
     if len(sys.argv) != 7 or sys.argv[1] != "check":
         print(
-            "Usage: provisioning.py name|uuid <profile>\n"
+            "Usage: provisioning.py entitlements <signed entitlements> <profile>\n"
             "       provisioning.py check <Sakina.app> <entitlements> <certificate> <team> yes|no",
             file=sys.stderr,
         )

@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from provisioning import APP_ID, FOCUS, TEAM, problems  # noqa: E402
+from provisioning import APP_ID, FOCUS, TEAM, problems, with_focus  # noqa: E402
 
 ID = "TEAM123456.io.example.app"
 SIGNED = {FOCUS: True, APP_ID: ID, TEAM: "TEAM123456", "com.apple.security.app-sandbox": True}
@@ -29,6 +29,11 @@ def check(signed: dict = SIGNED, profile: dict | None = PROFILE, needs_focus: bo
 class ProvisioningTests(unittest.TestCase):
     def test_accepts_a_matching_profile(self) -> None:
         self.assertEqual(check(), [])
+
+    def test_adds_what_the_profile_allows_and_keeps_the_rest(self) -> None:
+        sandbox = {"com.apple.security.app-sandbox": True}
+        self.assertEqual(with_focus(sandbox, PROFILE), SIGNED)
+        self.assertEqual(sandbox, {"com.apple.security.app-sandbox": True})
 
     def test_accepts_a_build_without_focus(self) -> None:
         self.assertEqual(check({"com.apple.security.app-sandbox": True}, None, needs_focus=False), [])
