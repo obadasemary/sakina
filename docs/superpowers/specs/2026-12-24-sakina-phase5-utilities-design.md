@@ -208,7 +208,7 @@ every adhan by mistake.
   more. Upstream stops listening after 2 seconds (`SharingStateManager`), so the
   alert needs its own listener that waits for the real end. If the plan's test
   shows that the report is unreliable, the alert is dropped, not faked.
-- Defaults: all on except fully charged.
+- Defaults: all on except fully charged, and AirDrop until it was tried with a real phone.
 - Later phases add their rows here.
 
 ## What this phase needs from the phase 4 arbiter
