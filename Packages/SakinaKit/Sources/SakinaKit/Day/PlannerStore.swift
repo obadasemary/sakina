@@ -2,6 +2,10 @@ import Foundation
 import SwiftData
 
 struct SavedFocusSession: Codable, Equatable {
+    private enum CodingKeys: String, CodingKey {
+        case session, day, savedAt, awakeTime
+    }
+
     var session: FocusSession
     var day: String
     var savedAt: Date

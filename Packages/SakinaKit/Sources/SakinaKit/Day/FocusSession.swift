@@ -1,6 +1,10 @@
 import Foundation
 
 public struct FocusLengths: Codable, Equatable, Sendable {
+    private enum CodingKeys: String, CodingKey {
+        case focus, shortBreak, longBreak
+    }
+
     public var focus: Int
     public var shortBreak: Int
     public var longBreak: Int
@@ -13,7 +17,24 @@ public struct FocusLengths: Codable, Equatable, Sendable {
 }
 
 public struct FocusSession: Codable, Equatable, Sendable {
+    private enum CodingKeys: String, CodingKey {
+        case mode, taskName, phase, round, isPaused, isOver
+        case current, counted, countingFrom, timerEnd, timerLeft, unreported
+    }
+
     public enum Mode: Codable, Equatable, Sendable {
+        private enum CodingKeys: String, CodingKey {
+            case pomodoro, timer, stopwatch
+        }
+
+        private enum PomodoroCodingKeys: String, CodingKey {
+            case _0 = "lengths"
+        }
+
+        private enum TimerCodingKeys: String, CodingKey {
+            case minutes
+        }
+
         case pomodoro(FocusLengths)
         case timer(minutes: Int)
         case stopwatch
@@ -28,6 +49,10 @@ public struct FocusSession: Codable, Equatable, Sendable {
     }
 
     public struct Stretch: Codable, Equatable, Sendable {
+        private enum CodingKeys: String, CodingKey {
+            case id, startedAt, taskName, seconds
+        }
+
         public let id: UUID
         public let startedAt: Date
         public let taskName: String?
@@ -35,6 +60,10 @@ public struct FocusSession: Codable, Equatable, Sendable {
     }
 
     public struct Event: Codable, Equatable, Sendable {
+        private enum CodingKeys: String, CodingKey {
+            case ending, at, stretch
+        }
+
         static let longestDelay: TimeInterval = 600
 
         public let ending: Ending
@@ -49,6 +78,10 @@ public struct FocusSession: Codable, Equatable, Sendable {
     }
 
     private struct Mark: Codable, Equatable {
+        private enum CodingKeys: String, CodingKey {
+            case date, awakeTime
+        }
+
         let date: Date
         let awakeTime: TimeInterval
     }
