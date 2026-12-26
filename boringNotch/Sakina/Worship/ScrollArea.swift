@@ -11,6 +11,7 @@ struct ScrollArea<Content: View>: View {
     var scrollsByDragging = false
     var fadesTop = false
     var fadesBottom = true
+    var background = Color.black
     let onOverflowChange: (Bool) -> Void
     @ViewBuilder let content: Content
 
@@ -49,7 +50,7 @@ struct ScrollArea<Content: View>: View {
             }
         }
         .overlay(alignment: .bottom) {
-            LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: [background.opacity(0), background], startPoint: .top, endPoint: .bottom)
                 .frame(height: 12)
                 .opacity(fadesBottom && overflow.hasMoreBelow ? 1 : 0)
                 .animation(.smooth(duration: 0.2), value: overflow.hasMoreBelow)

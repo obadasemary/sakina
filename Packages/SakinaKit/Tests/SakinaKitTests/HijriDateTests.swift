@@ -1,6 +1,6 @@
 import Foundation
-import SakinaKit
 import Testing
+@testable import SakinaKit
 
 struct HijriDateTests {
     private let riyadh = TimeZone(identifier: "Asia/Riyadh")!
@@ -45,5 +45,14 @@ struct HijriDateTests {
             for: try marchFirst(), timeZone: riyadh, locale: Locale(identifier: "ar"), dayOffset: -1
         )
         #expect(result.contains("شعبان"))
+    }
+
+    @Test(arguments: ["Asia/Riyadh", "Pacific/Kiritimati", "Pacific/Pago_Pago"])
+    func aDayHasTheDateOfItsNoon(timeZone: String) throws {
+        let day = WorshipDay(id: "2025-03-01")
+        let timeZone = try #require(TimeZone(identifier: timeZone))
+        let locale = Locale(identifier: "en_US")
+        #expect(HijriDate.string(for: day, timeZone: timeZone, locale: locale) == "1 Ramadan 1446 AH")
+        #expect(HijriDate.string(for: day, timeZone: timeZone, locale: locale, dayOffset: 1) == "2 Ramadan 1446 AH")
     }
 }

@@ -103,11 +103,13 @@ public struct DayHistory: Equatable, Sendable {
 @Test func futureTasksDoNotExtendHistory()              // only a task next week: firstDay == today
 @Test func aNewUserHasNoEarlierDay()                    // firstDay == today
 @Test func aDayWithNothingIsEmpty()                     // habits that exist but were not marked do not count
+@Test func clearedMarksDoNotExtendHistory()             // a mark set and cleared leaves a record without marks: firstDay == today
+@Test func aHabitShowsFromTheDayItWasAdded()            // on earlier days only if it is marked there
 @Test func readingADayWritesNothing()                   // both files have the same bytes after
 @Test func oneBrokenStoreLeavesTheOther()               // each way round
 ```
 - [ ] **Step 2: Run them.** Expected: FAIL.
-- [ ] **Step 3: Implement.** A `WorshipDay` and the `CivilDay` with the same id are the same date for a past day's tasks. `firstDay` reads one record, sorted by day, and counts changes that are not saved yet.
+- [ ] **Step 3: Implement.** A `WorshipDay` and the `CivilDay` with the same id are the same date for a past day's tasks. `firstDay` is the first day with something on it: records left empty by a cleared mark are skipped, and changes that are not saved yet count. `DayHistory.habits` are those added by that day and not hidden by then, and every habit marked on it, with its name, also when it was hidden later or on the same day; `doneHabits` holds only ids that are in `habits`.
 - [ ] **Step 4: Run all package tests.** Expected: PASS.
 - [ ] **Step 5: Commit** "Gather a day from worship and planner".
 

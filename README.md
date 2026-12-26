@@ -1,6 +1,6 @@
 # Sakina (سكينة)
 
-Sakina is a free, open-source macOS app that turns the MacBook notch into a calm, useful space, with prayer times and the adhan, adhkar and tasbeeh, Quran radio, timed tasks, focus timers, habits, music controls, calendar and reminders, a file shelf and system HUDs.
+Sakina is a free, open-source macOS app that turns the MacBook notch into a calm, useful space, with prayer times and the adhan, adhkar and tasbeeh, Quran radio, timed tasks, focus timers, habits, an overview of the day, music controls, calendar and reminders, a file shelf and system HUDs.
 
 Sakina is in early development. The latest version is [0.1.1](https://github.com/obadasemary/sakina/releases/tag/v0.1.1).
 
@@ -80,7 +80,15 @@ The Prayer tab has a Quran page with two parts, Radio and Surahs. Nothing starts
 
 ## Today
 
-The Today tab has three pages: Tasks, Focus and Habits. Icons on its side switch between them, and the tab remembers the last one.
+The Today tab has four pages: Overview, Tasks, Focus and Habits. Icons on its side switch between them, and the tab remembers the last one.
+
+### Overview
+
+One page shows your whole day.
+
+- It has the date, the Hijri date and the clock, the task whose time is now or the next one, the next prayer with a countdown, your habits, the focus time against your goal, and what is playing. Click a habit's circle to mark it, or a card to open its page.
+- The arrows lead to earlier days, back to the first day with something recorded. An earlier day shows the worship you marked, its tasks, its focus time and its habits. You can only read it there, and "Today" leads back.
+- A day runs from Fajr to Fajr, as in [Worship](#worship), so between midnight and Fajr the page stays on the day that is ending. Its task still follows your Mac's clock.
 
 ### Tasks
 
@@ -132,11 +140,10 @@ Done:
 1. Prayer times and the adhan
 2. Worship: adhkar, tasbeeh, the dhikr reminder, and prayer and Quran marks
 3. Quran radio, with verses and lyrics beside what is playing
-4. Productivity, first parts: one priority order for what the closed notch shows, timed tasks with a start alert, focus timers with a daily goal, and habits with streaks
+4. Productivity: one priority order for what the closed notch shows, timed tasks with a start alert, focus timers with a daily goal, habits with streaks, an overview of the day and a history of earlier days
 
 Next, in this order:
 
-4. Productivity, the rest: daily history and an overview of the day
 5. Utilities: clipboard history and link cleaning, a system monitor, keep-awake, one-tap shortcuts and selective alerts
 6. Look: island and clock styles, a companion and a YouTube panel
 7. Lock screen: radio, timer, headphones and charging

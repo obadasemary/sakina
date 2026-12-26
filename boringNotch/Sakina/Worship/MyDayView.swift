@@ -181,7 +181,7 @@ private struct QuranRow: View {
     }
 }
 
-private extension SunnahPrayer {
+extension SunnahPrayer {
     var title: String {
         switch self {
         case .beforeFajr: String(localized: "Fajr sunnah")

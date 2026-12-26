@@ -8,7 +8,7 @@ final class StoreFile {
     private(set) var revision = 0
 
     let container: ModelContainer
-    private let isOnDisk: Bool
+    let isOnDisk: Bool
 
     init(
         _ version: any VersionedSchema.Type, migrations: (any SchemaMigrationPlan.Type)? = nil,

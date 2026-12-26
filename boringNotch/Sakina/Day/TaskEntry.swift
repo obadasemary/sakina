@@ -65,19 +65,17 @@ final class TaskEntry {
 
     private func finish(_ id: UUID, ifStoredAs expected: PlannedTask?) {
         isDeleteAsked = false
-        let isSaving = services.store.isSaving
-        let stored = services.store.task(id)
-        if isSaving, stored == expected {
+        if services.store.isSaved(expected, as: id) {
             isFinished = true
             onFinish()
         } else {
-            task = stored
+            task = services.store.task(id)
             isRefused = true
         }
     }
 
     private func noteMissing(_ missing: PlannedTask) {
-        guard services.store.isSaving, services.store.task(missing.id) == nil else {
+        guard services.store.isSaved(nil, as: missing.id) else {
             isRefused = true
             return
         }

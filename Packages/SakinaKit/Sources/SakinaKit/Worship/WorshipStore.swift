@@ -36,6 +36,10 @@ public struct DaySummary: Equatable, Sendable {
     public var extras: Set<UUID> = []
     public var quranPages = 0
     public var tasbeeh = Tasbeeh(target: .thirtyThree)
+
+    var isEmpty: Bool {
+        prayers.isEmpty && sunnah.isEmpty && extras.isEmpty && quranPages == 0 && tasbeeh.total == 0
+    }
 }
 
 @MainActor @Observable
@@ -45,9 +49,11 @@ public final class WorshipStore {
     private typealias CustomDhikrRecord = WorshipSchema.CustomDhikrRecord
 
     public var isSaving: Bool { file.isSaving }
+    public var revision: Int { file.revision }
 
     private let file: StoreFile
     @ObservationIgnored private var days: [String: DayMarks] = [:]
+    @ObservationIgnored private var unreadDays: Set<String> = []
     @ObservationIgnored private var extraEntries: [ListEntry<ExtraWorship>]
     @ObservationIgnored private var dhikrEntries: [ListEntry<CustomDhikr>]
     @ObservationIgnored private var unsavedDays: Set<String> = []
@@ -67,7 +73,12 @@ public final class WorshipStore {
 
     public func isSaving(on day: WorshipDay) -> Bool {
         _ = file.revision
-        return isSaving && canRead(day)
+        return canRead(day) && isSaving
+    }
+
+    public func hasRead(_ day: WorshipDay) -> Bool {
+        _ = file.revision
+        return file.isOnDisk && !unreadDays.contains(day.id) && canRead(day)
     }
 
     func canRead(_ day: WorshipDay) -> Bool {
@@ -75,15 +86,17 @@ public final class WorshipStore {
     }
 
     public func summary(of day: WorshipDay) -> DaySummary {
-        let marks = shownMarks(of: day)
-        let tasbeeh: Tasbeeh? = try? Self.decoded(marks.tasbeeh)
-        return DaySummary(
-            prayers: Set(marks.prayers.compactMap(SakinaPrayer.init)),
-            sunnah: Set(marks.sunnah.compactMap(SunnahPrayer.init)),
-            extras: Set(marks.extras.compactMap(UUID.init)),
-            quranPages: marks.quranPages,
-            tasbeeh: tasbeeh ?? Tasbeeh(target: .thirtyThree)
-        )
+        Self.summary(of: shownMarks(of: day))
+    }
+
+    public var firstDay: WorshipDay? {
+        _ = file.revision
+        let unsaved = unsavedDays.filter { days[$0].map(isAnythingShown) ?? false }.min()
+        let saved = try? ModelContext(file.container)
+            .first(by: SortDescriptor(\DayRecord.day, comparator: .lexical)) {
+                !unsavedDays.contains($0.day) && isAnythingShown(in: $0.marks)
+            }
+        return [unsaved, saved?.day].compactMap(\.self).min().map(WorshipDay.init)
     }
 
     public func toggle(_ prayer: SakinaPrayer, on day: WorshipDay) {
@@ -126,6 +139,11 @@ public final class WorshipStore {
     public func extras(on day: WorshipDay) -> [ExtraWorship] {
         _ = file.revision
         return extraEntries.filter { $0.isVisible(on: day) }.map(\.item)
+    }
+
+    func extras(marked: Set<UUID>) -> [ExtraWorship] {
+        _ = file.revision
+        return extraEntries.map(\.item).filter { marked.contains($0.id) }
     }
 
     public func addExtra(name: String, on day: WorshipDay) {
@@ -178,9 +196,17 @@ public final class WorshipStore {
 
     private func marks(of day: WorshipDay) throws -> DayMarks {
         if let marks = days[day.id] { return marks }
+        unreadDays.insert(day.id)
         let marks = try Self.record(of: day.id, in: ModelContext(file.container))?.marks ?? DayMarks()
         days[day.id] = marks
+        unreadDays.remove(day.id)
         return marks
+    }
+
+    private func isAnythingShown(in marks: DayMarks) -> Bool {
+        var summary = Self.summary(of: marks)
+        summary.extras.formIntersection(extraEntries.map(\.item.id))
+        return !summary.isEmpty
     }
 
     private func change(_ day: WorshipDay, _ edit: (inout DayMarks) throws -> Void) {
@@ -219,6 +245,17 @@ public final class WorshipStore {
             unsavedDays = []
             unsavedEntries = []
         })
+    }
+
+    private static func summary(of marks: DayMarks) -> DaySummary {
+        let tasbeeh: Tasbeeh? = try? decoded(marks.tasbeeh)
+        return DaySummary(
+            prayers: Set(marks.prayers.compactMap(SakinaPrayer.init)),
+            sunnah: Set(marks.sunnah.compactMap(SunnahPrayer.init)),
+            extras: Set(marks.extras.compactMap(UUID.init)),
+            quranPages: marks.quranPages,
+            tasbeeh: tasbeeh ?? Tasbeeh(target: .thirtyThree)
+        )
     }
 
     private static func record(of day: String, in context: ModelContext) throws -> DayRecord? {

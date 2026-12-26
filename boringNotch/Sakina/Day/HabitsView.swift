@@ -232,25 +232,34 @@ struct HabitCircle: View {
 
     var body: some View {
         Button(action: action) {
-            ZStack {
-                if isDone {
-                    Circle()
-                        .fill(habit.color.color)
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 8, weight: .bold))
-                        .foregroundStyle(.black)
-                } else {
-                    Circle()
-                        .strokeBorder(habit.color.color, lineWidth: 1.6)
-                }
-            }
-            .frame(width: 17, height: 17)
-            .contentShape(Circle())
+            HabitMark(color: habit.color.color, isDone: isDone)
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .tooltip(habit.name)
         .accessibilityLabel(habit.name)
         .accessibilityValue((isDone ? HabitHistory.Cell.done : .notDone).spoken)
+    }
+}
+
+struct HabitMark: View {
+    let color: Color
+    let isDone: Bool
+
+    var body: some View {
+        ZStack {
+            if isDone {
+                Circle()
+                    .fill(color)
+                Image(systemName: "checkmark")
+                    .font(.system(size: 8, weight: .bold))
+                    .foregroundStyle(.black)
+            } else {
+                Circle()
+                    .strokeBorder(color, lineWidth: 1.6)
+            }
+        }
+        .frame(width: 17, height: 17)
     }
 }
 
