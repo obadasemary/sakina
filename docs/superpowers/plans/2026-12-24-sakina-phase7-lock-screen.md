@@ -11,6 +11,21 @@
 **Spec:** `docs/superpowers/specs/2026-12-24-sakina-phase7-lock-screen-design.md`
 **Mockup (approved):** `docs/superpowers/mockups/2026-12-24-phase7-lock-screen.html`
 
+## Changes on 26 December 2026
+
+Task 1 shipped in PR #5 and the `CGSSpace` lookups in PR #6. Phases 3 to 6 are on `main`. Where the tasks below differ from this section, this section wins.
+
+- **No package and no Advanced switch are left to remove.** PR #5 removed both. The old switch's stored value still decides the first state.
+- **The allowed activities come from the facts, not from the switches alone.** `LockScreenItem.activities(showing:_:)` runs at every pass of the arbiter, so a late prayer notice, a low battery or a paused song cannot take the place of something that may show, and cannot be used up unseen.
+- **A focus session is `FocusController.shared.tracker.session`,** with the ids `focusTimer` and `focusFinished`. A stopwatch counts up, so the timer has three states: `left(until:)`, `spent(since:)` and `paused(at:)`.
+- **Songs and Sakina's own audio share the id `music`.** The Quran player decides between the song and the radio symbol.
+- **A cover shows only when its artwork came from the music app that is playing.** Artwork arrives later than the app's name, so `MusicManager.artworkBundleIdentifier` records where it came from.
+- **The lock windows also close while the displays sleep,** so a prayer alert is not spent on a dark screen.
+- **The switches are separate `Defaults` keys** (`lockScreenMedia`, `lockScreenTimer`, `lockScreenHeadphones`, `lockScreenCharging`, `lockScreenAdhan`, `lockScreenCover`), like the other pages. `LockScreenPreferences` is only a value passed to the rule, and lives in `LockScreenItem.swift`.
+- **The headphones alert also shows on the unlocked notch,** with its own switch in Alerts.
+- **The view takes a `LockScreenDisplay`** (frame, notch size, camera or not), and `MusicAppCover.swift` finds music apps.
+- **Go or no-go.** The user's check that a window shows on the real lock screen was not run. The feature is off by default, and the check moves to the user's list.
+
 ## Before starting
 
 - The coordinator has given the turn, phases 3 and 4 are merged, and the unpushed branch is rebased on `origin/main`.
