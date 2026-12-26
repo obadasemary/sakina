@@ -248,13 +248,32 @@ table was checked with a small sandboxed test app on macOS 26.7.3.
 | Monitor | no | none | yes, all four readings | every 2 s, page visible only |
 | Keep awake | no | none | yes | no CPU; the lit screen uses battery |
 | Shortcuts: apps and links | no | none expected | finding an app: yes; opening: to verify | on click |
-| Shortcuts app | no | none expected | list: yes; run: to verify | on click |
+| Shortcuts app | no | none expected | list: yes; run: reached, a real run to verify | on click |
 | Alerts | power alert, AirDrop sending | none | yes | event driven |
 
 **First task of the plan:** run a harmless test shortcut from a signed,
 sandboxed build with the hardened runtime. If it fails, the existing XPC helper
 runs it. If that fails too, Sakina opens `shortcuts://run-shortcut`, which brings
 the Shortcuts app forward.
+
+## Checked before building
+
+2026-12-26, on macOS 26.7.3. The parts that need the user (their clipboard, a real
+shortcut, AirDrop) are still open.
+
+- **Shortcuts app.** An app signed with the hardened runtime and the sandbox ran
+  `shortcuts list --show-identifiers` (exit 0) and `shortcuts run` with an
+  identifier that does not exist (exit 1, "Couldn't find shortcut", from the tool
+  itself). So Sakina runs it directly, without the XPC helper.
+- **Tab width.** The open notch leaves 578 pt for its header. The camera takes 189
+  pt at the default resolution and about 224 at "More Space", which leaves 194 and
+  177 on each side. Five tabs of 34 pt take 170 and fit both. A sixth would leave
+  about 29 pt each at "More Space".
+- **Links.** 20 public links, five per site, opened with and without `si` and
+  `feature` (YouTube), `si` (Spotify) and `igsh` (Instagram profiles) gave the same
+  page title and canonical address. For X, two posts opened with and without `s`
+  and `t` gave the same post through its public embed service; the page itself says
+  nothing without a browser. All four rules stay.
 
 ## How it is built
 
@@ -266,11 +285,9 @@ the Shortcuts app forward.
   shelf sharing.
 - The unused `clipboardHistoryPanel` shortcut and `Clipboard+Content.swift` are
   left alone, to keep upstream merges easy.
-- Tools is the fifth tab, after Home, Shelf, Prayer and phase 4's Today. By our
-  estimate there is about 194 pt beside the camera, and today's tabs take about
-  48 pt each, so five need about 240 and do not fit. The mockup draws them
-  34 pt wide, 170 in all, which does. The plan measures this in the real view
-  first. A sixth tab would need another answer, shared with phase 6.
+- Tools is the fifth tab, after Home, Shelf, Prayer and phase 4's Today. They are
+  34 pt wide, 170 in all, which fits beside the camera (see above), and shrink
+  together when there is less room, as with a sixth tab in phase 6.
 - Settings has two new pages: Tools (clipboard and shortcut tiles) and Alerts.
 - Settings and shortcut tiles live in Defaults. History has no `Codable`
   conformance, so it cannot be saved by accident.

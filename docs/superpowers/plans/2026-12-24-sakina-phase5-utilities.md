@@ -35,6 +35,7 @@ Checked at `3d97f98`, after the radio (#11), Restart to Update (#10) and the Tod
 - **Strings already in the catalog:** `System`, `Shortcuts` and `Battery` are upstream's, with untranslated Arabic, and are used elsewhere. Ours have their own keys: `tools.system`, `tools.shortcuts`, `tools.battery`. `Pause`, `Resume`, `Add`, `1 hour`, `%@ of %@` and `Remove` ("إزالة") are reused as they are. Phase 4e adds to the same file: add our strings by key and never rewrite the file.
 - **Radio and lyrics:** the radio posts as `music` (`nowPlaying`), so it hides the cup as the spec says. `Restart to Update` quits the app, which erases the history, as the page says.
 - **`ContentView`:** one case, `case .tools: ToolsTabView(onScrollAreaHover: { vm.isHoveringCalendar = $0 })`.
+- **4e, checked at `66e21be`:** it added strings and moved `dayPage` to a new key. Nothing here changes. `ScrollArea` got a `background`, black by default.
 - **Nothing changed** in the shelf's sharing code, `BatteryStatusViewModel` or the entitlements.
 
 ## What waits for the user
@@ -157,6 +158,8 @@ The mockup's Arabic is colloquial, and the released app is formal, so its button
 
 **Now, without the user:** step 5 on public links, step 6, and from step 1 only this: a signed, sandboxed, hardened test app runs `shortcuts list` and runs an identifier that does not exist. An exit code from `shortcuts` itself shows that it can be reached; a sandbox error moves Task 10 to the XPC helper. The rest waits for the user and blocks no task.
 
+**Results, 2026-12-26** (in the spec, "Checked before building"): all per-site rules stay, tabs are 34 pt, and `shortcuts` runs from the sandbox without the helper.
+
 **With the user:** the user is asked for fifteen minutes first, because this uses their clipboard and one test shortcut. Nothing they copied themselves is read: they are told that the clipboard will be overwritten.
 
 **Files:**
@@ -169,8 +172,8 @@ The mockup's Arabic is colloquial, and the released app is formal, so its button
 - [ ] **Step 2: Browser types.** On a local test page the user copies, in Safari, Chrome and Firefox: the address bar, a link's address, and an image. A script records type names, and content only when it equals the test page's own link. Expected: a table in the spec. Correct `knownTypes`, `allowedLinkTypes` and the text-or-image rule in Task 3 if it disagrees.
 - [ ] **Step 3: Password apps.** With a dummy entry the user makes, copy its password from Passwords, from the Passwords menu bar item, from Safari's AutoFill settings, from Bitwarden, and from a browser's password extension. Record type names and the app in front, never content. Expected: a table in the spec saying which are caught by a marker, which only by the app in front, and which by neither. If Passwords is caught by neither, stop and tell the user before any clipboard code. `com.apple.Passwords`, `com.apple.keychainaccess` and `com.bitwarden.desktop` were read from the installed apps. The two 1Password identifiers are from memory, because it is not installed here: confirm them from its own documentation or leave them out, since its marker already covers it.
 - [ ] **Step 4: The paste permission.** `defaults write <throwaway id> EnablePasteboardPrivacyDeveloperPreview -bool yes` made a test app report `.default` on macOS 26.7.3, so the "ask" state can be tried here. With the user answering the dialogs, find whether reading type names or `org.nspasteboard.source` asks, and what a read returns after "Don't Allow". If type names ask, the first-time page must say so before "Turn on". Never set this key for Sakina itself or globally.
-- [ ] **Step 5: Per-site rules.** For five public links each of YouTube, Spotify, Instagram and X, open the link with and without the parameters. Expected: the same page. A rule that fails is removed from Task 2.
-- [ ] **Step 6: Tab width.** Render the header off screen with five tabs, in both languages, for the narrowest notched screen. Record the largest width that fits. Expected: 34 pt or more. If less, stop and ask the coordinator, because phase 6 adds a tab too.
+- [x] **Step 5: Per-site rules.** For five public links each of YouTube, Spotify, Instagram and X, open the link with and without the parameters. Expected: the same page. A rule that fails is removed from Task 2.
+- [x] **Step 6: Tab width.** Render the header off screen with five tabs, in both languages, for the narrowest notched screen. Record the largest width that fits. Expected: 34 pt or more. If less, stop and ask the coordinator, because phase 6 adds a tab too.
 - [ ] **Step 7: Remove** the throwaway app and its container and defaults. Commit "Record what was checked before phase 5".
 
 ### Task 2: Link cleaning
@@ -455,7 +458,7 @@ enum ToolsPage: String, RailPage, Defaults.Serializable { case clipboard }   // 
 @MainActor @Observable final class ToolsNotchState { var showsClipboard: Bool }   // one per notch
 ```
 
-- [ ] **Step 1: Add the tab** (`wrench.and.screwdriver.fill`) after Today, and set every tab to the width from Task 1. Its label is `Tools`.
+- [ ] **Step 1: Add the tab** (`wrench.and.screwdriver.fill`) after Today, and give every tab `maxWidth: 34` in place of its side padding, so that a sixth tab shrinks them all. Its label is `Tools`.
 - [ ] **Step 2: Build the page states:** both off (three lines and "Turn on"), blocked by macOS, history list, empty list, paused, and cleaning only (last cleaned link, "Undo", "Turn on history"). On `.willAsk` the first page adds its line from the copy table.
 - [ ] **Step 3: Build the list.** Two columns of 34 pt items in `ScrollArea`, one line each: icon or thumbnail, text, app and age, "cleaned". A click copies and shows "Copied" for 1 s. The menu has "Copy original link" (cleaned only) and "Remove". Thumbnails are made once, at 52 × 44 pixels, off the main thread.
 - [ ] **Step 4: Cover it when a hover opens the notch.** `showsClipboard` turns false at every opening and on lock. It turns true when the user clicks the cover, the tab or the side icon. While false the page shows only "Click to show what you copied", and the items are not in the view or in accessibility.
@@ -475,6 +478,17 @@ enum ToolsPage: String, RailPage, Defaults.Serializable { case clipboard }   // 
 - [ ] **Step 5: Measure the cost.** Run the harness for 60 s with both switches off, then on, notch closed, with `top -l 60 -stats pid,cpu,idlew`. Expected: about one more wake-up a second and no visible CPU. Put both numbers in the PR.
 - [ ] **Step 6: Describe it in the README:** what is recorded, what is not, and that no app can recognise every password. Commit, and open PR 5a against `main`.
 - [ ] **Step 7: The user's trial:** turn it on, copy from Passwords and from a browser's password extension, paste a cleaned link, hover, clear, quit and reopen (history empty).
+
+### Task 7b: The shortcut recorder's Arabic text
+
+The Arabic strings file of `KeyboardShortcuts` 2.4.0 has unescaped quotes in one line, so none of it loads and the recorder shows `record_shortcut`. Version 3.0.0 fixes the file, but it also rewrites how global shortcuts are registered, so that upgrade is its own work later.
+
+**Files:**
+- Create: `boringNotch/Sakina/Settings/ShortcutRecorderText.swift`
+- Modify: `boringNotch/boringNotchApp.swift` (one call at launch), `Localizable.xcstrings` (the package's nine keys, `en` and `ar`, with the package's own wording)
+
+- [ ] **Step 1:** At launch, find the package's resource bundle beside the app's resources. Only when `localizedString(forKey: "record_shortcut")` gives back the key itself, set that bundle object's class to a small `Bundle` subclass that asks the app's catalog when the package has no text. With a working file, in any language, nothing is changed.
+- [ ] **Step 2:** In the harness, an empty recorder in Arabic says «سجل اختصاراً», and in English "Record Shortcut". **Step 3: Commit** "Show the shortcut recorder's text in Arabic".
 
 ### Task 8: System monitor
 
