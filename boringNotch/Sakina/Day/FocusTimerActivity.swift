@@ -3,15 +3,13 @@ import SwiftUI
 
 @MainActor
 final class FocusTimerActivity: NotchActivityContent {
-    static let hour: TimeInterval = 3600
-
     let id = NotchActivityID.focusTimer
 
     func wings(in context: NotchContext) -> NotchWings? {
         let controller = FocusController.shared
         return controller.tracker.session.map { session in
             .sides(
-                width: session.shownSeconds(at: controller.now) < Self.hour ? 54 : 74,
+                width: session.shownSeconds(at: controller.now) < PrayerTimeText.hour ? 54 : 74,
                 gap: context.vm.closedNotchSize.width + 10,
                 leading: AnyView(FocusTimerIcon(session: session)),
                 trailing: AnyView(FocusTimerTime(session: session, text: PlannerServices.shared.timeText))
@@ -55,7 +53,7 @@ private struct FocusTimerTime: View {
             .padding(.trailing, 4)
             .accessibilityLabel(session.spokenName)
             .accessibilityValue(time)
-            .accessibilityAddTraits(.updatesFrequently)
+            .accessibilityAddTraits(session.isRunning ? .updatesFrequently : [])
     }
 }
 
@@ -93,12 +91,15 @@ extension FocusSession.Phase {
 
 extension FocusSession {
     var spokenName: String {
-        let name = switch (mode, phase) {
-        case (_, .shortBreak), (_, .longBreak): String(localized: "Break")
-        case (.stopwatch, _): String(localized: "Stopwatch")
-        default: String(localized: "Focus")
+        switch (mode, phase) {
+        case (_, .shortBreak), (_, .longBreak): spoken(String(localized: "Break"))
+        case (.stopwatch, _): spoken(String(localized: "Stopwatch"))
+        default: spoken(String(localized: "Focus"))
         }
-        return isPaused ? String(localized: "\(name), paused") : name
+    }
+
+    func spoken(_ name: String) -> String {
+        isPaused ? String(localized: "\(name), paused") : name
     }
 
     var dimming: Double {

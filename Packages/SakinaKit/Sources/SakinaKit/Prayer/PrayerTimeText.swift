@@ -1,6 +1,8 @@
 import Foundation
 
 public struct PrayerTimeText: Sendable {
+    public static let hour: TimeInterval = 3600
+
     public let locale: Locale
     private let timeZone: TimeZone
 
@@ -77,7 +79,7 @@ public struct PrayerTimeText: Sendable {
     public func playbackTime(_ place: TimeInterval) -> String {
         let seconds = place.isFinite ? max(0, place.rounded(.down)) : 0
         return Duration.seconds(seconds)
-            .formatted(.time(pattern: seconds < 3600 ? .minuteSecond : .hourMinuteSecond).locale(locale))
+            .formatted(.time(pattern: seconds < Self.hour ? .minuteSecond : .hourMinuteSecond).locale(locale))
     }
 
     public func shortCountdown(_ interval: TimeInterval) -> String {

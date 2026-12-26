@@ -28,7 +28,7 @@ struct FocusWeekView: View {
                 }
                 .frame(maxWidth: .infinity)
                 .contentShape(Rectangle())
-                .help("\(text.weekday(day.id)): \(text.timeSpent(day.seconds))")
+                .help(Text(verbatim: "\(text.weekday(day.id)): \(text.timeSpent(day.seconds))"))
                 .accessibilityElement()
                 .accessibilityLabel(text.weekday(day.id))
                 .accessibilityValue(text.timeSpent(day.seconds))

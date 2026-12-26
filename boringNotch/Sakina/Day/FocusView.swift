@@ -8,7 +8,6 @@ struct FocusView: View {
     @Default(.focusMode) private var savedMode
     @Default(.focusLengths) private var savedLengths
     @Default(.focusTimerMinutes) private var timerMinutes
-    @Default(.focusGoalMinutes) private var goalMinutes
 
     private var controller: FocusController { .shared }
     private var worship: WorshipServices { .shared }
@@ -40,7 +39,7 @@ struct FocusView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .frame(height: 22)
-                progress
+                FocusProgressView(services: services)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -79,37 +78,6 @@ struct FocusView: View {
         case .pomodoro: controller.startFocus(for: nil)
         case .timer: controller.change { $0.start(.timer(minutes: timerMinutes), taskName: nil) }
         case .stopwatch: controller.change { $0.start(.stopwatch, taskName: nil) }
-        }
-    }
-
-    private var progress: some View {
-        let text = services.timeText
-        let days = worship.clock.lastDays(7, at: worship.now).map {
-            FocusDay(id: $0, seconds: controller.tracker.focusSeconds(on: $0))
-        }
-        let today = days.last?.seconds ?? 0
-        let goal = goalMinutes * 60
-        let isSaving = services.store.isSaving
-        return HStack(alignment: .bottom, spacing: 16) {
-            VStack(alignment: .leading, spacing: 0) {
-                if isSaving {
-                    Text("Daily goal")
-                        .font(.system(size: 10.5))
-                        .foregroundStyle(Color.prayerSecondary)
-                } else {
-                    NotSavingText(text: "Focus time isn't being saved right now.")
-                }
-                Text("\(text.timeSpent(today)) of \(text.timeSpent(goal))")
-                    .font(.system(size: 12))
-                    .monospacedDigit()
-                    .foregroundStyle(.white)
-                ProgressTrack(fraction: Double(today) / Double(max(goal, 1)), tint: .dayFocus, height: 4)
-                    .padding(.top, 5)
-            }
-            .lineLimit(1)
-            .accessibilityElement(children: .combine)
-            FocusWeekView(days: days, goal: goal, text: text)
-                .frame(width: 150)
         }
     }
 }
@@ -160,9 +128,14 @@ private struct FocusRing: View {
         }
         .opacity(session?.dimming ?? 1)
         .accessibilityElement()
-        .accessibilityLabel(session?.spokenName ?? mode.title)
-        .accessibilityValue([caption, time].compactMap(\.self).joined(separator: " "))
-        .accessibilityAddTraits([.isStaticText, .updatesFrequently])
+        .accessibilityLabel(spokenName(of: session))
+        .accessibilityValue(time)
+        .accessibilityAddTraits(session?.isRunning == true ? [.isStaticText, .updatesFrequently] : .isStaticText)
+    }
+
+    private func spokenName(of session: FocusSession?) -> String {
+        guard let caption else { return session?.spokenName ?? mode.title }
+        return session?.spoken(caption) ?? caption
     }
 
     private var caption: String? {
