@@ -8,12 +8,13 @@ public enum SecretDetector {
     private static let privateKeyStart = "-----BEGIN "
     private static let privateKeyEnds = ["PRIVATE KEY-----", "PRIVATE KEY BLOCK-----"]
     private static let shortestKey = 20
+    private static let quotes: Set<Unicode.Scalar> = ["\"", "'", "`", "“", "”", "‘", "’"]
     private static let cardLengths = 13...19
 
     public static func looksSecret(_ text: String) -> Bool {
         let visible = text.unicodeScalars.filter { $0.properties.generalCategory != .format }
         let text = String(visible).trimmingCharacters(in: .whitespacesAndNewlines)
-        return isCardNumber(text) || isKey(text) || holdsPrivateKey(text)
+        return isCardNumber(text) || isKey(text) || holdsNamedKey(text) || holdsPrivateKey(text)
     }
 
     private static func isCardNumber(_ text: String) -> Bool {
@@ -39,6 +40,42 @@ public enum SecretDetector {
         guard let word = text.unicodeScalars.split(whereSeparator: \.properties.isWhitespace).first.map(String.init)
         else { return false }
         return word.count >= shortestKey && keyPrefixes.contains(where: word.hasPrefix)
+    }
+
+    private static func holdsNamedKey(_ text: String) -> Bool {
+        let scalars = text.unicodeScalars
+        var isInLink = false
+        for index in scalars.indices {
+            let scalar = scalars[index]
+            if scalar.properties.isWhitespace || quotes.contains(scalar) {
+                isInLink = false
+            } else if scalar == ":" || scalar == "=" {
+                let rest = scalars[scalars.index(after: index)...]
+                if scalar == ":", rest.starts(with: "//".unicodeScalars) {
+                    isInLink = true
+                } else if !isInLink, startsWithKey(rest) {
+                    return true
+                }
+            }
+        }
+        return false
+    }
+
+    private static func startsWithKey(_ rest: Substring.UnicodeScalarView) -> Bool {
+        var value = rest.drop { $0.properties.isWhitespace && !CharacterSet.newlines.contains($0) }
+        if let first = value.first, quotes.contains(first) {
+            value.removeFirst()
+        }
+        let start = value.prefix(shortestKey)
+        guard start.count == shortestKey, start.allSatisfy(isKeyScalar) else { return false }
+        return keyPrefixes.contains { start.starts(with: $0.unicodeScalars) }
+    }
+
+    private static func isKeyScalar(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar {
+        case "a"..."z", "A"..."Z", "0"..."9", "-", "_": true
+        default: false
+        }
     }
 
     private static func holdsPrivateKey(_ text: String) -> Bool {

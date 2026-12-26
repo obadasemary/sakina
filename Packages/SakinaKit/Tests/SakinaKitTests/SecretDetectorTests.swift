@@ -52,6 +52,30 @@ struct SecretDetectorTests {
     }
 
     @Test(arguments: [
+        "KEY=%", "export OPENAI_API_KEY=%", "KEY = %", "key: %", "key:\t%", "KEY=\"%\"", "KEY='%'", "KEY=“%”",
+        "\"key\": \"%\",", "{\"url\":\"https://a.com/?a=1\",\"key\":\"%\"}", "A=1\nB=2\nKEY=%\nC=3", "a:b=%;c",
+        "KEY==%", "k\u{200B}ey:\u{200B}%",
+    ])
+    func findsKeysAfterAName(line: String) {
+        for prefix in ["s" + "k-", "gh" + "p_", "AK" + "IA"] {
+            let key = prefix + String(repeating: "a", count: 20 - prefix.count)
+            #expect(SecretDetector.looksSecret(line.replacing("%", with: key)))
+            #expect(!SecretDetector.looksSecret(line.replacing("%", with: String(key.dropLast()))))
+            #expect(!SecretDetector.looksSecret(line.replacing("%", with: "b" + key)))
+        }
+    }
+
+    @Test(arguments: [
+        "https://a.com/?id=1&utm_source=newsletter", "https://a.com:8080/a?lang=sk-SK&utm_source=newsletter-of-may",
+        "https://a.com/?p=sk-beauty-cream-for-dry-skin", "see https://a.com/?p=sk-beauty-cream-for-dry-skin",
+        "10:30", "at 10:30: sk-", "name: a plain value that is quite long", "lang=sk-SK;region=europe-central-1",
+        "stamp: 1703592000003", "card: 4111 1111 1111 1111", "key:\n" + "s" + "k-aaaaaaaaaaaaaaaaaaaaaaaa", "=", ":", "a=\"",
+    ])
+    func ordinaryValuesAreNotSecret(text: String) {
+        #expect(!SecretDetector.looksSecret(text))
+    }
+
+    @Test(arguments: [
         "4111 1111 1111 1112", "+20 100 123 4567", "sketch", "ghp notes", "الاجتماع الساعة ٤", "", "-",
         "424242424242", "42424242424242424242", "card 4111 1111 1111 1111",
         "٤١١١ ١١١١ ١١١١ ١١١٢", "-----BEGIN PGP PUBLIC KEY BLOCK-----",
@@ -84,7 +108,8 @@ struct SecretDetectorTests {
 
     @Test(arguments: [
         "-----BEGIN ", "-----BEGIN  PRIV" + "ATE KEY ", "-----BEGIN \n", "-----BEGIN PRIV" + "ATE KEY\n", "-", " ",
-        "\n", "4", "4 ", "\u{200B}", "\u{0301}\u{0316}",
+        "\n", "4", "4 ", "\u{200B}", "\u{0301}\u{0316}", "=", ":", "= ", "=\"", "=s" + "k-", "=s" + "k-a", "://",
+        "=\u{0301}", "=" + String(repeating: " ", count: 1000),
     ])
     func hostileTextIsCheckedInTime(part: String) {
         let text = hostileText(part)

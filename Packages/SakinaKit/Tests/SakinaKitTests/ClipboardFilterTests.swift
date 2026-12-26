@@ -295,6 +295,9 @@ struct ClipboardFilterTests {
         let link = FakeClipboard([Self.text: Self.link, Self.title: card])
         #expect(content(of: link) == nil)
         #expect(allowing.content(of: link, appsInFront: ["com.apple.Safari"]) == .link(Self.link, title: card))
+        let named = "SERVICE_KEY=" + "s" + "k-aB3dE5fG7hJ9kL1mN3pQ5rS7"
+        #expect(content(of: FakeClipboard([Self.text: named])) == nil)
+
     }
 
     @Test(arguments: [
