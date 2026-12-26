@@ -76,6 +76,10 @@ The closed notch is always black, so it stays one piece with the camera. The
 style appears as the notch opens, and the camera area stays black inside it.
 Album art and the camera never change colour.
 
+Every page follows the style, those of phases 3 to 5 included. Green, orange, red
+and the habit colours keep their hue but get darker or lighter where the surface
+under them needs it.
+
 ## Clocks
 
 Horizon (default), Digits, Crescent, Astrolabe, Star, Beads, Mashrabiya, Square
@@ -99,7 +103,8 @@ Kufic, Water clock, Makkah, Until prayer. The mockup is the reference for each.
 - With the calendar on, a small button switches between the two and Sakina
   remembers the choice. People who use the calendar now start on it.
 - While the camera mirror is open the clock hides.
-- The clock is one reusable card, so phase 4's Today view can show it.
+- The clock is on Home only. Today's Overview is full and already shows the time
+  (checked on 2026-12-26).
 
 ## Companion
 
@@ -135,8 +140,6 @@ one request, and no change to that draft:
 | Visibility | Unless the notch is hidden |
 
 The dhikr reminder keeps its own `reminder` request in the row.
-
-Also from phase 4: room for the clock card in Today.
 
 **Phase 7** may reuse the clock card and the companion drawing.
 
