@@ -1,6 +1,6 @@
 # Sakina (سكينة)
 
-Sakina is a free, open-source macOS app that turns the MacBook notch into a calm, useful space, with prayer times and the adhan, adhkar and tasbeeh, Quran radio, timed tasks, music controls, calendar and reminders, a file shelf and system HUDs.
+Sakina is a free, open-source macOS app that turns the MacBook notch into a calm, useful space, with prayer times and the adhan, adhkar and tasbeeh, Quran radio, timed tasks, focus timers, music controls, calendar and reminders, a file shelf and system HUDs.
 
 Sakina is in early development. The latest version is [0.1.1](https://github.com/obadasemary/sakina/releases/tag/v0.1.1).
 
@@ -80,15 +80,35 @@ The Prayer tab has a Quran page with two parts, Radio and Surahs. Nothing starts
 
 ## Today
 
-The Today tab has your tasks for the day. A task has a name, a date, a start time and a length of less than 24 hours. Tasks do not repeat.
+The Today tab has two pages, Tasks and Focus. Icons on its side switch between them, and the tab remembers the last one.
 
-- **Tasks** lists one day's tasks by start time, with arrows to other days. Click the circle to mark a task as done, or its name to edit or delete it. A task whose time is now is highlighted and shows how long is left.
+### Tasks
+
+A task has a name, a date, a start time and a length of less than 24 hours. Tasks do not repeat.
+
+- The page lists one day's tasks by start time, with arrows to other days. Click the circle to mark a task as done, or its name to edit or delete it. A task whose time is now is highlighted and shows how long is left.
 - "New task" opens a small window under the notch to type in. Return saves and Escape closes. You can also set a shortcut that opens it from anywhere. None is set at first.
 - When a task starts, the notch shows its name and time for 30 seconds. It waits while an adhan alert is showing, and a task that is over by then is not announced. A task that started while the Mac was asleep is announced when it wakes, if it is still running.
-- The alert has no sound until you turn it on, is silent during the adhan, and never pauses your music. In Settings, the Today page has the alert, its sound and the shortcut.
+- The alert has no sound until you turn it on, is silent during the adhan, and never pauses your music.
 - Tasks follow your Mac's clock, so 11:00 stays 11:00 in another time zone.
+
+### Focus
+
+One session runs at a time, in one of three modes.
+
+- **Pomodoro** has 25 minutes of focus and a 5 minute break, with a 15 minute break after the fourth focus. A break starts by itself, and the next focus waits for your click. You can change these lengths in Settings.
+- **Timer** counts down from 5, 10, 15, 25, 45 or 60 minutes, or any length up to 3 hours. **Stopwatch** counts up until you end it.
+- A running session shows its time beside the camera. "Start focus" in a task's alert starts a Pomodoro with the name of the task.
+- When a focus, a break or a timer ends, the notch shows an alert for 30 seconds, with a sound. The sound is on until you turn it off, is silent during the adhan, and never pauses your music. If an adhan alert is showing, this one waits for up to 10 minutes.
+- When the Mac sleeps or you quit Sakina, a Pomodoro or a stopwatch pauses until you resume it. A timer keeps its end time. If it ended less than 10 minutes before the Mac wakes or Sakina opens, you still get the alert.
+- The page shows the focus time of today against a daily goal, 2 hours at first, and of the last seven days. Breaks, pauses, and time while the Mac is asleep or Sakina is closed do not count, and less than a minute is not kept.
+- Focus time belongs to the day it started in, from Fajr to Fajr, as in [Worship](#worship). Resuming a paused session on a later day counts the rest for that day.
+
+### Alerts, settings and storage
+
 - The alerts work only while Sakina is open. They are not macOS notifications.
-- Tasks are saved on your Mac and are not sent anywhere.
+- In Settings, the Today page has the task alert and its sound, the focus and break lengths, the sound when time is up, the daily goal and the shortcut.
+- Tasks and focus time are saved on your Mac and are not sent anywhere.
 
 ## Languages
 
@@ -103,11 +123,11 @@ Done:
 1. Prayer times and the adhan
 2. Worship: adhkar, tasbeeh, the dhikr reminder, and prayer and Quran marks
 3. Quran radio, with verses and lyrics beside what is playing
-4. Productivity, first part: one priority order for what the closed notch shows, and timed tasks with a start alert
+4. Productivity, first parts: one priority order for what the closed notch shows, timed tasks with a start alert, and focus timers with a daily goal
 
 Next, in this order:
 
-4. Productivity, the rest: focus timers, habits, daily history and an overview of the day
+4. Productivity, the rest: habits, daily history and an overview of the day
 5. Utilities: clipboard history and link cleaning, a system monitor, keep-awake, one-tap shortcuts and selective alerts
 6. Look: island and clock styles, a companion and a YouTube panel
 7. Lock screen: radio, timer, headphones and charging

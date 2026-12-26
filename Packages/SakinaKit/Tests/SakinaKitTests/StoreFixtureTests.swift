@@ -67,10 +67,26 @@ final class StoreFixtureTests {
 
     @Test(.enabled(if: fixtureFolder != nil))
     func writesPlannerFixture() throws {
-        let url = URL(filePath: try #require(fixtureFolder)).appending(path: "Planner-1.0.0.store")
+        let url = URL(filePath: try #require(fixtureFolder)).appending(path: "Planner-2.0.0.store")
         try #require(!FileManager.default.fileExists(atPath: url.path))
         let store = PlannerStore(url: url)
         try plannedTasks().forEach(store.save)
+        for (day, stretch) in try focusStretches() {
+            store.save(stretch, nil, on: day)
+        }
+        var now = NotchMoment(date: focusStart, awakeTime: 1000)
+        let tracker = tracker(on: store) { now }
+        func pass(minutes: Double) {
+            now = NotchMoment(
+                date: now.date.addingTimeInterval(minutes * 60), awakeTime: now.awakeTime + minutes * 60
+            )
+        }
+        tracker.start(.pomodoro(focusLengths), taskName: "كتابة التقرير")
+        pass(minutes: 36)
+        #expect(tracker.advance().map(\.ending) == [.focus, .shortBreak])
+        tracker.startNextFocus()
+        pass(minutes: 10)
+        tracker.pause()
         #expect(store.isSaving)
     }
 
@@ -95,6 +111,104 @@ final class StoreFixtureTests {
         expectTasks(tasks, in: PlannerStore(url: url))
     }
 
+    @Test func opensThePlannerStoreOfPhase4c() throws {
+        let url = try copy(of: "Planner-2.0.0")
+        let tasks = try plannedTasks()
+        let stretches = try focusStretches()
+        let dayBefore = yesterday.adding(-1)
+        var now = NotchMoment(date: focusStart.addingTimeInterval(86_400), awakeTime: 5)
+        do {
+            let store = PlannerStore(url: url)
+            expectTasks(tasks, in: store)
+            #expect([dayBefore, yesterday, today, tomorrow].map(store.focusSeconds) == [2700, 5400, 3300, 0])
+
+            let tracker = tracker(on: store) { now }
+            #expect(tracker.restore().isEmpty)
+            let session = try #require(tracker.session)
+            #expect(session.mode == .pomodoro(focusLengths))
+            #expect(session.phase == .focus)
+            #expect(session.round == 2)
+            #expect(session.isPaused)
+            #expect(session.taskName == "كتابة التقرير")
+            #expect(session.remaining(at: now) == 1200)
+            #expect(tracker.focusSeconds(on: today) == 3300)
+
+            tracker.resume()
+            now = NotchMoment(date: now.date.addingTimeInterval(1200), awakeTime: now.awakeTime + 1200)
+            let events = tracker.advance()
+            #expect(events.map(\.ending) == [.focus])
+            #expect(events.map(\.stretch?.seconds) == [1200])
+            #expect(tracker.session?.phase == .shortBreak)
+            #expect(store.isSaving)
+        }
+        let store = PlannerStore(url: url)
+        expectTasks(tasks, in: store)
+        #expect([dayBefore, yesterday, today, tomorrow].map(store.focusSeconds) == [2700, 5400, 3300, 1200])
+        #expect(store.savedSession?.session.round == 2)
+
+        let file = StoreFile(PlannerSchema.self, migrations: PlannerMigrations.self, url: url) { _ in }
+        let records = try ModelContext(file.container).fetch(
+            FetchDescriptor<PlannerSchema.FocusRecord>(sortBy: [SortDescriptor(\.startedAt)])
+        )
+        #expect(records.map(\.day) == [dayBefore.id, yesterday.id, today.id, today.id, today.id, tomorrow.id])
+        #expect(records.prefix(3).map(\.id) == stretches.map(\.stretch.id))
+        #expect(records.map(\.seconds) == [2700, 5400, 900, 1800, 600, 1200])
+        #expect(records.map(\.taskName) == [
+            "Reading", nil, "Code review", "كتابة التقرير", "كتابة التقرير", "كتابة التقرير",
+        ])
+        #expect(records.map(\.startedAt) == stretches.map(\.stretch.startedAt) + [
+            focusStart, focusStart.addingTimeInterval(2160), focusStart.addingTimeInterval(86_400),
+        ])
+    }
+
+    @Test func phase4bStoreGainsFocusAndKeepsItsTasks() throws {
+        let url = try copy(of: "Planner-1.0.0")
+        let tasks = try plannedTasks()
+        let stretch = FocusSession.Stretch(
+            id: UUID(), startedAt: Date(timeIntervalSinceReferenceDate: 800_000_000), taskName: "Reading", seconds: 1500
+        )
+        do {
+            let store = PlannerStore(url: url)
+            expectTasks(tasks, in: store)
+            #expect(store.focusSeconds(on: today) == 0)
+            #expect(store.savedSession == nil)
+            store.save(stretch, nil, on: today)
+            #expect(store.isSaving)
+        }
+        let store = PlannerStore(url: url)
+        expectTasks(tasks, in: store)
+        #expect(store.focusSeconds(on: today) == 1500)
+        let file = StoreFile(PlannerSchema.self, migrations: PlannerMigrations.self, url: url) { _ in }
+        let records = try ModelContext(file.container).fetch(FetchDescriptor<PlannerSchema.FocusRecord>())
+        #expect(records.map(\.id) == [stretch.id])
+        #expect(records.map(\.day) == [today.id])
+        #expect(records.map(\.startedAt) == [stretch.startedAt])
+        #expect(records.map(\.taskName) == ["Reading"])
+    }
+
+    @Test(arguments: [true, false])
+    func aSakinaFromPhase4bLeavesVersion2Untouched(isMigrated: Bool) throws {
+        let url = isMigrated ? try copy(of: "Planner-1.0.0") : folder.appending(path: "New.store")
+        do {
+            let store = PlannerStore(url: url)
+            store.save(FocusSession.Stretch(id: UUID(), startedAt: .now, taskName: nil, seconds: 60), nil, on: today)
+            #expect(store.isSaving)
+        }
+        try runSQL("PRAGMA wal_checkpoint(TRUNCATE)", on: url)
+        let before = try Data(contentsOf: url)
+
+        let task = try #require(plannedTasks().first)
+        let old = StoreFile(PlannerSchemaV1.self, url: url) { context in
+            _ = try context.fetch(FetchDescriptor<PlannerSchemaV1.TaskRecord>())
+        }
+        #expect(!old.isSaving)
+        old.save { $0.insert(PlannerSchemaV1.TaskRecord(task)) }
+        #expect(!old.isSaving)
+        #expect(try Data(contentsOf: url) == before)
+        #expect(PlannerStore(url: url).focusSeconds(on: today) == 60)
+        #expect(PlannerStore(url: url).isSaving)
+    }
+
     @Test func aStoreWhoseSecondListCannotBeReadShowsNeither() throws {
         let url = try copy(of: "Worship-1.0.0")
         try runSQL("ALTER TABLE ZCUSTOMDHIKRRECORD RENAME TO ZHIDDEN", on: url)
@@ -107,6 +221,7 @@ final class StoreFixtureTests {
     @Test(arguments: [
         ("Worship-1.0.0", WorshipSchemaV1.self as any VersionedSchema.Type),
         ("Planner-1.0.0", PlannerSchemaV1.self),
+        ("Planner-2.0.0", PlannerSchemaV2.self),
     ])
     func theFrozenSchemaStillMatchesItsFixture(name: String, version: any VersionedSchema.Type) throws {
         let fixture = try copy(of: name)
@@ -174,6 +289,27 @@ final class StoreFixtureTests {
                 name: task.0, day: CivilDay(id: task.1), startMinute: task.2, minutes: task.3, isDone: task.4
             )
         }
+    }
+
+    private let focusLengths = FocusLengths(focus: 30, shortBreak: 6, longBreak: 20)
+    private let focusStart = Date(timeIntervalSinceReferenceDate: 821_696_400)
+
+    private func focusStretches() throws -> [(day: WorshipDay, stretch: FocusSession.Stretch)] {
+        try [
+            (yesterday.adding(-1), -2, "Reading", 2700),
+            (yesterday, -1, nil, 5400),
+            (today, 0, "Code review", 900),
+        ].enumerated().map { index, focus in
+            (focus.0, FocusSession.Stretch(
+                id: try #require(UUID(uuidString: "00000000-0000-0000-0000-00000000000\(index + 1)")),
+                startedAt: focusStart.addingTimeInterval(TimeInterval(focus.1 * 86_400 - 3600)),
+                taskName: focus.2, seconds: focus.3
+            ))
+        }
+    }
+
+    private func tracker(on store: PlannerStore, now: @escaping () -> NotchMoment) -> FocusTracker {
+        FocusTracker(store: store, clock: { WorshipClock(scheduler: nil, timeZone: .gmt) }, now: now)
     }
 
     private func customAdhkar() throws -> [CustomDhikr] {

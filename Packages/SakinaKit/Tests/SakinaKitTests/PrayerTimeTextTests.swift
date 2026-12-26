@@ -80,11 +80,45 @@ struct PrayerTimeTextTests {
             == ["1:00", "1:00", "1:01", "23:59", "0:00", "0:00"])
     }
 
+    @Test(arguments: [
+        ("en", "en_US", ["0:00", "0:00", "0:01", "1:15", "12:05"], ["30 minutes", "1 hour", "2 hours, 30 minutes"]),
+        ("ar", "ar_EG", ["٠:٠٠", "٠:٠٠", "٠:٠١", "١:١٥", "١٢:٠٥"], ["٣٠ دقيقة", "ساعة", "ساعتان و٣٠ دقيقة"]),
+        ("ar", "ar_AE", ["0:00", "0:00", "0:01", "1:15", "12:05"], ["30 دقيقة", "ساعة", "ساعتان و30 دقيقة"]),
+    ])
+    func writesTimeSpentAndLengths(language: String, region: String, spent: [String], lengths: [String]) {
+        let text = text(language, region)
+        #expect([-5, 59, 119, 4559, 43500].map(text.timeSpent) == spent)
+        #expect([30, 60, 150].map(text.length) == lengths)
+    }
+
+    @Test(arguments: [
+        ("en", ["F", "S", "S", "M", "T", "W", "T"], "Thursday"), ("ar", ["ج", "س", "ح", "ن", "ث", "ر", "خ"], "الخميس"),
+    ])
+    func namesTheDaysOfTheWeek(language: String, letters: [String], today: String) {
+        let text = PrayerTimeText(
+            language: language, region: Locale(identifier: "ar_EG"), timeZone: TimeZone(identifier: "Pacific/Kiritimati")!
+        )
+        let thursday = Date(timeIntervalSince1970: 1_798_106_400)
+        let days = WorshipClock(scheduler: nil, timeZone: cairo).lastDays(7, at: thursday)
+        #expect(days.last?.id == "2026-12-24")
+        #expect(days.map(text.weekdayLetter) == letters)
+        #expect(days.last.map(text.weekday) == today)
+    }
+
     @Test func countsDown() {
         #expect(text("en", "en_US").countdown(6130) == "01:42:10")
         #expect(text("en", "en_US").countdown(0.4) == "00:00:01")
         #expect(text("en", "en_US").countdown(-5) == "00:00:00")
         #expect(text("ar", "ar_EG").countdown(6130) == "٠١:٤٢:١٠")
+    }
+
+    @Test(arguments: [
+        (1450, "24:10", "٢٤:١٠"), (3723, "1:02:03", "١:٠٢:٠٣"), (3599.2, "1:00:00", "١:٠٠:٠٠"),
+        (3599, "59:59", "٥٩:٥٩"), (65, "1:05", "١:٠٥"), (0.4, "0:01", "٠:٠١"), (-5, "0:00", "٠:٠٠"),
+    ])
+    func shortCountdownInBothLanguages(interval: TimeInterval, english: String, arabic: String) {
+        #expect(text("en", "en_US").shortCountdown(interval) == english)
+        #expect(text("ar", "ar_EG").shortCountdown(interval) == arabic)
     }
 
     @Test(arguments: [

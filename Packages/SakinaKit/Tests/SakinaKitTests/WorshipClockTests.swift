@@ -98,6 +98,16 @@ struct WorshipClockTests {
         #expect(unlocated.times(at: now) == nil)
         #expect(unlocated.openPrayers(at: now).isEmpty)
         #expect(unlocated.latestPrayer(at: now) == nil)
+        #expect(try unlocated.lastDays(2, at: date("2027-01-15 00:01")).map(\.id) == ["2027-01-14", "2027-01-15"])
+    }
+
+    @Test func lastDaysEndWithTheDayThatIsStillOpen() throws {
+        let now = try date("2027-01-04 00:30")
+        #expect(clock.lastDays(7, at: now).map(\.id) == [
+            "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03",
+        ])
+        #expect(clock.lastDays(1, at: now) == [clock.day(at: now)])
+        #expect(clock.lastDays(0, at: now).isEmpty)
     }
 
     @Test(arguments: [

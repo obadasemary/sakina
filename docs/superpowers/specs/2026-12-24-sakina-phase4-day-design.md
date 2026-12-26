@@ -92,7 +92,9 @@ code, because the radio needs it.
   `WorshipClock`. With no location the day changes at midnight.
 - A task keeps the date and time it was given. 11:00 stays 11:00 after a change of
   time zone. The Tasks page moves to the new date at midnight.
-- A focus session belongs to the day it started in.
+- A focus session belongs to the day it started in, even when it runs across Fajr. If
+  it was paused and is resumed on a later day, the time so far stays on the old day
+  and the rest counts for the new one.
 
 ## The pages
 

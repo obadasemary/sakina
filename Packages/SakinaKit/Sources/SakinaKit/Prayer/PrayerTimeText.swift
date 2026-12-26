@@ -1,6 +1,8 @@
 import Foundation
 
 public struct PrayerTimeText: Sendable {
+    public static let secondsPerHour: TimeInterval = 3600
+
     public let locale: Locale
     private let timeZone: TimeZone
 
@@ -52,6 +54,23 @@ public struct PrayerTimeText: Sendable {
             .formatted(.time(pattern: .hourMinute).locale(locale))
     }
 
+    public func timeSpent(_ seconds: Int) -> String {
+        timeLeft(TimeInterval(seconds / 60 * 60))
+    }
+
+    public func length(minutes: Int) -> String {
+        Duration.seconds(minutes * 60)
+            .formatted(.units(allowed: [.hours, .minutes], width: .wide).locale(locale))
+    }
+
+    public func weekday(_ day: WorshipDay) -> String {
+        weekday(day, .wide)
+    }
+
+    public func weekdayLetter(_ day: WorshipDay) -> String {
+        weekday(day, .narrow)
+    }
+
     public func countdown(_ interval: TimeInterval) -> String {
         Duration.seconds(max(0, interval.rounded(.up)))
             .formatted(.time(pattern: .hourMinuteSecond(padHourToLength: 2)).locale(locale))
@@ -60,7 +79,11 @@ public struct PrayerTimeText: Sendable {
     public func playbackTime(_ place: TimeInterval) -> String {
         let seconds = place.isFinite ? max(0, place.rounded(.down)) : 0
         return Duration.seconds(seconds)
-            .formatted(.time(pattern: seconds < 3600 ? .minuteSecond : .hourMinuteSecond).locale(locale))
+            .formatted(.time(pattern: seconds < Self.secondsPerHour ? .minuteSecond : .hourMinuteSecond).locale(locale))
+    }
+
+    public func shortCountdown(_ interval: TimeInterval) -> String {
+        playbackTime(interval.rounded(.up))
     }
 
     public func number(_ value: Int) -> String {
@@ -72,6 +95,13 @@ public struct PrayerTimeText: Sendable {
             character.isASCII ? character.wholeNumberValue.map(number) ?? String(character) : String(character)
         }
         .joined()
+    }
+
+    private func weekday(_ day: WorshipDay, _ width: Date.FormatStyle.Symbol.Weekday) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        return CivilDay(id: day.id).start(in: calendar)
+            .formatted(Date.FormatStyle(locale: locale, calendar: calendar, timeZone: .gmt).weekday(width))
     }
 
     private static func usesArabic(_ region: Locale.Region?) -> Bool {

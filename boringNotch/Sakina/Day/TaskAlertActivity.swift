@@ -28,14 +28,18 @@ final class TaskAlertActivity: NotchActivityContent {
                 title: alert.task.name,
                 detail: services.timeText.range(from: alert.start, to: alert.end),
                 gap: context.vm.alertGap
-            ) {})
+            ) {
+                startButton(for: alert)
+            })
         }
     }
 
     func header(in context: NotchContext) -> AnyView? {
         services.alert.map { alert in
-            AnyView(TimelyAlertHeader(icon: Self.icon, title: alert.task.name) {
-                okButton(for: alert)
+            let start = startButton(for: alert)
+            return AnyView(TimelyAlertHeader(icon: start == nil ? Self.icon : nil, title: alert.task.name) {
+                start
+                okButton(for: alert, isCompact: start != nil)
             })
         }
     }
@@ -67,8 +71,16 @@ final class TaskAlertActivity: NotchActivityContent {
         }
     }
 
-    private func okButton(for alert: TaskAlert) -> NotchAlertButton {
-        NotchAlertButton(title: Text(String(localized: "timelyAlert.ok", defaultValue: "OK"))) { [services] in
+    private func startButton(for alert: TaskAlert) -> TimelyAlertStartButton? {
+        guard FocusController.shared.tracker.canStartFocus else { return nil }
+        return TimelyAlertStartButton { [services] in
+            FocusController.shared.startFocus(for: alert.task.name)
+            services.finishAlert(alert.id)
+        }
+    }
+
+    private func okButton(for alert: TaskAlert, isCompact: Bool = false) -> TimelyAlertOKButton {
+        TimelyAlertOKButton(isCompact: isCompact) { [services] in
             services.finishAlert(alert.id)
         }
     }

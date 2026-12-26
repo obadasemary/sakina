@@ -187,7 +187,7 @@ final class NotchSlotController {
     }
 }
 
-private extension NotchMoment {
+extension NotchMoment {
     static var now: NotchMoment {
         NotchMoment(date: .now, awakeTime: ProcessInfo.processInfo.systemUptime)
     }

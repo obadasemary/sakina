@@ -1,21 +1,43 @@
 import Foundation
+import os
 import SwiftData
+
+struct SavedFocusSession: Codable, Equatable {
+    private enum CodingKeys: String, CodingKey {
+        case session, day, savedAt, awakeTime
+    }
+
+    var session: FocusSession
+    var day: String
+    var savedAt: Date
+    var awakeTime: TimeInterval
+}
 
 @MainActor @Observable
 public final class PlannerStore {
     private typealias TaskRecord = PlannerSchema.TaskRecord
+    private typealias FocusRecord = PlannerSchema.FocusRecord
+    private typealias FocusStateRecord = PlannerSchema.FocusStateRecord
+
+    private static let leastFocusSeconds = 60
+    private static let log = Logger(subsystem: "SakinaKit", category: "PlannerStore")
 
     private let file: StoreFile
     @ObservationIgnored private var days: [CivilDay: [PlannedTask]] = [:]
     @ObservationIgnored private var unreadDays: Set<CivilDay> = []
     @ObservationIgnored private var unreadTasks: Set<UUID> = []
     @ObservationIgnored private var unsaved: [UUID: PlannedTask?] = [:]
+    @ObservationIgnored private var focus: [WorshipDay: [UUID: Int]] = [:]
+    @ObservationIgnored private var unreadFocusDays: Set<WorshipDay> = []
+    @ObservationIgnored private var unsavedStretches: [UUID: (stretch: FocusSession.Stretch, day: WorshipDay)] = [:]
+    @ObservationIgnored private var unsavedSession: SavedFocusSession??
+    @ObservationIgnored private var isSessionUnread = false
 
     public init(url: URL) {
-        file = StoreFile(PlannerSchema.self, url: url) { context in
-            var first = FetchDescriptor<TaskRecord>()
-            first.fetchLimit = 1
-            _ = try context.fetch(first)
+        file = StoreFile(PlannerSchema.self, migrations: PlannerMigrations.self, url: url) { context in
+            try Self.checkReading(TaskRecord.self, in: context)
+            try Self.checkReading(FocusRecord.self, in: context)
+            try Self.checkReading(FocusStateRecord.self, in: context)
         }
     }
 
@@ -23,9 +45,12 @@ public final class PlannerStore {
         _ = file.revision
         let days = unreadDays
         let ids = unreadTasks
+        let focusDays = unreadFocusDays
         return file.isSaving
             && days.allSatisfy { (try? readTasks(on: $0)) != nil }
             && ids.allSatisfy(canReadTask)
+            && focusDays.allSatisfy { (try? readFocus(on: $0)) != nil }
+            && (!isSessionUnread || canReadSession())
     }
 
     public func tasks(on day: CivilDay) -> [PlannedTask] {
@@ -72,6 +97,39 @@ public final class PlannerStore {
         change(id, to: nil)
     }
 
+    public func focusSeconds(on day: WorshipDay) -> Int {
+        focusSeconds(on: day, without: nil)
+    }
+
+    func focusSeconds(on day: WorshipDay, without id: UUID?) -> Int {
+        _ = file.revision
+        let focus = (try? readFocus(on: day)) ?? [:]
+        return focus.reduce(0) { $1.key == id ? $0 : $0 + $1.value }
+    }
+
+    var savedSession: SavedFocusSession? {
+        do {
+            return try readSession()
+        } catch {
+            file.noteUnreadable()
+            return nil
+        }
+    }
+
+    func save(_ stretch: FocusSession.Stretch?, _ saved: SavedFocusSession?, on day: WorshipDay) {
+        if let stretch, stretch.seconds >= Self.leastFocusSeconds {
+            focus[day]?[stretch.id] = stretch.seconds
+            unsavedStretches[stretch.id] = (stretch, day)
+        }
+        unsavedSession = .some(saved)
+        writeChanges()
+    }
+
+    func saveWaitingChanges() {
+        guard !unsaved.isEmpty || !unsavedStretches.isEmpty || unsavedSession != nil else { return }
+        writeChanges()
+    }
+
     private func earlierTasks(before day: CivilDay) -> [PlannedTask] {
         tasks(on: day.adding(-2)) + tasks(on: day.adding(-1))
     }
@@ -116,20 +174,107 @@ public final class PlannerStore {
             days[task.day] = (tasks + [task]).inOrder
         }
         unsaved.updateValue(task, forKey: id)
+        writeChanges()
+    }
+
+    private func readFocus(on day: WorshipDay) throws -> [UUID: Int] {
+        if let focus = focus[day] { return focus }
+        unreadFocusDays.insert(day)
+        let id = day.id
+        var focus: [UUID: Int] = [:]
+        for record in try ModelContext(file.container)
+            .fetch(FetchDescriptor<FocusRecord>(predicate: #Predicate { $0.day == id })) {
+            focus[record.id] = record.seconds
+        }
+        for (id, unsaved) in unsavedStretches where unsaved.day == day {
+            focus[id] = unsaved.stretch.seconds
+        }
+        self.focus[day] = focus
+        unreadFocusDays.remove(day)
+        return focus
+    }
+
+    private func canReadSession() -> Bool {
+        do {
+            _ = try readSession()
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    private func readSession() throws -> SavedFocusSession? {
+        if let unsavedSession { return unsavedSession }
+        isSessionUnread = true
+        let data = try Self.sessionRecord(in: ModelContext(file.container))?.data
+        isSessionUnread = false
+        guard let data else { return nil }
+        guard let saved = try? JSONDecoder().decode(SavedFocusSession.self, from: data) else {
+            Self.log.error("The saved focus session cannot be read and is dropped")
+            return nil
+        }
+        return saved
+    }
+
+    private func writeChanges() {
         file.save({ context in
-            for (id, task) in unsaved {
-                let record = try Self.record(of: id, in: context)
-                if let task, let record {
-                    record.task = task
-                } else if let task {
-                    context.insert(TaskRecord(task))
-                } else if let record {
-                    context.delete(record)
-                }
-            }
+            try writeTasks(in: context)
+            try writeStretches(in: context)
+            try writeSession(in: context)
         }, onSaved: {
             unsaved = [:]
+            unsavedStretches = [:]
+            unsavedSession = nil
         })
+    }
+
+    private func writeTasks(in context: ModelContext) throws {
+        for (id, task) in unsaved {
+            let record = try Self.record(of: id, in: context)
+            if let task, let record {
+                record.task = task
+            } else if let task {
+                context.insert(TaskRecord(task))
+            } else if let record {
+                context.delete(record)
+            }
+        }
+    }
+
+    private func writeStretches(in context: ModelContext) throws {
+        for (id, unsaved) in unsavedStretches {
+            let descriptor = FetchDescriptor<FocusRecord>(predicate: #Predicate { $0.id == id })
+            if let record = try context.fetch(descriptor).first {
+                record.seconds = unsaved.stretch.seconds
+            } else {
+                context.insert(FocusRecord(unsaved.stretch, on: unsaved.day))
+            }
+        }
+    }
+
+    private func writeSession(in context: ModelContext) throws {
+        guard let unsavedSession else { return }
+        let record = try Self.sessionRecord(in: context)
+        guard let saved = unsavedSession else {
+            if let record { context.delete(record) }
+            return
+        }
+        let data = try JSONEncoder().encode(saved)
+        if let record {
+            record.data = data
+        } else {
+            context.insert(FocusStateRecord(data))
+        }
+    }
+
+    private static func checkReading<Record: PersistentModel>(_: Record.Type, in context: ModelContext) throws {
+        var first = FetchDescriptor<Record>()
+        first.fetchLimit = 1
+        _ = try context.fetch(first)
+    }
+
+    private static func sessionRecord(in context: ModelContext) throws -> FocusStateRecord? {
+        try context.fetch(FetchDescriptor<FocusStateRecord>(predicate: #Predicate { $0.id == 0 })).first
     }
 
     private static func record(of id: UUID, in context: ModelContext) throws -> TaskRecord? {

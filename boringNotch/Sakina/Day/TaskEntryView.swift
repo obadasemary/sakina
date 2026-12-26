@@ -180,7 +180,7 @@ private struct TimeChip: View {
     }
 }
 
-private extension View {
+extension View {
     func chip(isChosen: Bool) -> some View {
         lineLimit(1)
             .foregroundStyle(isChosen ? Color.prayerGold : .white)
@@ -189,7 +189,9 @@ private extension View {
             .background(isChosen ? Color.prayerGold.opacity(0.18) : Color.prayerControl, in: Capsule())
             .contentShape(Capsule())
     }
+}
 
+private extension View {
     func dates(in calendar: Calendar, _ locale: Locale) -> some View {
         var calendar = calendar
         calendar.locale = locale

@@ -34,6 +34,68 @@ final class PlannerStoreTests {
         #expect(reopened.tasks(on: yesterday).isEmpty)
     }
 
+    @Test func aNewStoreOpensAtVersion2() throws {
+        let store = PlannerStore(url: url)
+        #expect(store.isSaving)
+        let metadata = try NSPersistentStoreCoordinator.metadataForPersistentStore(type: .sqlite, at: url)
+        #expect(metadata[NSStoreModelVersionIdentifiersKey] as? [String] == ["2.0.0"])
+    }
+
+    @Test func focusIsKeptByDay() throws {
+        let store = PlannerStore(url: url)
+        let day = WorshipDay(id: today.id)
+        let first = stretch(seconds: 60)
+        #expect(isNotified { store.focusSeconds(on: day) } when: { store.save(first, nil, on: day) })
+        store.save(stretch(id: first.id, seconds: 120), nil, on: day)
+        store.save(stretch(seconds: 300), nil, on: day)
+        store.save(stretch(seconds: 600), nil, on: day.adding(-1))
+        for store in [store, PlannerStore(url: url)] {
+            #expect(store.focusSeconds(on: day) == 420)
+            #expect(store.focusSeconds(on: day.adding(-1)) == 600)
+            #expect(store.focusSeconds(on: day.adding(1)) == 0)
+        }
+    }
+
+    @Test func aDayFirstReadAfterAFailedSaveShowsItsFocus() throws {
+        let day = WorshipDay(id: today.id)
+        let first = stretch(seconds: 60)
+        PlannerStore(url: url).save(first, nil, on: day)
+        let store = PlannerStore(url: url)
+        try runSQL("ALTER TABLE ATRANSACTION RENAME TO AHIDDEN", on: url)
+        store.save(stretch(id: first.id, seconds: 120), nil, on: day)
+        #expect(!store.isSaving)
+        #expect(store.focusSeconds(on: day) == 120)
+    }
+
+    @Test func focusThatCannotBeReadIsReported() throws {
+        let store = PlannerStore(url: url)
+        let day = WorshipDay(id: today.id)
+        PlannerStore(url: url).save(stretch(seconds: 60), nil, on: day)
+        try runSQL("ALTER TABLE ZFOCUSRECORD RENAME TO ZHIDDEN", on: url)
+        #expect(store.focusSeconds(on: day) == 0)
+        #expect(!store.isSaving)
+        #expect(!PlannerStore(url: url).isSaving)
+        try runSQL("ALTER TABLE ZHIDDEN RENAME TO ZFOCUSRECORD", on: url)
+        #expect(store.isSaving)
+        #expect(store.focusSeconds(on: day) == 60)
+    }
+
+    @Test func aSessionThatCannotBeReadIsReported() throws {
+        let now = NotchMoment(date: .now, awakeTime: 0)
+        let saved = SavedFocusSession(
+            session: FocusSession(.stopwatch, at: now), day: today.id, savedAt: now.date, awakeTime: 0
+        )
+        PlannerStore(url: url).save(nil, saved, on: WorshipDay(id: today.id))
+        let store = PlannerStore(url: url)
+        try runSQL("ALTER TABLE ZFOCUSSTATERECORD RENAME TO ZHIDDEN", on: url)
+        #expect(isNotified { store.isSaving } when: { _ = store.savedSession })
+        #expect(store.savedSession == nil)
+        #expect(!store.isSaving)
+        try runSQL("ALTER TABLE ZHIDDEN RENAME TO ZFOCUSSTATERECORD", on: url)
+        #expect(store.isSaving)
+        #expect(store.savedSession == saved)
+    }
+
     @Test func tasksComeByStartThenName() {
         let tasks = [
             task("C", on: today, at: 600), task("B", on: today, at: 600),
@@ -326,6 +388,10 @@ final class PlannerStoreTests {
             return []
         }
         return [task]
+    }
+
+    private func stretch(id: UUID = UUID(), seconds: Int) -> FocusSession.Stretch {
+        FocusSession.Stretch(id: id, startedAt: .now, taskName: nil, seconds: seconds)
     }
 
     private func task(_ name: String, on day: CivilDay, at startMinute: Int) -> PlannedTask {
