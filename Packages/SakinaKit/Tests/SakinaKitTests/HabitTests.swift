@@ -75,6 +75,13 @@ struct HabitTests {
         #expect(open.longestStreak == 2)
     }
 
+    @Test func aHabitAddedYesterdayJoinsItsEarlierMarks() {
+        #expect(history([-3, -1], addedOn: -1).currentStreak == 2)
+        #expect(history([-3, -1, 0], addedOn: -1).currentStreak == 3)
+        #expect(history([-3, -1, 0], addedOn: -1).longestStreak == 3)
+        #expect(history([-3, 0], addedOn: -1).currentStreak == 1)
+    }
+
     @Test func anUnmarkedDayFromTheStartOnBreaksAStreak() {
         let startIsBlank = history([-6, -4, -1, 0], addedOn: -2)
         #expect(startIsBlank.currentStreak == 2)

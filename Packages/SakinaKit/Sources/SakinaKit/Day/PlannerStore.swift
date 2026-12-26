@@ -18,8 +18,11 @@ public final class PlannerStore {
     private typealias TaskRecord = PlannerSchema.TaskRecord
     private typealias FocusRecord = PlannerSchema.FocusRecord
     private typealias FocusStateRecord = PlannerSchema.FocusStateRecord
+    private typealias HabitRecord = PlannerSchema.HabitRecord
+    private typealias HabitDayRecord = PlannerSchema.HabitDayRecord
 
     private static let leastFocusSeconds = 60
+    private static let markableDaysBack = 7
     private static let log = Logger(subsystem: "SakinaKit", category: "PlannerStore")
 
     private let file: StoreFile
@@ -32,13 +35,25 @@ public final class PlannerStore {
     @ObservationIgnored private var unsavedStretches: [UUID: (stretch: FocusSession.Stretch, day: WorshipDay)] = [:]
     @ObservationIgnored private var unsavedSession: SavedFocusSession??
     @ObservationIgnored private var isSessionUnread = false
+    @ObservationIgnored private var habitEntries: [ListEntry<Habit>]
+    @ObservationIgnored private var habitDays: [WorshipDay: [String]] = [:]
+    @ObservationIgnored private var markedDays: [UUID: Set<WorshipDay>]?
+    @ObservationIgnored private var histories: (today: WorshipDay, byHabit: [UUID: HabitHistory])?
+    @ObservationIgnored private var unreadHabitDays: Set<WorshipDay> = []
+    @ObservationIgnored private var areMarkedDaysUnread = false
+    @ObservationIgnored private var unsavedHabits: Set<UUID> = []
+    @ObservationIgnored private var unsavedHabitDays: Set<WorshipDay> = []
 
     public init(url: URL) {
+        var habits: [ListEntry<Habit>] = []
         file = StoreFile(PlannerSchema.self, migrations: PlannerMigrations.self, url: url) { context in
             try Self.checkReading(TaskRecord.self, in: context)
             try Self.checkReading(FocusRecord.self, in: context)
             try Self.checkReading(FocusStateRecord.self, in: context)
+            try Self.checkReading(HabitDayRecord.self, in: context)
+            habits = try context.entries(of: HabitRecord.self)
         }
+        habitEntries = habits
     }
 
     public var isSaving: Bool {
@@ -46,11 +61,14 @@ public final class PlannerStore {
         let days = unreadDays
         let ids = unreadTasks
         let focusDays = unreadFocusDays
+        let habitDays = unreadHabitDays
         return file.isSaving
             && days.allSatisfy { (try? readTasks(on: $0)) != nil }
             && ids.allSatisfy(canReadTask)
             && focusDays.allSatisfy { (try? readFocus(on: $0)) != nil }
             && (!isSessionUnread || canReadSession())
+            && habitDays.allSatisfy { (try? readHabits(on: $0)) != nil }
+            && (!areMarkedDaysUnread || (try? readMarkedDays()) != nil)
     }
 
     public func tasks(on day: CivilDay) -> [PlannedTask] {
@@ -126,8 +144,73 @@ public final class PlannerStore {
     }
 
     func saveWaitingChanges() {
-        guard !unsaved.isEmpty || !unsavedStretches.isEmpty || unsavedSession != nil else { return }
+        guard !unsaved.isEmpty || !unsavedStretches.isEmpty || unsavedSession != nil
+            || !unsavedHabits.isEmpty || !unsavedHabitDays.isEmpty else { return }
         writeChanges()
+    }
+
+    public func habits(on day: WorshipDay) -> [Habit] {
+        _ = file.revision
+        return habitEntries.filter { $0.isVisible(on: day) }.map(\.item)
+    }
+
+    public func addHabit(name: String, color: HabitColor, on day: WorshipDay) {
+        guard let name = name.trimmedOrNil else { return }
+        let habit = Habit(id: UUID(), name: name, color: color)
+        habitEntries.append(habit, on: day)
+        saveHabits([habit.id])
+    }
+
+    public func saveHabit(_ habit: Habit) {
+        guard let name = habit.name.trimmedOrNil, let index = habitEntries.index(of: habit.id) else { return }
+        habitEntries[index].item = Habit(id: habit.id, name: name, color: habit.color)
+        saveHabits([habit.id])
+    }
+
+    public func moveHabit(_ id: UUID, by places: Int, on day: WorshipDay) {
+        guard let order = habitEntries.order(moving: id, by: places, on: day) else { return }
+        habitEntries.arrange(in: order)
+        saveHabits(order)
+    }
+
+    public func removeHabit(_ id: UUID, from day: WorshipDay) {
+        guard let index = habitEntries.index(of: id) else { return }
+        habitEntries[index].hide(from: day)
+        saveHabits([id])
+    }
+
+    public func toggleHabit(_ id: UUID, on day: WorshipDay, today: WorshipDay) {
+        guard today.adding(-Self.markableDaysBack) <= day, day <= today,
+              let index = habitEntries.index(of: id), habitEntries[index].isVisible(on: day) else { return }
+        guard var habits = try? readHabits(on: day) else {
+            file.noteUnreadable()
+            return
+        }
+        habits.toggle(id.uuidString)
+        habitDays[day] = habits
+        markedDays?[id, default: []].formSymmetricDifference([day])
+        histories?.byHabit[id] = nil
+        unsavedHabitDays.insert(day)
+        writeChanges()
+    }
+
+    public func markedHabits(on day: WorshipDay) -> Set<UUID> {
+        _ = file.revision
+        return Set(((try? readHabits(on: day)) ?? []).compactMap(UUID.init))
+    }
+
+    public func history(of id: UUID, today: WorshipDay) -> HabitHistory? {
+        _ = file.revision
+        guard let index = habitEntries.index(of: id), let markedDays = try? readMarkedDays() else { return nil }
+        if histories?.today != today {
+            histories = (today, [:])
+        }
+        if let history = histories?.byHabit[id] { return history }
+        let history = HabitHistory(
+            marked: markedDays[id] ?? [], addedOn: WorshipDay(id: habitEntries[index].addedOn), today: today
+        )
+        histories?.byHabit[id] = history
+        return history
     }
 
     private func earlierTasks(before day: CivilDay) -> [PlannedTask] {
@@ -216,15 +299,52 @@ public final class PlannerStore {
         return saved
     }
 
+    private func saveHabits(_ ids: [UUID]) {
+        unsavedHabits.formUnion(ids)
+        writeChanges()
+    }
+
+    private func readHabits(on day: WorshipDay) throws -> [String] {
+        if let habits = habitDays[day] { return habits }
+        if markedDays != nil { return [] }
+        unreadHabitDays.insert(day)
+        let habits = try Self.record(of: day, in: ModelContext(file.container))?.habits ?? []
+        habitDays[day] = habits
+        unreadHabitDays.remove(day)
+        return habits
+    }
+
+    private func readMarkedDays() throws -> [UUID: Set<WorshipDay>] {
+        if let markedDays { return markedDays }
+        areMarkedDaysUnread = true
+        for record in try ModelContext(file.container).fetch(FetchDescriptor<HabitDayRecord>()) {
+            let day = WorshipDay(id: record.day)
+            habitDays[day] = habitDays[day] ?? record.habits
+        }
+        var markedDays: [UUID: Set<WorshipDay>] = [:]
+        for (day, habits) in habitDays {
+            for id in habits.compactMap(UUID.init) {
+                markedDays[id, default: []].insert(day)
+            }
+        }
+        self.markedDays = markedDays
+        areMarkedDaysUnread = false
+        return markedDays
+    }
+
     private func writeChanges() {
         file.save({ context in
             try writeTasks(in: context)
             try writeStretches(in: context)
             try writeSession(in: context)
+            try context.write(unsavedHabits, of: habitEntries, as: HabitRecord.self)
+            try writeHabitDays(in: context)
         }, onSaved: {
             unsaved = [:]
             unsavedStretches = [:]
             unsavedSession = nil
+            unsavedHabits = []
+            unsavedHabitDays = []
         })
     }
 
@@ -267,6 +387,17 @@ public final class PlannerStore {
         }
     }
 
+    private func writeHabitDays(in context: ModelContext) throws {
+        for day in unsavedHabitDays {
+            guard let habits = habitDays[day] else { continue }
+            if let record = try Self.record(of: day, in: context) {
+                record.habits = habits
+            } else {
+                context.insert(HabitDayRecord(day: day.id, habits: habits))
+            }
+        }
+    }
+
     private static func checkReading<Record: PersistentModel>(_: Record.Type, in context: ModelContext) throws {
         var first = FetchDescriptor<Record>()
         first.fetchLimit = 1
@@ -275,6 +406,11 @@ public final class PlannerStore {
 
     private static func sessionRecord(in context: ModelContext) throws -> FocusStateRecord? {
         try context.fetch(FetchDescriptor<FocusStateRecord>(predicate: #Predicate { $0.id == 0 })).first
+    }
+
+    private static func record(of day: WorshipDay, in context: ModelContext) throws -> HabitDayRecord? {
+        let id = day.id
+        return try context.fetch(FetchDescriptor<HabitDayRecord>(predicate: #Predicate { $0.day == id })).first
     }
 
     private static func record(of id: UUID, in context: ModelContext) throws -> TaskRecord? {

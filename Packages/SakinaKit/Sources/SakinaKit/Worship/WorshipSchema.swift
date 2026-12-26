@@ -68,27 +68,6 @@ struct DayMarks {
     var adhkarCounts: Data?
 }
 
-struct ListEntry<Item> {
-    var item: Item
-    var position: Int
-    let addedOn: String
-    var hiddenFrom: String?
-
-    func isVisible(on day: WorshipDay) -> Bool {
-        hiddenFrom.map { day.id < $0 } ?? true
-    }
-
-    mutating func hide(from day: WorshipDay) {
-        hiddenFrom = min(hiddenFrom ?? day.id, day.id)
-    }
-}
-
-protocol ListRecord: PersistentModel where ID == UUID {
-    associatedtype Item: Identifiable where Item.ID == UUID
-    var entry: ListEntry<Item> { get set }
-    init(_ entry: ListEntry<Item>)
-}
-
 extension WorshipSchema.DayRecord {
     var marks: DayMarks {
         get {

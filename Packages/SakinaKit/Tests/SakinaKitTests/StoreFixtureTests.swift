@@ -67,7 +67,7 @@ final class StoreFixtureTests {
 
     @Test(.enabled(if: fixtureFolder != nil))
     func writesPlannerFixture() throws {
-        let url = URL(filePath: try #require(fixtureFolder)).appending(path: "Planner-2.0.0.store")
+        let url = URL(filePath: try #require(fixtureFolder)).appending(path: "Planner-3.0.0.store")
         try #require(!FileManager.default.fileExists(atPath: url.path))
         let store = PlannerStore(url: url)
         try plannedTasks().forEach(store.save)
@@ -186,8 +186,50 @@ final class StoreFixtureTests {
         #expect(records.map(\.taskName) == ["Reading"])
     }
 
-    @Test(arguments: [true, false])
-    func aSakinaFromPhase4bLeavesVersion2Untouched(isMigrated: Bool) throws {
+    @Test func phase4cStoreGainsHabits() throws {
+        let url = try copy(of: "Planner-2.0.0")
+        let tasks = try plannedTasks()
+        let days = [yesterday.adding(-1), yesterday, today, tomorrow]
+        let paused = try sessionOfPhase4c(at: url)
+        #expect(paused.session.isPaused)
+        let habit: Habit
+        do {
+            let store = PlannerStore(url: url)
+            expectTasks(tasks, in: store)
+            #expect(days.map(store.focusSeconds) == [2700, 5400, 3300, 0])
+            #expect(store.savedSession == paused)
+            #expect(store.habits(on: today).isEmpty)
+            store.addHabit(name: "Reading", color: .purple, on: today)
+            habit = try #require(store.habits(on: today).first)
+            store.toggleHabit(habit.id, on: today, today: today)
+            #expect(store.isSaving)
+        }
+        let store = PlannerStore(url: url)
+        expectTasks(tasks, in: store)
+        #expect(days.map(store.focusSeconds) == [2700, 5400, 3300, 0])
+        #expect(store.savedSession == paused)
+        #expect(store.habits(on: today) == [habit])
+        #expect(store.markedHabits(on: today) == [habit.id])
+    }
+
+    @Test func phase4bStoreGoesThroughBothMigrations() throws {
+        let url = try copy(of: "Planner-1.0.0")
+        let tasks = try plannedTasks()
+        do {
+            let store = PlannerStore(url: url)
+            expectTasks(tasks, in: store)
+            #expect(store.savedSession == nil)
+            store.addHabit(name: "Reading", color: .purple, on: today)
+        }
+        let store = PlannerStore(url: url)
+        expectTasks(tasks, in: store)
+        #expect(store.habits(on: today).map(\.name) == ["Reading"])
+        let metadata = try NSPersistentStoreCoordinator.metadataForPersistentStore(type: .sqlite, at: url)
+        #expect(metadata[NSStoreModelVersionIdentifiersKey] as? [String] == ["3.0.0"])
+    }
+
+    @Test(arguments: [true, false], [PlannerSchemaV1.self, PlannerSchemaV2.self] as [any VersionedSchema.Type])
+    func anEarlierSakinaLeavesANewerFileUntouched(isMigrated: Bool, version: any VersionedSchema.Type) throws {
         let url = isMigrated ? try copy(of: "Planner-1.0.0") : folder.appending(path: "New.store")
         do {
             let store = PlannerStore(url: url)
@@ -198,7 +240,7 @@ final class StoreFixtureTests {
         let before = try Data(contentsOf: url)
 
         let task = try #require(plannedTasks().first)
-        let old = StoreFile(PlannerSchemaV1.self, url: url) { context in
+        let old = StoreFile(version, url: url) { context in
             _ = try context.fetch(FetchDescriptor<PlannerSchemaV1.TaskRecord>())
         }
         #expect(!old.isSaving)
@@ -233,6 +275,13 @@ final class StoreFixtureTests {
         let frozen = try modelHashes(of: fixture)
         #expect(frozen.count == version.models.count)
         #expect(try modelHashes(of: new) == frozen)
+    }
+
+    private func sessionOfPhase4c(at url: URL) throws -> SavedFocusSession {
+        let file = StoreFile(PlannerSchemaV2.self, url: url) { _ in }
+        try #require(file.isSaving)
+        let records = try ModelContext(file.container).fetch(FetchDescriptor<PlannerSchemaV2.FocusStateRecord>())
+        return try JSONDecoder().decode(SavedFocusSession.self, from: #require(records.first).data)
     }
 
     private func modelHashes(of url: URL) throws -> [String: Data] {
