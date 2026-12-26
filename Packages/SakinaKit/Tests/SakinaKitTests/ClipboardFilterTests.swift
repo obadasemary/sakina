@@ -35,6 +35,7 @@ struct ClipboardFilterTests {
         #expect(content(of: clipboard) == nil)
         #expect(!filter.canReplaceLink(on: clipboard))
         #expect(clipboard.reads.isEmpty)
+        #expect(clipboard.itemCountReads == 0)
     }
 
     @Test func everyDefaultAppHasItsOwnName() {

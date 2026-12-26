@@ -18,9 +18,9 @@ final class SystemClipboard: ClipboardAccess {
     }
 
     var typeNames: Set<String> {
-        let ofItems = (pasteboard.pasteboardItems ?? []).flatMap(\.types).map(\.rawValue)
-        let ofClipboard = (pasteboard.types ?? []).map(\.rawValue)
-        return Set(ofItems).union(ClipboardFilter.neverReadTypes.intersection(ofClipboard))
+        let markers = ClipboardFilter.neverReadTypes.intersection((pasteboard.types ?? []).map(\.rawValue))
+        guard markers.isEmpty else { return markers }
+        return Set((pasteboard.pasteboardItems ?? []).flatMap(\.types).map(\.rawValue))
     }
 
     var access: ClipboardController.Access {

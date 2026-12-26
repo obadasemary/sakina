@@ -7,11 +7,12 @@ final class FakeClipboard: ClipboardAccess {
     private(set) var reads: [String] = []
     private(set) var writes: [ClipboardContent] = []
     private(set) var clearCount = 0
-    var itemCount: Int
+    private(set) var itemCountReads = 0
     var typeNames: Set<String>
     var onRead: (() -> Void)?
     var onWrite: (() -> Void)?
 
+    private var items: Int
     private var strings: [String: String]
     private var images: [String: Data]
 
@@ -21,8 +22,13 @@ final class FakeClipboard: ClipboardAccess {
     ) {
         self.strings = strings
         self.images = images
-        self.itemCount = itemCount
+        items = itemCount
         typeNames = otherTypes.union(strings.keys).union(images.keys)
+    }
+
+    var itemCount: Int {
+        itemCountReads += 1
+        return items
     }
 
     func replace(
@@ -31,7 +37,7 @@ final class FakeClipboard: ClipboardAccess {
     ) {
         self.strings = strings
         self.images = images
-        self.itemCount = itemCount
+        items = itemCount
         typeNames = otherTypes.union(strings.keys).union(images.keys)
         changeCount += 1
     }

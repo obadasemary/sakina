@@ -241,7 +241,7 @@ func removesEveryListedName(name: String)
 @MainActor public protocol ClipboardAccess: AnyObject {
     var changeCount: Int { get }
     var itemCount: Int { get }
-    var typeNames: Set<String> { get }                     // the items' own type names, reads no content
+    var typeNames: Set<String> { get }                     // the never-read names alone if any, else the items' own; reads no content
     func string(forType name: String) -> String?
     func data(forType name: String) -> Data?
     func write(_ content: ClipboardContent) -> Int         // clears, then writes; the count of this very change
@@ -433,8 +433,8 @@ extension Defaults.Keys {
 ```
 
 **From the review of the kit, 2026-12-25:**
-- The real clipboard's `typeNames` are the names of its `pasteboardItems`, plus `pasteboard.types` that are in `neverReadTypes`. `NSPasteboard.types` alone adds aliases, `dyn.…` ones too, and would block even plain links. The trial decodes a `dyn.…` name before allowing it.
-- `write` and `clear` return the count that `clearContents()` gives, never a `changeCount` read afterwards.
+- The real clipboard's `typeNames` are the `pasteboard.types` that are in `neverReadTypes`, looked at first and returned alone. Without one, they are the names of its `pasteboardItems`. `NSPasteboard.types` alone adds aliases, `dyn.…` ones too, and would block even plain links. The trial decodes a `dyn.…` name before allowing it.
+- `write` and `clear` give the count that `clearContents()` gives, never a `changeCount` read afterwards.
 - Turning history off calls `eraseHistory()`, not `clearAll()`. Turning cleaning off calls `forgetLastCleaning()`. The expiry task uses the recorder's `nextExpiry`.
 - `skipCurrentCopy()` on start, resume, wake and unlock. Right before `takeSinceLastCheck()`, pass the app in front to `activated` again, since its notice may be late.
 

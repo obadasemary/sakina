@@ -107,7 +107,7 @@ public struct ClipboardFilter: Equatable, Sendable {
     @MainActor
     public func canReplaceLink(on clipboard: any ClipboardAccess) -> Bool {
         let types = clipboard.typeNames
-        guard clipboard.itemCount == 1, types.isSubset(of: Self.allowedLinkTypes),
+        guard types.isSubset(of: Self.allowedLinkTypes), clipboard.itemCount == 1,
             case .found(let text) = copiedText(on: clipboard, types: types), LinkCleaner.isLink(text)
         else { return false }
 
