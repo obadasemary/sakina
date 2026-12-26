@@ -44,7 +44,7 @@ struct HabitDetailView: View {
                         .tooltip(date)
                         .accessibilityElement()
                         .accessibilityLabel(date)
-                        .accessibilityValue(cell?.spoken ?? "")
+                        .accessibilityValue(cell == .beforeAdded ? "" : cell?.spoken ?? "")
                         .accessibilityAddTraits(.isStaticText)
                 }
             }
